@@ -1,7 +1,8 @@
 // v37: rodyklės horizontalioms eilėms kompiuteryje (pelė / jutiklinis kilimėlis). Pradžioje ir kitur: prekių
 // karuselės (.rail), kategorijų plytelės (.catTiles), atsiliepimai (.reviews), „Atrasti“ kortelės (.dcHomeGrid,
-// kai slenka). Apvalios baltos rodyklės kairėje ir dešinėje, paveikslų vidurio aukštyje; pradžioje kairės nėra,
-// pabaigoje - dešinės. Slenka per visas matomas korteles (railPageStep, 07-home.js), švelniai (be judesio - iškart).
+// kai slenka). v37b: juodos apvalios rodyklės ŠALIA eilės (kraštai --edgeGut, eilė siauresnė - prekių neuždengia),
+// paveikslų vidurio aukštyje; pradžioje kairė, pabaigoje dešinė - blyškios (disabled). Slenka per visas matomas
+// korteles (railPageStep, 07-home.js), švelniai (be judesio - iškart).
 // Telefone ir planšetėje (liečiamas ekranas) - nerodomos, eilės slenkamos pirštu kaip anksčiau (CSS .edgeBtn).
 const EDGE_SEL = ".rail:not(.heroRail), .catTiles, .reviews, .dcHomeGrid";
 const EDGE_ART = ".art, .tileArt";
@@ -12,8 +13,9 @@ function syncEdges(el) {
   if (!host || !btns || !el.isConnected) return;
   const max = el.scrollWidth - el.clientWidth;
   const on = max > 4;
-  btns[0].classList.toggle("on", on && el.scrollLeft > 4);
-  btns[1].classList.toggle("on", on && el.scrollLeft < max - 4);
+  host.toggleAttribute("data-edges", on);
+  btns[0].disabled = !on || el.scrollLeft <= 4;
+  btns[1].disabled = !on || el.scrollLeft >= max - 4;
   if (!on) return;
   const hr = host.getBoundingClientRect();
   const er = el.getBoundingClientRect();
@@ -39,6 +41,7 @@ function bindEdges(root = document) {
     const host = el.parentElement;
     if (!host) return;
     host.classList.add("edgeHost");
+    el.classList.add("edgeTrack");
     const btn = dir =>
       `<button class="edgeBtn edge${dir < 0 ? "Prev" : "Next"}" type="button" data-edge="${dir}" aria-label="${t(dir < 0 ? "common.prev" : "common.next")}">${glyph(dir < 0 ? "chev-left" : "chev-right")}</button>`;
     el.insertAdjacentHTML("afterend", btn(-1) + btn(1));
@@ -64,7 +67,7 @@ document.addEventListener("click", e => {
   const el = b.__edgeFor;
   el.scrollBy({ left: Number(b.dataset.edge) * railPageStep(el), behavior: reduceMotion() ? "auto" : "smooth" });
 });
-// Kai rodyklė dingsta (pasiekta pradžia / pabaiga), fokusas pereina į kitą - klaviatūra nepasimeta
+// Kai rodyklė išjungiama (pasiekta pradžia / pabaiga), fokusas pereina į kitą - klaviatūra nepasimeta
 document.addEventListener(
   "scroll",
   e => {
@@ -74,7 +77,7 @@ document.addEventListener(
     const i = el.__edges.indexOf(f);
     if (i < 0) return;
     requestAnimationFrame(() => {
-      if (!f.classList.contains("on") && el.__edges[1 - i].classList.contains("on")) el.__edges[1 - i].focus({ preventScroll: true });
+      if (f.disabled && !el.__edges[1 - i].disabled) el.__edges[1 - i].focus({ preventScroll: true });
     });
   },
   { capture: true, passive: true }
