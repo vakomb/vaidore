@@ -1,11 +1,11 @@
 // v37: rodyklės horizontalioms eilėms kompiuteryje (pelė / jutiklinis kilimėlis). Pradžioje ir kitur: prekių
-// karuselės (.rail), kategorijų plytelės (.catTiles), atsiliepimai (.reviews), „Atrasti“ kortelės (.dcHomeGrid,
-// kai slenka). v37c: juodos apvalios rodyklės tuščiame krašte šalia eilės (kortelių dydžiai nekeičiami),
+// karuselės (.rail), kategorijų plytelės (.catTiles), atsiliepimai (.reviews), kvapo rinkiniai (.setRail, v40).
+// v37c: juodos apvalios rodyklės tuščiame krašte šalia eilės (kortelių dydžiai nekeičiami),
 // paveikslų vidurio aukštyje; pradžioje kairė, pabaigoje dešinė - blyškios (disabled). Slenka per visas matomas
 // korteles (railPageStep, 07-home.js), švelniai (be judesio - iškart).
 // Telefone ir planšetėje (liečiamas ekranas) - nerodomos, eilės slenkamos pirštu kaip anksčiau (CSS .edgeBtn).
-const EDGE_SEL = ".rail:not(.heroRail), .catTiles, .reviews, .dcHomeGrid";
-const EDGE_ART = ".art, .tileArt";
+const EDGE_SEL = ".rail:not(.heroRail), .catTiles, .reviews, .setRail";
+const EDGE_ART = ".art, .tileArt, .setStage";
 
 function syncEdges(el) {
   const host = el.parentElement;

@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createShop, verifySignature, EN_PATHS, tx } from "../supabase/functions/_shared/shop.js";
+import { normPromo, priceCart, promoLive, promoCode } from "../supabase/functions/_shared/promo.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cat = JSON.parse(fs.readFileSync(path.join(root, "src/data/catalog.json"), "utf8"));
@@ -38,6 +39,7 @@ const db = {
   ],
   profiles: [{ id: "u1", email: "ona@example.com", name: "Ona Onaitė", phone: "+37060000000", address: { name: "Ona", line1: "Gedimino pr. 1", city: "Vilnius", postal: "01103", country: "LT" }, stripe_customer: null }],
   orders: [],
+  promotions: [],
   restock: [{ id: "r1", product_id: "arven", email: "laukia@example.com", notified: false }]
 };
 const users = { "eyJ.user": { id: "u1", email: "ona@example.com" }, "eyJ.admin": { id: "a1", email: "vakomb@gmail.com" } };
@@ -80,6 +82,8 @@ globalThis.fetch = async (url, init = {}) => {
     return ok(id ? db.products.filter(p => p.id === decodeURIComponent(id)) : db.products);
   }
   if (u.startsWith(`${SBU}/rest/v1/settings`)) return ok([{ data: S }]);
+  if (u.startsWith(`${SBU}/rest/v1/promotions`)) return ok(db.promotions.filter(p => p.on !== false));
+  if (u === `${SBU}/rest/v1/rpc/vd_promo_used`) return ok(null);
   if (u.startsWith(`${SBU}/rest/v1/profiles`)) {
     if (method === "PATCH") {
       Object.assign(db.profiles[0], body);
@@ -377,6 +381,106 @@ check(r.body.sent === 1 && enMail?.subject === "Arven - back in stock" && /en\/p
 // ── Kvapo importas pašalintas - veiksmo nebėra ──
 r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.admin", body: { action: "import", url: "https://allegro.pl/oferta/x" } })));
 check(r.status === 400, "admin: importo veiksmo nebėra");
+
+// ── v40: nuolaidų variklis (promo.js - tas pats parduotuvėje ir serveryje) ──
+{
+  const L = (id, price, type, scent = "", o = {}) => ({ key: id, id, qty: 1, price, type, scent, cats: [], ...o });
+  const SETP = normPromo({ id: "set", kind: "tiers", rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }] } });
+  let pc = priceCart([L("a", 1000, "zvakes", "x"), L("b", 2000, "difuzoriai", "x"), L("c", 1000, "aliejai", "x"), L("d", 1000, "zvakes", "y")], [SETP]);
+  check(pc.discount === 400 && pc.lines[3].disc === 0 && pc.applied[0]?.id === "set", "nuolaidos: kvapo rinkinys - 3 to paties kvapo formos -10 %, kito kvapo prekė - be nuolaidos");
+  pc = priceCart([L("a", 1000, "zvakes", "x", { qty: 2 })], [SETP]);
+  check(pc.discount === 0 && pc.hints[0]?.need === 1, "nuolaidos: rinkinys - ta pati prekė 2 kartus nesiskaičiuoja (skirtingos formos), patarimas „dar 1“");
+  const MIX = normPromo({ id: "mix", kind: "tiers", rule: { target: { types: ["zvakes"] }, distinct: "scent", tiers: [{ n: 3, pct: 15 }] } });
+  check(priceCart([L("a", 1000, "zvakes", "x"), L("b", 1000, "zvakes", "y"), L("c", 1000, "zvakes", "z")], [MIX]).discount === 450, "nuolaidos: 3 skirtingų kvapų žvakės -15 %");
+  check(priceCart([L("a", 1000, "zvakes", "x"), L("b", 1000, "zvakes", "x"), L("c", 1000, "zvakes", "z")], [MIX]).discount === 0, "nuolaidos: 3 žvakės, bet tik 2 kvapai - nuolaidos nėra");
+  const B3 = normPromo({ id: "b3", kind: "bundle", rule: { n: 3, reward: "free" } });
+  check(priceCart([L("a", 1000, "x", "", { qty: 4 }), L("b", 500, "x", "", { qty: 2 })], [B3]).discount === 1500, "nuolaidos: perki 3 - pigiausia grupėje nemokamai (6 prekės - 2 grupės: 10 € + 5 €)");
+  const B2 = normPromo({ id: "b2", kind: "bundle", rule: { n: 2, reward: "price", value: 20 } });
+  check(priceCart([L("a", 1299, "x"), L("b", 1499, "x")], [B2]).total === 2000, "nuolaidos: 2 už 20 €");
+  const AM = normPromo({ id: "am", kind: "amount", min_total: 30, rule: { amount: 5 } });
+  pc = priceCart([L("a", 1999, "x"), L("b", 1500, "y")], [AM]);
+  check(pc.discount === 500 && pc.lines.reduce((s, l) => s + l.disc, 0) === 500 && priceCart([L("a", 1999, "x")], [AM]).discount === 0, "nuolaidos: -5 € nuo 30 € - paskirstoma prekėms, mažesniam krepšeliui netaikoma");
+  const PCT = normPromo({ id: "pct", kind: "percent", rule: { target: { types: ["difuzoriai"] }, pct: 20 } });
+  pc = priceCart([L("a", 1000, "zvakes", "x"), L("b", 2000, "difuzoriai", "x")], [SETP, PCT]);
+  check(pc.lines[1].disc === 400 && pc.lines[0].disc === 0 && pc.discount === 400, "nuolaidos: nesumuojamos - prekei viena, naudingiausia (difuzorius -20 % vietoj rinkinio -5 %)");
+  const CODE = normPromo({ id: "code", kind: "percent", code: "vasara 10", stack: true, rule: { pct: 10 } });
+  check(CODE.code === "VASARA10" && priceCart([L("a", 1000, "x")], [CODE]).discount === 0 && priceCart([L("a", 1000, "x")], [CODE], { codes: ["vasara10"] }).discount === 100, "nuolaidos: kodas - tik įvedus (didžiosios raidės, be tarpų)");
+  check(priceCart([L("a", 1000, "difuzoriai")], [PCT, CODE], { codes: ["VASARA10"] }).discount === 280, "nuolaidos: sumuojama (kodas) - po kitų nuolaidų");
+  const GIFT = normPromo({ id: "g", kind: "gift", rule: { needs: ["zvakes", "difuzoriai"], choices: { types: ["aliejai"] } } });
+  pc = priceCart([L("a", 1000, "zvakes"), L("b", 2000, "difuzoriai"), L("o", 699, "aliejai", "", { gift: "g" })], [GIFT]);
+  check(pc.lines[2].total === 0 && pc.total === 3000 && !pc.badGifts.length && pc.gifts[0]?.ok === true, "nuolaidos: dovana - žvakė + difuzorius → aliejus 0 €");
+  pc = priceCart([L("a", 1000, "zvakes"), L("o", 699, "aliejai", "", { gift: "g" })], [GIFT]);
+  check(pc.badGifts[0] === "o" && pc.hints.some(h => h.kind === "gift" && h.missing.includes("difuzoriai")), "nuolaidos: dovana be sąlygos - netinkama, patarimas ko trūksta");
+  check(priceCart([L("a", 1000, "zvakes"), L("o", 699, "zvakes", "", { gift: "g" })], [GIFT]).badGifts.length === 1, "nuolaidos: dovana ne iš leidžiamų kategorijų - netinkama");
+  const SHIP = normPromo({ id: "s", kind: "ship", min_total: 25, rule: {} });
+  check(priceCart([L("a", 2500, "x")], [SHIP]).freeShip && !priceCart([L("a", 2400, "x")], [SHIP]).freeShip, "nuolaidos: nemokamas pristatymas nuo 25 €");
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  check(
+    !promoLive(normPromo({ id: "t", kind: "ship", starts_at: "2026-12-11T00:00:00Z" }), { now }) &&
+      !promoLive(normPromo({ id: "t", kind: "ship", ends_at: "2026-12-09T00:00:00Z" }), { now }) &&
+      !promoLive(normPromo({ id: "t", kind: "ship", usage_limit: 5, used: 5 }), { now }) &&
+      !promoLive(normPromo({ id: "t", kind: "ship", on: false }), { now }) &&
+      promoLive(normPromo({ id: "t", kind: "ship", starts_at: "2026-12-01T00:00:00Z", ends_at: "2026-12-31T00:00:00Z", usage_limit: 5, used: 4 }), { now }),
+    "nuolaidos: datos, panaudojimų riba, išjungta"
+  );
+  check(promoCode(" vd 15 ") === "VD15" && normPromo({ kind: "nėra" }) === null, "nuolaidos: kodo forma; nežinoma rūšis atmetama");
+}
+
+// ── v40: checkout su nuolaidomis (kainas perskaičiuoja serveris) ──
+{
+  db.products.push(
+    { id: "zv-a", type: "zvakes", name: "ŽVAKĖ A", scent_id: "ka", visible: true, stock: null, sizes: [{ ml: 180, unit: "g", price: 14.99 }] },
+    { id: "dif-a", type: "difuzoriai", name: "DIFUZORIUS A", scent_id: "ka", visible: true, stock: null, sizes: [{ ml: 100, price: 16.99 }] },
+    { id: "al-b", type: "aliejai", name: "ALIEJUS B", scent_id: "kb", visible: true, stock: null, sizes: [{ ml: 10, price: 6.99 }] }
+  );
+  db.promotions.push(
+    { id: "kvapo-rinkinys", on: true, kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }] }, i18n: { en: { label: "Scent set" } } },
+    { id: "dovana", on: true, kind: "gift", name: "Aliejus dovanų", label: "Aliejus dovanų", rule: { needs: ["zvakes", "difuzoriai"], choices: { types: ["aliejai"] } } },
+    { id: "kodas", on: true, kind: "percent", name: "Kodas", label: "Kodas", code: "VAIDORE10", stack: true, used: 0, usage_limit: 100, rule: { pct: 10 } },
+    { id: "isjungta", on: false, kind: "percent", name: "Išjungta", label: "Išjungta", rule: { pct: 50 } }
+  );
+  const co = async body => {
+    calls.length = 0;
+    const out = await res(await shop.checkout(req(`${F}/checkout`, { body: { shipping: { method: "dpd" }, ...body } })));
+    return { ...out, b: calls.find(c => c.url.endsWith("/checkout/sessions"))?.body };
+  };
+  let x = await co({ items: [{ id: "zv-a", ml: 180, qty: 1 }, { id: "dif-a", ml: 100, qty: 1 }] });
+  check(
+    x.status === 200 && x.b.get("line_items[0][price_data][unit_amount]") === "1424" && x.b.get("line_items[1][price_data][unit_amount]") === "1614" && /Kvapo rinkinys · -5 %/.test(x.b.get("line_items[0][price_data][product_data][description]")),
+    "checkout: kvapo rinkinys - kainos su nuolaida eilutėse (14,24 € + 16,14 €), Stripe aprašyme - nuolaida"
+  );
+  check(x.b.get("metadata[promos]") === "kvapo-rinkinys" && x.b.get("metadata[discount_cents]") === "160" && !x.b.has("metadata[code]"), "checkout: metaduomenyse - pritaikytos nuolaidos ir suma");
+  x = await co({ items: [{ id: "zv-a", ml: 180, qty: 3 }] });
+  check(x.b.get("line_items[0][price_data][unit_amount]") === "1499" && x.b.get("line_items[0][quantity]") === "3" && !x.b.has("metadata[promos]"), "checkout: ta pati prekė 3 kartus - rinkinio nuolaidos nėra");
+  x = await co({ items: [{ id: "zv-a", ml: 180, qty: 1 }, { id: "dif-a", ml: 100, qty: 1 }, { id: "al-b", ml: 10, qty: 1, gift: "dovana" }] });
+  check(x.status === 200 && x.b.get("line_items[2][price_data][unit_amount]") === "0" && /Dovana/.test(x.b.get("line_items[2][price_data][product_data][description]")), "checkout: dovana - 0 € eilutė „Dovana · Aliejus dovanų“");
+  x = await co({ items: [{ id: "zv-a", ml: 180, qty: 1 }, { id: "al-b", ml: 10, qty: 1, gift: "dovana" }] });
+  check(x.status === 409 && !x.b, "checkout: dovana be įvykdytos sąlygos → 409 (Stripe sesija nekuriama)");
+  x = await co({ items: [{ id: "al-b", ml: 10, qty: 2 }], code: "vaidore 10" });
+  check(x.status === 200 && x.b.get("line_items[0][price_data][unit_amount]") === "629" && x.b.get("metadata[code]") === "VAIDORE10" && x.b.get("metadata[promos]") === "kodas", "checkout: nuolaidos kodas -10 % (tikrina serveris)");
+  x = await co({ items: [{ id: "al-b", ml: 10, qty: 1 }], code: "NETIKRAS" });
+  check(x.status === 400 && /kodo/i.test(x.body.error), "checkout: neteisingas kodas → 400");
+  x = await co({ items: [{ id: "al-b", ml: 10, qty: 1 }] });
+  check(x.b.get("line_items[0][price_data][unit_amount]") === "699", "checkout: išjungta nuolaida netaikoma, kodo nuolaida be kodo - netaikoma");
+  r = await res(await shop.promo(req(`${F}/promo`, { body: { code: "vaidore10" } })));
+  check(r.status === 200 && r.body.promo?.id === "kodas" && r.body.promo.rule.pct === 10 && !("used" in r.body.promo) && !("limit" in r.body.promo), "promo: teisingas kodas - nuolaida (be panaudojimų skaičiaus)");
+  r = await res(await shop.promo(req(`${F}/promo`, { body: { code: "NETIKRAS", lang: "en" } })));
+  check(r.status === 404 && /code/.test(r.body.error), "promo: neteisingas kodas → 404 (angliškai)");
+  db.promotions.find(p => p.id === "kodas").used = 100;
+  r = await res(await shop.promo(req(`${F}/promo`, { body: { code: "VAIDORE10" } })));
+  check(r.status === 404, "promo: išnaudotas kodas negalioja");
+  // Panaudojimai skaičiuojami tik naujai įrašytam apmokėtam užsakymui
+  const keep = { id: session.id, metadata: session.metadata };
+  session.id = "cs_test_promoOrder123";
+  session.metadata = { ...session.metadata, promos: "kvapo-rinkinys,dovana" };
+  calls.length = 0;
+  await shop.orderInfo(req(`${F}/order?s=${session.id}`, { method: "GET" }));
+  const used1 = calls.filter(c => c.url.endsWith("/rpc/vd_promo_used"));
+  calls.length = 0;
+  await shop.orderInfo(req(`${F}/order?s=${session.id}`, { method: "GET" }));
+  check(used1.length === 1 && used1[0].body.ids.join() === "kvapo-rinkinys,dovana" && !calls.some(c => c.url.endsWith("/rpc/vd_promo_used")), "užsakymas: nuolaidų panaudojimai pažymimi vieną kartą");
+  Object.assign(session, keep);
+}
 
 // ── account ──
 r = await res(await shop.account(req(`${F}/account`, { body: { action: "delete" } })));

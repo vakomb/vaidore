@@ -5,6 +5,8 @@
 //   GITHUB_TOKEN + GITHUB_REPO (svetainės perrinkimui), VERCEL_DEPLOY_HOOK.
 // SUPABASE_URL ir raktai (SUPABASE_SECRET_KEYS / SUPABASE_SERVICE_ROLE_KEY, SUPABASE_PUBLISHABLE_KEYS / SUPABASE_ANON_KEY) - suteikia Supabase.
 
+import { normPromo, priceCart, promoLive, promoCode } from "./promo.js";
+
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -73,6 +75,9 @@ export const TXT = {
     payments_off: "Apmokėjimas dar neįjungtas",
     stripe_error: "Stripe klaida",
     stripe_unreachable: "Stripe nepasiekiamas",
+    code_invalid: "Tokio nuolaidos kodo nėra arba jis nebegalioja",
+    gift_invalid: "Dovana krepšelyje nebegalioja - atnaujinkite krepšelį",
+    giftItem: "Dovana",
     hello: "Sveiki",
     creditSubject: "{shop}: mėginukų kaina grąžinta - kodas {code}",
     creditBody: "<p>Ačiū, kad renkatės {shop}!</p><p>Mėginukų kainą grąžiname: įveskite kodą <b style=\"font-size:18px\">{code}</b> apmokėdami buteliuką - nuolaida {amount}, galioja iki {until}.</p>",
@@ -144,6 +149,9 @@ export const TXT = {
     payments_off: "Payments are not enabled yet",
     stripe_error: "Payment error",
     stripe_unreachable: "Payment service unavailable",
+    code_invalid: "This discount code doesn't exist or has expired",
+    gift_invalid: "The gift in your bag is no longer valid - please refresh your bag",
+    giftItem: "Gift",
     hello: "Hello",
     creditSubject: "{shop}: your sample refund code {code}",
     creditBody: "<p>Thank you for choosing {shop}!</p><p>We're refunding the price of your samples: enter the code <b style=\"font-size:18px\">{code}</b> when you buy a full bottle - {amount} off, valid until {until}.</p>",
@@ -273,6 +281,13 @@ export function createShop(env) {
     const S = settings?.[0]?.data || {};
     return { S, BY_ID: new Map(products.filter(p => p.visible !== false).map(p => [p.id, p])) };
   }
+  // v40: nuolaidos (lentelė promotions; be migracijos - nėra) ir prekių kolekcijos (nuolaidoms pagal kolekciją)
+  async function loadPromos() {
+    const [rows, links] = await Promise.all([db("promotions?select=*&on=eq.true").catch(() => []), db("product_categories?select=product_id,category_id").catch(() => [])]);
+    const cats = new Map();
+    for (const l of links || []) cats.set(l.product_id, [...(cats.get(l.product_id) || []), l.category_id]);
+    return { promos: (rows || []).map(normPromo).filter(Boolean), cats };
+  }
   // Prisijungęs vartotojas iš Authorization (jo paties JWT); svečias - null
   async function userFrom(req) {
     const h = req.headers.get("authorization") || "";
@@ -338,6 +353,7 @@ export function createShop(env) {
     const maxQty = S.maxQty || 10;
     const items = Array.isArray(body?.items) ? body.items.slice(0, 30) : [];
     const lines = [];
+    const meta = []; // v40: nuolaidų varikliui - eilutė lines[k] ↔ meta[k]
     let subtotal = 0;
     let hasPerfume = false; // v33g: kvepaluose yra alkoholio - būdai su perfume: false negalimi
     let sampleCredit = 0;
@@ -351,6 +367,7 @@ export function createShop(env) {
         const out = picks.map(id => BY_ID.get(id)).find(p => !inStock(p));
         if (out) return fail(409, lang, "disc_out", { name: loc(lang, out, "name") });
         subtotal += DISC.price * qty;
+        meta.push({ key: String(lines.length), id: DISC.id, qty, price: cents(DISC.price), type: "kvepalai", scent: "" });
         hasPerfume = true;
         sampleCredit += cents(DISC.price) * qty;
         lines.push({
@@ -373,7 +390,9 @@ export function createShop(env) {
       if (!p || !price) return fail(400, lang, "stale_item");
       if (!inStock(p)) return fail(409, lang, "out_of_stock", { name: loc(lang, p, "name") });
       if (p.stock != null && ml !== SAMPLE_ML && qty > p.stock) return fail(409, lang, "low_stock", { name: loc(lang, p, "name"), n: p.stock });
-      subtotal += price * qty;
+      const gift = it?.gift ? String(it.gift).slice(0, 60) : "";
+      if (!gift) subtotal += price * qty; // dovana - ne pirkinio suma (nemokamo pristatymo ribai)
+      meta.push({ key: String(lines.length), id: p.id, qty, price: cents(price), type: p.type || "kvepalai", scent: p.scent_id || "", gift });
       if (ALCOHOL(p)) hasPerfume = true;
       if (ml === SAMPLE_ML) sampleCredit += cents(price) * qty;
       lines.push({
@@ -391,6 +410,41 @@ export function createShop(env) {
     }
     if (!lines.length) return fail(400, lang, "empty_cart");
 
+    // v40: nuolaidos - perskaičiuojamos čia (promo.js), naršyklės sumomis nepasitikima
+    const code = promoCode(body?.code);
+    let promoInfo = { applied: [], freeShip: false, discount: 0 };
+    {
+      const { promos, cats } = await loadPromos();
+      for (const m of meta) m.cats = cats.get(m.id) || [];
+      if (code && !promos.some(p => p.code === code && promoLive(p, { codes: [code] }))) return fail(400, lang, "code_invalid");
+      const pc = priceCart(meta, promos, { codes: code ? [code] : [] });
+      if (pc.badGifts.length) return fail(409, lang, "gift_invalid");
+      const label = id => {
+        const p = promos.find(x => x.id === id);
+        return p ? plain(loc(lang, p, "label") || p.name) : "";
+      };
+      const out = [];
+      pc.lines.forEach((r, k) => {
+        const L = lines[k];
+        if (!r.disc) return out.push(L);
+        const byAmt = new Map();
+        for (const u of r.units) byAmt.set(u, (byAmt.get(u) || 0) + 1);
+        for (const [amt, q] of byAmt) {
+          const pd = L.price_data.product_data;
+          const gift = meta[k].gift && amt === 0;
+          const pct = r.price ? Math.round((100 * (r.price - amt)) / r.price) : 0;
+          const note = amt === r.price ? "" : gift ? `${tx(lang, "giftItem")} · ${label(meta[k].gift)}` : `${r.promos.map(label).filter(Boolean).join(" + ")} · -${pct} %`;
+          out.push({
+            ...L,
+            quantity: q,
+            price_data: { ...L.price_data, unit_amount: amt, product_data: { ...pd, description: plain(note ? `${note}${pd.description ? ` · ${pd.description}` : ""}` : pd.description).slice(0, 250) } }
+          });
+        }
+      });
+      lines.splice(0, lines.length, ...out);
+      promoInfo = pc;
+    }
+
     const metadata = { shop: S.shop || "Vaidore", lang };
     if (body?.gift?.on && S.gift) {
       lines.push({ quantity: 1, price_data: { currency, unit_amount: cents(S.gift.price), product_data: { name: tx(lang, "gift") } } });
@@ -399,6 +453,11 @@ export function createShop(env) {
       if (note) metadata.gift_note = note;
     }
     if (sampleCredit && S.sampleCredit) metadata.sample_credit_cents = String(sampleCredit);
+    if (promoInfo.applied.length) {
+      metadata.promos = promoInfo.applied.map(a => a.id).join(",").slice(0, 490);
+      metadata.discount_cents = String(promoInfo.discount);
+    }
+    if (code) metadata.code = code;
 
     // v33g: pristatymas pagal šalis (settings.zones; be jų - senas shipping + countries kaip viena zona)
     const zones = shipZones(S);
@@ -411,7 +470,7 @@ export function createShop(env) {
     if (asked && asked.perfume === false && hasPerfume) return fail(400, lang, "method_perfume");
     if (!allowed.length) return fail(400, lang, "bad_method");
     const method = asked && allowed.includes(asked) ? asked : null;
-    const free = subtotal >= Number(zone.freeFrom ?? S.freeShippingFrom);
+    const free = subtotal >= Number(zone.freeFrom ?? S.freeShippingFrom) || promoInfo.freeShip;
     const lk = body?.shipping?.locker;
     const locker =
       method?.kind === "locker" && lk
@@ -586,6 +645,9 @@ export function createShop(env) {
       tax_id: (s.customer_details?.tax_ids || []).map(t => t.value).filter(Boolean).join(", ").slice(0, 60)
     };
     const inserted = await db("rpc/vd_record_order", { method: "POST", body: { o: order } });
+    // v40: nuolaidų panaudojimai - tik naujai įrašytam užsakymui (vieną kartą)
+    const used = String(m.promos || "").split(",").filter(Boolean);
+    if (inserted === true && used.length) await db("rpc/vd_promo_used", { method: "POST", body: { ids: used } }).catch(err => console.error("promo_used", err.message));
     return { inserted: inserted === true, order };
   }
   const getSession = id => stripe(`checkout/sessions/${id}?expand[]=line_items.data.price.product`);
@@ -946,6 +1008,19 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
   }
 
   // ── Paskyra: ištrynimas (BDAR) ─────────────────────────
+  // ── v40: nuolaidos kodas (krepšelyje) - grąžina nuolaidą, jei kodas galioja (kodų sąrašas viešai nematomas) ──
+  async function promo(req) {
+    const body = await req.json().catch(() => null);
+    const lang = langOf(body?.lang);
+    const code = promoCode(body?.code);
+    if (!code || code.length < 3) return fail(400, lang, "code_invalid");
+    const { promos } = await loadPromos();
+    const p = promos.find(x => x.code === code && promoLive(x, { codes: [code] }));
+    if (!p) return fail(404, lang, "code_invalid");
+    const { used, limit, ...pub } = p;
+    return json(200, { promo: pub });
+  }
+
   async function account(req) {
     const user = await userFrom(req);
     if (!user) return json(401, { error: "Prisijunkite" });
@@ -956,7 +1031,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     return json(200, { ok: true });
   }
 
-  return { checkout, orderInfo, webhook, admin, account, newsletter, ensureCredit, recordOrder };
+  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, ensureCredit, recordOrder };
 }
 
 // Stripe-Signature „t=…,v1=…“: HMAC-SHA256(secret, `${t}.${neapdorotas tekstas}`), ±5 min. Web Crypto - veikia Deno ir Node.

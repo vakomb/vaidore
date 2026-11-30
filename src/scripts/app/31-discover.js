@@ -1,16 +1,13 @@
-// 31 - „Atrasti“ (v36, vietoj kvepalų mėginukų, atradimų rinkinio ir kvapo testo):
-//   rinkiniai            - kvapo rinkiniai: vienas originalo kvapas visomis formomis (žvakė, difuzorius, aliejus, purškiklis…)
-//   rinkiniai/<kvapas>   - vieno kvapo rinkinys: pasirenkamos formos (visos pažymėtos), suma ir „Į krepšelį“ vienu paspaudimu
-//   originalai           - pagal mėgstamą kvepalą: prekės ženklai (kapsulės), paieška, originalai → kvapo rinkinys / prekė
-//   kambariu-gidas       - kvapas kiekvienam kambariui: kambarys → tinkamos formos, kvapų nuotaika, mūsų pasirinkimai
-// Duomenys - tik iš katalogo: bendras kvapas products.scent_id (p.scent), originalas p.inspired, šeima, lytis. Kainas
-// tikrina serveris (į krepšelį dedamos įprastos prekės). Rodoma ir LT, ir EN (žodynas dc.*).
-const DISCOVER_LINKS = [
-  ["rinkiniai", "sets", "box"],
-  ["originalai", "orig", "search"],
-  ["kambariu-gidas", "rooms", "home"]
-];
-const DISCOVER = { rinkiniai: 1, rinkinys1: 1, originalai: 1, "kambariu-gidas": 1 };
+// 31 - Kvapo rinkiniai (v40; vietoj v36 „Atrasti“ - „Pagal originalą“ ir „Kambarių gidas“ pašalinti, seni adresai nukreipiami):
+//   rinkiniai            - visi rinkiniai: kortelė = viena bendra rinkinio nuotrauka, kvapas, originalas, kaina su nuolaida
+//   rinkiniai/<kvapas>   - rinkinys: bendra nuotrauka (sudedama iš tikrų produktų nuotraukų), varnelės, pakopinė nuolaida
+//                          (2 · 3 · 4 · 5 formos), kaina su perbraukta sena, „Į krepšelį“; prekė atsidaro su „‹ Atgal į rinkinį“
+// Bendra nuotrauka: produktų nuotraukos (baltas fonas, ingredientai jau nuotraukoje) sudedamos viena šalia kitos su
+// mix-blend-mode: multiply - baltas fonas susilieja, lieka vientisa studijinė kompozicija. Aukščiausios formos - centre,
+// kitos - šonuose, šiek tiek toliau (mažesnės, aukščiau). Nuėmus varnelę produktas sklandžiai dingsta, kiti persitvarko
+// (layoutStage). Veikia automatiškai visiems kvapams ir naujiems produktams - be atskirų nuotraukų.
+// Nuolaidos - nuolaidų variklis (promo.js, 33-promo.js); kainas ir nuolaidas apmokant perskaičiuoja serveris.
+const DISCOVER = { rinkiniai: 1, rinkinys1: 1 };
 const typeIx = p => TYPES.findIndex(tx => tx.id === typeOf(p));
 
 // Kvapo rinkiniai: ne kvepalų prekės, sugrupuotos pagal bendrą kvapą; rinkinys - bent dvi formos
@@ -33,7 +30,7 @@ function SCENT_SETS() {
       image: lead.inspiredImage || "",
       gender: lead.gender,
       family: lead.family,
-      notes: lead.notes,
+      notes: items.find(x => x.notes?.top?.length || x.notes?.heart?.length)?.notes || lead.notes,
       tagline: L(lead, "tagline") || "",
       rank: Math.min(...items.map(x => x.rank))
     });
@@ -42,53 +39,170 @@ function SCENT_SETS() {
   setsMemo = { of: PRODUCTS, map: new Map(list.map(s => [s.id, s])) };
   return setsMemo.map;
 }
-const setTotal = items => items.filter(inStock).reduce((sum, p) => sum + priceOf(p, defaultMl(p)), 0);
 const formName = p => TYPE.get(typeOf(p))?.one || TYPE.get(typeOf(p))?.name || "";
+const setHref = (s, p) => `${productUrl(p)}?rinkinys=${s.id}`;
+
+// ── Pasirinkimai (atmintyje + sessionStorage: grįžus iš prekės puslapio varnelės išlieka) ──
+const SET_PICKS_KEY = "vd_set_picks";
+const setPicks = (() => {
+  try {
+    return new Map(Object.entries(JSON.parse(sessionStorage.getItem(SET_PICKS_KEY) || "{}")).map(([k, v]) => [k, new Set(v)]));
+  } catch {
+    return new Map();
+  }
+})();
+function picksOf(s) {
+  const all = s.items.filter(inStock).map(p => p.id);
+  const got = setPicks.get(s.id);
+  return got ? all.filter(id => got.has(id)) : all;
+}
+function savePicks(s, ids) {
+  setPicks.set(s.id, new Set(ids));
+  try {
+    sessionStorage.setItem(SET_PICKS_KEY, JSON.stringify(Object.fromEntries([...setPicks].map(([k, v]) => [k, [...v]]))));
+  } catch {}
+}
+
+// ── Kainos su nuolaida (tas pats variklis kaip krepšelyje) ──
+function setPrice(items) {
+  const pc = priceCart(
+    items.filter(inStock).map(p => promoLineOf({ id: p.id, ml: defaultMl(p), qty: 1 })),
+    PROMOS(),
+    { codes: promoCodes() }
+  );
+  return { full: pc.subtotal / 100, total: pc.total / 100, save: pc.discount / 100, pct: pc.subtotal ? Math.round((100 * pc.discount) / pc.subtotal) : 0, lines: pc.lines };
+}
+// Rinkinio pakopos (nuolaida „Kvapo rinkinys“ - kind tiers, group scent); be jos - be pakopų
+const setTiersPromo = () => PROMOS().find(p => p.kind === "tiers" && p.rule.group === "scent" && promoLive(p, { codes: promoCodes() })) || null;
+function maxSetPct(s) {
+  const p = setTiersPromo();
+  return p ? tierFor(p, s.items.filter(inStock).length)?.pct || 0 : 0;
+}
+
+// ── Bendra rinkinio nuotrauka ──
+// Formos aukštis kompozicijoje: aukščiausios - centre
+const SHOT_H = { purskikliai: 5, difuzoriai: 4, "elektriniai-difuzoriai": 4, kvepalai: 3, zvakes: 3, aromalempos: 3, vaskai: 2, aliejai: 1 };
+// k formų: dėžutės plotis (stage pločio dalis), žingsnis (dėžutės dalis)
+const SHOT_W = [0, 0.62, 0.52, 0.46, 0.41, 0.38, 0.35, 0.32];
+const SHOT_STEP = [0, 0, 0.66, 0.6, 0.55, 0.5, 0.48, 0.46];
+function shotLayout(items, W, H) {
+  const k = items.length;
+  if (!k) return new Map();
+  const box = Math.min(W * (SHOT_W[k] || 0.3), H * 0.98);
+  const step = box * (SHOT_STEP[k] || 0.44);
+  const slots = Array.from({ length: k }, (_, j) => j - (k - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a);
+  const tall = [...items].sort((a, b) => (SHOT_H[typeOf(b)] || 3) - (SHOT_H[typeOf(a)] || 3) || typeIx(a) - typeIx(b));
+  const out = new Map();
+  tall.forEach((p, j) => {
+    const c = slots[j];
+    const size = box * (1 - 0.08 * Math.abs(c));
+    out.set(p.id, { x: W / 2 + c * step - size / 2, y: H * 0.52 - size / 2 - Math.abs(c) * 0.035 * H, size, z: 10 - Math.round(Math.abs(c) * 2) });
+  });
+  return out;
+}
+function layoutStage(stage, picked) {
+  const s = SCENT_SETS().get(stage.dataset.setStage);
+  if (!s) return;
+  const W = stage.clientWidth || 800;
+  const H = stage.clientHeight || W / 1.6;
+  const on = s.items.filter(p => picked.includes(p.id));
+  const pos = shotLayout(on, W, H);
+  $$(".setShot", stage).forEach(el => {
+    const p = pos.get(el.dataset.shot);
+    el.classList.toggle("off", !p);
+    if (p) {
+      el.style.setProperty("--x", `${p.x.toFixed(1)}px`);
+      el.style.setProperty("--y", `${p.y.toFixed(1)}px`);
+      el.style.setProperty("--s", `${p.size.toFixed(1)}px`);
+      el.style.zIndex = p.z;
+    }
+  });
+  stage.dataset.n = on.length;
+  stage.classList.add("ready");
+}
+const stageRO = "ResizeObserver" in window ? new ResizeObserver(list => list.forEach(x => x.target.isConnected && layoutStage(x.target, x.target.__picked || []))) : null;
+function bindStages(root = document) {
+  $$("[data-set-stage]", root).forEach(st => {
+    const s = SCENT_SETS().get(st.dataset.setStage);
+    if (!s) return;
+    if (!st.__picked) st.__picked = st.hasAttribute("data-all") ? s.items.map(p => p.id) : picksOf(s);
+    layoutStage(st, st.__picked);
+    stageRO?.observe(st);
+  });
+}
+function setStageHTML(s, { all = false, eager = false, link = true } = {}) {
+  const shot = p => {
+    const img = p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />` : artSVG(p);
+    return link
+      ? `<a class="setShot" data-shot="${esc(p.id)}" href="${setHref(s, p)}" data-nav tabindex="-1" aria-hidden="true" title="${esc(formName(p))}">${img}</a>`
+      : `<span class="setShot" data-shot="${esc(p.id)}" aria-hidden="true">${img}</span>`;
+  };
+  return `<div class="setStage" data-set-stage="${esc(s.id)}"${all ? " data-all" : ""} role="img" aria-label="${esc(t("set.stageAlt", { name: s.name, list: s.items.map(formName).join(", ") }))}">${s.items.map(shot).join("")}</div>`;
+}
+
+// ── Rinkinio kortelė (sąrašas, pradžia, kiti rinkiniai) ──
+function setCardHTML(s) {
+  const { brand, name } = splitInspired(s.inspired);
+  const pr = setPrice(s.items);
+  const max = maxSetPct(s);
+  const n = s.items.filter(inStock).length;
+  return `<a class="setCard" href="rinkiniai/${esc(s.id)}" data-nav data-gender="${esc(s.gender)}">${setStageHTML(s, { all: true, link: false })}<span class="setCardTxt">${
+    brand || name ? `<small class="setCardInsp">${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</small>` : ""
+  }<b class="setCardName">${esc(s.name)}</b><span class="setCardMeta">${esc(tn("dc.forms", n))}${max ? `<i aria-hidden="true">·</i><span class="setCardSave">${esc(t("set.upTo", { pct: max }))}</span>` : ""}</span><span class="setCardPrice">${
+    pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
+  }<b class="money">${eur(pr.total)}</b></span></span></a>`;
+}
 // Produkto puslapyje (10-product.js, „Tas pats kvapas kitomis formomis“) - nuoroda į viso kvapo rinkinį
 function setLinkHTML(p) {
   const s = p.scent && SCENT_SETS().get(p.scent);
   if (!s) return "";
-  return `<a class="dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav><span class="dcSetIco">${glyph("box")}</span><span class="dcSetTxt"><b>${t("dc.sets.full")}</b><small>${esc(tn("dc.forms", s.items.length))} · ${eur(setTotal(s.items))}</small></span>${glyph("chev-right")}</a>`;
+  const pr = setPrice(s.items);
+  const max = maxSetPct(s);
+  return `<a class="dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav><span class="dcSetIco">${glyph("box")}</span><span class="dcSetTxt"><b>${t("dc.sets.full")}</b><small>${esc(tn("dc.forms", s.items.length))}${
+    max ? ` · ${esc(t("set.upTo", { pct: max }))}` : ""
+  } · ${eur(pr.total)}</small></span>${glyph("chev-right")}</a>`;
+}
+// Prekės puslapis, atidarytas iš rinkinio (?rinkinys=<kvapas>): „‹ Atgal į rinkinį“ ir varnelė „Rinkinyje“
+function setBackHTML(p) {
+  const id = urlParams().get("rinkinys");
+  const s = id && SCENT_SETS().get(id);
+  if (!s || !s.items.includes(p)) return "";
+  const on = picksOf(s).includes(p.id);
+  return `<div class="setBack"><a class="setBackLink" href="rinkiniai/${esc(s.id)}" data-nav data-set-back>${glyph("chev-left")}<span>${esc(t("set.back", { name: s.name }))}</span></a>${
+    inStock(p)
+      ? `<label class="setBackPick"><input type="checkbox" data-set-toggle="${esc(s.id)}" value="${esc(p.id)}"${on ? " checked" : ""} /><span class="setBox" aria-hidden="true">${glyph("check")}</span><span>${t("set.inSet")}</span></label>`
+      : ""
+  }</div>`;
 }
 
-// ── Bendros dalys ──
-const dcHeadHTML = (title, sub, eyebrow = t("nav.discover")) =>
-  `<header class="pageHead dcHead"><p class="dcEyebrow">${esc(eyebrow)}</p><h1>${esc(title)}</h1>${sub ? `<p class="pageSub">${esc(nb(sub))}</p>` : ""}</header>`;
-const segHTML = (name, items, cur) =>
-  `<div class="dcSeg" role="tablist">${items
-    .map(([v, label]) => `<button type="button" role="tab" data-${name}="${esc(v)}" aria-selected="${v === cur}">${esc(label)}</button>`)
-    .join("")}</div>`;
+// ── Visi rinkiniai ──
+const dcState = { gender: "all" };
 const genderItems = () => [
   ["all", t("dc.sets.all")],
   ["moterims", GENDER_NAME.moterims],
   ["vyrams", GENDER_NAME.vyrams],
   ["unisex", GENDER_NAME.unisex]
 ];
-// Rinkinio kortelė: trys formų nuotraukos viena ant kitos, originalas, kvapas, formos ir suma
-function setCardHTML(s) {
-  const { brand, name } = splitInspired(s.inspired);
-  const pics = s.items.slice(0, 3);
-  return `<a class="dcCard" href="rinkiniai/${esc(s.id)}" data-nav data-gender="${esc(s.gender)}"><span class="dcStack" data-n="${pics.length}">${pics
-    .map(p => `<span class="art${p.images?.length ? " hasPhoto" : ""}" style="--tint:${p.look.tint}">${artImg(p)}</span>`)
-    .join("")}</span><span class="dcCardTxt">${brand ? `<small>${esc(brand)}</small>` : ""}<b>${esc(s.name)}</b>${name ? `<span class="dcCardOrig">${esc(name)}</span>` : ""}<span class="dcMeta">${esc(
-    tn("dc.forms", s.items.length)
-  )}<i aria-hidden="true">·</i><span class="money">${eur(setTotal(s.items))}</span></span></span></a>`;
+function tiersNoteHTML() {
+  const p = setTiersPromo();
+  if (!p) return "";
+  return `<ol class="setLadder setLadderSm" aria-label="${esc(t("set.tiers"))}">${p.rule.tiers
+    .map(x => `<li><b>${esc(tn("set.items", x.n))}</b><span>-${x.pct} %</span></li>`)
+    .join("")}</ol>`;
 }
-const dcState = { gender: "all", brand: "all", room: "svetaine" };
-
-// ── Kvapo rinkiniai ──
 function setsHTML() {
   const sets = [...SCENT_SETS().values()];
-  return `${dcHeadHTML(t("dc.sets.name"), t("dc.sets.sub"))}
-${segHTML("dc-gender", genderItems(), dcState.gender)}
-<div class="dcGrid" id="dcSets">${sets.map(setCardHTML).join("")}</div>
-<p class="dcEmpty" id="dcSetsNone" hidden>${t("dc.sets.noneGender")}</p>
-${dcCrossHTML("rinkiniai")}`;
+  return `<header class="setsHead"><p class="setEyebrow">${esc(t("set.eyebrow"))}</p><h1>${esc(t("dc.sets.name"))}</h1><p class="setsSub">${esc(nb(t("set.sub")))}</p>${tiersNoteHTML()}</header>
+<div class="dcSeg setsSeg" role="tablist">${genderItems()
+    .map(([v, label]) => `<button type="button" role="tab" data-dc-gender="${esc(v)}" aria-selected="${v === dcState.gender}">${esc(label)}</button>`)
+    .join("")}</div>
+<div class="setGrid" id="dcSets">${sets.map(setCardHTML).join("")}</div>
+<p class="dcEmpty" id="dcSetsNone" hidden>${t("dc.sets.noneGender")}</p>`;
 }
 function applySetsGender() {
   const g = dcState.gender;
   let n = 0;
-  $$("#dcSets .dcCard").forEach(c => {
+  $$("#dcSets .setCard").forEach(c => {
     const on = forGender({ gender: c.dataset.gender }, g);
     c.hidden = !on;
     n += on;
@@ -96,225 +210,142 @@ function applySetsGender() {
   const none = $("#dcSetsNone");
   if (none) none.hidden = n > 0;
   $$("[data-dc-gender]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.dcGender === g)));
+  bindStages($("#dcSets") || document);
 }
 
-// ── Vieno kvapo rinkinys ──
+// ── Vienas rinkinys ──
 function setPageHTML(s) {
   const { brand, name } = splitInspired(s.inspired);
-  const fam = familyName(s.family);
-  const chips = [s.gender === "unisex" ? t("pd.unisex") : GENDER_NAME[s.gender], fam, tn("dc.forms", s.items.length)].filter(Boolean);
-  const row = (lab, list) => (list?.length ? `<div><dt>${lab}</dt><dd>${list.map(n => esc(noteName(n))).join(" · ")}</dd></div>` : "");
-  const notes = s.notes ? `${row(t("notes.top"), s.notes.top)}${row(t("notes.heart"), s.notes.heart)}${row(t("notes.base"), s.notes.base)}` : "";
-  const more = [...SCENT_SETS().values()].filter(x => x.id !== s.id).sort((a, b) => (b.family === s.family) - (a.family === s.family) || (b.gender === s.gender) - (a.gender === s.gender) || a.rank - b.rank).slice(0, 8);
-  return `<nav class="dcCrumbs" aria-label="${t("dc.crumbs")}"><a href="rinkiniai" data-nav>${glyph("chev-left")}${t("dc.sets.name")}</a></nav>
-<article class="dcSet" data-set="${esc(s.id)}">
-<header class="dcSetHead">${
-    s.image ? `<span class="dcOrigPh"><img src="${esc(s.image)}" alt="${esc(s.inspired)}" width="96" height="96" decoding="async" /></span>` : `<span class="dcOrigPh dcMono" aria-hidden="true">${esc((brand || s.name).slice(0, 1))}</span>`
-  }<div class="dcSetTitle"><p class="dcEyebrow">${esc(t("dc.sets.single"))}</p><h1>${esc(s.name)}</h1>${
-    s.inspired ? `<p class="dcInsp">${esc(t("dc.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</p>` : ""
-  }</div>${s.tagline ? `<p class="dcLead">${esc(s.tagline)}</p>` : ""}<ul class="dcChips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul></header>
-<section class="dcPick" aria-labelledby="dcPickH"><h2 id="dcPickH">${t("dc.sets.pick")}</h2><p class="dcHint">${esc(t("dc.sets.pickHint"))}</p>
-<ul class="dcForms">${s.items
-    .map(p => {
-      const sold = !inStock(p);
-      const ml = defaultMl(p);
-      return `<li class="dcForm${sold ? " sold" : ""}"><label class="dcFormPick"><input type="checkbox" data-set-pick="${esc(p.id)}"${sold ? " disabled" : " checked"} /><span class="art${
-        p.images?.length ? " hasPhoto" : ""
-      }" style="--tint:${p.look.tint}">${artImg(p)}</span><span class="dcFormTxt"><b>${esc(formName(p))}</b><small>${esc(sizeLabel(ml, p))}</small><span class="money">${
-        sold ? t("common.soldOut") : eur(priceOf(p, ml))
-      }</span></span><span class="dcTick" aria-hidden="true">${glyph("check")}</span></label><a class="dcFormGo" href="${productUrl(p)}" data-nav aria-label="${esc(t("dc.sets.view", { name: L(p, "name") }))}">${glyph("chev-right")}</a></li>`;
-    })
-    .join("")}</ul>
-<div class="dcBar"><span class="dcSum"><small data-set-count></small><b class="money" data-set-total></b></span><button class="btn primary" type="button" data-set-add>${glyph("bag")}<span>${t("dc.sets.add")}</span></button></div>
-</section>
-${notes ? `<section class="dcNotes"><h2>${t("pd.scentNotes")}</h2><dl class="dcNoteList">${notes}</dl></section>` : ""}
-</article>
-${more.length ? `<section class="hsec dcMore">${bandHTML(t("dc.sets.more"), t("dc.sets.moreLine"), "rinkiniai")}<div class="wrap">${railHTML(more.map(setCardHTML).join(""))}</div></section>` : ""}`;
-}
-function syncSetPick() {
-  const box = $(".dcSet");
-  if (!box) return;
-  const picked = $$("[data-set-pick]", box).filter(i => i.checked).map(i => BY_ID.get(i.dataset.setPick));
-  $("[data-set-count]", box).textContent = picked.length ? t("dc.sets.selected", { n: picked.length }) : t("dc.sets.none");
-  $("[data-set-total]", box).textContent = eur(picked.reduce((sum, p) => sum + priceOf(p, defaultMl(p)), 0));
-  $("[data-set-add]", box).disabled = !picked.length;
-}
-
-// ── Pagal mėgstamą kvepalą ──
-function originals() {
-  const by = new Map();
-  for (const p of PRODUCTS) {
-    if (isPerfume(p)) continue;
-    const insp = inspiredOf(p);
-    if (!insp) continue;
-    const key = fold(insp);
-    const o = by.get(key) || { insp, items: [], image: "", scent: p.scent };
-    o.items.push(p);
-    if (!o.image && p.inspiredImage) o.image = p.inspiredImage;
-    by.set(key, o);
-  }
-  return [...by.values()]
-    .map(o => ({ ...o, ...splitInspired(o.insp), set: o.scent && SCENT_SETS().get(o.scent) }))
-    .sort((a, b) => a.brand.localeCompare(b.brand, LANG) || a.name.localeCompare(b.name, LANG));
-}
-function origHTML() {
-  const list = originals();
-  const brands = [...new Set(list.map(o => o.brand).filter(Boolean))];
-  const groups = brands.map(b => [b, list.filter(o => o.brand === b)]);
-  const rowHTML = o => {
-    const href = o.set ? `rinkiniai/${o.set.id}` : productUrl(o.items[0]);
-    const scentName = o.set?.name || L(o.items[0], "name");
-    const from = Math.min(...o.items.map(p => minPrice(p)));
-    return `<li><a class="dcOrigRow" href="${href}" data-nav data-q="${esc(fold(`${o.brand} ${o.name} ${scentName}`))}">${
-      o.image ? `<span class="dcOrigPh"><img src="${esc(o.image)}" alt="" width="56" height="56" loading="lazy" decoding="async" /></span>` : `<span class="dcOrigPh dcMono" aria-hidden="true">${esc(o.brand.slice(0, 1))}</span>`
-    }<span class="dcOrigTxt"><b>${esc(o.name)}</b><small>${esc(scentName)} · ${esc(tn("dc.forms", o.items.length))}</small><span class="dcFrom money">${esc(t("dc.from", { price: eur(from) }))}</span></span>${glyph("chev-right")}</a></li>`;
+  const picked = picksOf(s);
+  const notes = [...new Set([...(s.notes?.top || []), ...(s.notes?.heart || []), ...(s.notes?.base || [])])];
+  const withImg = notes.filter(n => noteImg(n));
+  const ingr = [...withImg, ...notes.filter(n => !noteImg(n))].slice(0, 6);
+  const more = [...SCENT_SETS().values()]
+    .filter(x => x.id !== s.id)
+    .sort((a, b) => (b.family === s.family) - (a.family === s.family) || (b.gender === s.gender) - (a.gender === s.gender) || a.rank - b.rank)
+    .slice(0, 8);
+  const pr = setPrice(s.items);
+  const item = p => {
+    const sold = !inStock(p);
+    const ml = defaultMl(p);
+    const line = pr.lines.find(l => l.key === `${p.id}:${ml}`);
+    return `<li class="setItem${sold ? " sold" : ""}" data-set-item="${esc(p.id)}"><label class="setCheck" aria-label="${esc(t("set.pickAria", { name: formName(p) }))}"><input type="checkbox" data-set-pick="${esc(p.id)}"${
+      sold ? " disabled" : picked.includes(p.id) ? " checked" : ""
+    } /><span class="setBox" aria-hidden="true">${glyph("check")}</span></label><a class="setItemGo" href="${setHref(s, p)}" data-nav><span class="setThumb">${artImg(p)}</span><span class="setItemTxt"><b>${esc(formName(p))}</b><small>${esc(
+      sold ? t("common.soldOut") : sizeLabel(ml, p)
+    )}</small></span><span class="setItemPrice" data-set-price="${esc(p.id)}">${sold ? "" : `${line?.disc ? `<s class="money">${eur(priceOf(p, ml))}</s>` : ""}<b class="money">${eur((line?.total ?? priceOf(p, ml) * 100) / 100)}</b>`}</span>${glyph(
+      "chev-right"
+    )}</a></li>`;
   };
-  return `${dcHeadHTML(t("dc.orig.name"), t("dc.orig.sub"))}
-<form class="search dcSearch" role="search" data-dc-search><span aria-hidden="true">${glyph("search")}</span><input type="search" name="q" placeholder="${esc(t("dc.orig.ph"))}" autocomplete="off" enterkeyhint="search" aria-label="${esc(
-    t("dc.orig.name")
-  )}" /></form>
-<div class="dcBrands" role="tablist" aria-label="${t("dc.orig.brands")}">${[["all", t("dc.sets.all")], ...brands.map(b => [b, b])]
-    .map(([v, label]) => `<button type="button" role="tab" data-dc-brand="${esc(v)}" aria-selected="${v === dcState.brand}">${esc(label)}</button>`)
-    .join("")}</div>
-<div class="dcOrigs">${groups.map(([b, os]) => `<section class="dcBrandSec" data-brand="${esc(b)}"><h2>${esc(b)}</h2><ul class="dcOrigList">${os.map(rowHTML).join("")}</ul></section>`).join("")}</div>
-<p class="dcEmpty" id="dcOrigNone" hidden>${t("dc.orig.none")} <a class="linkBtn" href="visos-prekes" data-nav>${t("shop.all.title")}</a></p>
-${dcCrossHTML("originalai")}`;
+  const p0 = setTiersPromo();
+  const n = s.items.filter(inStock).length;
+  const tiers = p0 ? p0.rule.tiers.filter(x => x.n <= n) : [];
+  return `<article class="setPage" data-set="${esc(s.id)}">
+<nav class="setCrumbs" aria-label="${t("dc.crumbs")}"><a href="rinkiniai" data-nav>${glyph("chev-left")}<span>${t("dc.sets.name")}</span></a></nav>
+<div class="setHero">${setStageHTML(s, { eager: true })}</div>
+<div class="setPanel">
+<header class="setHead"><p class="setEyebrow">${esc(t("dc.sets.single"))}</p><h1 class="setTitle">${esc(s.name)}</h1>${
+    s.inspired
+      ? `<p class="setInsp">${s.image ? `<img src="${esc(s.image)}" alt="" width="36" height="36" decoding="async" />` : ""}<span>${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</span></p>`
+      : ""
+  }${s.tagline ? `<p class="setLead">${esc(s.tagline)}</p>` : ""}</header>
+${
+  tiers.length
+    ? `<div class="setTiers"><ol class="setLadder" aria-label="${esc(t("set.tiers"))}">${tiers
+        .map(x => `<li data-tier="${x.n}"><b>${esc(tn("set.items", x.n))}</b><span>-${x.pct} %</span></li>`)
+        .join("")}</ol><p class="setTierMsg" data-set-msg aria-live="polite"></p></div>`
+    : ""
 }
-function applyOrigFilter() {
-  const q = fold(($("[data-dc-search] input")?.value || "").trim());
-  const b = dcState.brand;
-  let n = 0;
-  $$(".dcBrandSec").forEach(sec => {
-    let k = 0;
-    $$(".dcOrigRow", sec).forEach(r => {
-      const on = (b === "all" || sec.dataset.brand === b) && (!q || r.dataset.q.includes(q));
-      r.parentElement.hidden = !on;
-      k += on;
-    });
-    sec.hidden = !k;
-    n += k;
-  });
-  $("#dcOrigNone").hidden = n > 0;
-  $$("[data-dc-brand]").forEach(x => x.setAttribute("aria-selected", String(x.dataset.dcBrand === b)));
-}
-
-// ── Kvapas kiekvienam kambariui ──
-const KITCHEN_ICO =
-  '<path d="M4 11h16v2.5a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V11z"/><path d="M2.5 11h19M9 7.5c-.6-.8.6-1.6 0-2.4M12 7.5c-.6-.8.6-1.6 0-2.4M15 7.5c-.6-.8.6-1.6 0-2.4"/>';
-const ROOMS = [
-  { id: "svetaine", ico: "sofa", types: ["difuzoriai", "zvakes", "vaskai", "aromalempos"], fams: ["medienos", "ambros", "gurmaniski"] },
-  { id: "miegamasis", ico: "bed", types: ["purskikliai", "zvakes", "aliejai"], fams: ["geliu", "ambros"] },
-  { id: "vonia", ico: "bath", types: ["difuzoriai", "purskikliai"], fams: ["sviezi", "geliu"] },
-  { id: "virtuve", ico: "kitchen", types: ["purskikliai", "vaskai", "zvakes"], fams: ["sviezi", "gurmaniski"] },
-  { id: "darbo", ico: "laptop", types: ["elektriniai-difuzoriai", "aliejai", "difuzoriai"], fams: ["sviezi", "medienos"] },
-  { id: "prieskambaris", ico: "door", types: ["difuzoriai", "purskikliai"], fams: ["sviezi", "medienos", "geliu"] }
-];
-const roomIco = k => (k === "kitchen" ? `<svg class="sIco" viewBox="0 0 24 24" aria-hidden="true">${KITCHEN_ICO}</svg>` : storyIco(k));
-function roomPicks(r) {
-  const inTypes = PRODUCTS.filter(p => r.types.includes(typeOf(p)) && inStock(p));
-  const order = (a, b) => r.types.indexOf(typeOf(a)) - r.types.indexOf(typeOf(b)) || a.rank - b.rank;
-  const best = inTypes.filter(p => r.fams.includes(p.family)).sort(order);
-  // Po vieną kiekvienos formos pirmiausia - kad pasirinkimuose būtų visos tinkamos formos
-  const seen = new Set();
-  const first = best.filter(p => !seen.has(typeOf(p)) && seen.add(typeOf(p)));
-  const rest = [...best, ...inTypes.sort(order)].filter((p, i, a) => !first.includes(p) && a.indexOf(p) === i);
-  return [...first, ...rest].slice(0, 8);
-}
-function roomPanelHTML(r) {
-  const types = r.types.filter(id => PRODUCTS.some(p => typeOf(p) === id));
-  const fams = r.fams.filter(id => FAMILY.has(id));
-  const picks = roomPicks(r);
-  const all = `visos-prekes?tipas=${types.join(",")}`;
-  return `<div class="dcRoomHead"><span class="dcRoomIco">${roomIco(r.ico)}</span><div><h2>${t(`dc.room.${r.id}`)}</h2><p>${esc(nb(t(`dc.room.${r.id}.tip`)))}</p></div></div>
-<div class="dcFits">
-<section><h3>${t("dc.rooms.formats")}</h3><ul class="dcFitList">${types
-    .map(id => `<li><a href="${id}" data-nav><b>${esc(TYPE.get(id).name)}</b><small>${esc(t(`dc.why.${id}`))}</small>${glyph("chev-right")}</a></li>`)
-    .join("")}</ul></section>
-${fams.length ? `<section><h3>${t("dc.rooms.families")}</h3><ul class="dcChips dcFamChips">${fams.map(id => `<li><a href="visos-prekes?seima=${id}&tipas=${types.join(",")}" data-nav>${esc(familyName(id))}</a></li>`).join("")}</ul></section>` : ""}
+<section class="setPick" aria-labelledby="setPickH"><h2 id="setPickH" class="setH2">${t("set.pick")}</h2>
+<ul class="setItems">${s.items.map(item).join("")}</ul></section>
+<div class="setBar" data-set-bar><div class="setSum"><small data-set-count></small><span class="setTotal"><s class="money" data-set-full></s><b class="money" data-set-total></b></span><span class="setSave" data-set-save></span></div><button class="btn primary setAdd" type="button" data-set-add>${glyph("bag")}<span>${t(
+    "dc.sets.add"
+  )}</span></button></div>
+${ingr.length ? `<section class="setIngr"><h2 class="setH2">${t("set.ingredients")}</h2>${noteGridHTML(ingr)}</section>` : ""}
 </div>
-${picks.length ? `<section class="hsec dcPicks">${bandHTML(t("dc.rooms.picks"), t(`dc.room.${r.id}`), all)}<div class="wrap">${railHTML(picks.map(p => cardHTML(p, { heart: false, top: true })).join(""))}</div></section>` : ""}`;
+</article>
+${more.length ? `<section class="hsec setMore">${bandHTML(t("dc.sets.more"), t("dc.sets.moreLine"), "rinkiniai")}<div class="wrap"><div class="setRail">${more.map(setCardHTML).join("")}</div></div></section>` : ""}`;
 }
-function roomsHTML() {
-  const r = ROOMS.find(x => x.id === dcState.room) || ROOMS[0];
-  return `${dcHeadHTML(t("dc.rooms.name"), t("dc.rooms.sub"))}
-<div class="dcRooms" role="tablist" aria-label="${t("dc.rooms.name")}">${ROOMS.map(
-    x => `<button type="button" role="tab" data-dc-room="${x.id}" aria-selected="${x.id === r.id}"><span class="dcRoomIco">${roomIco(x.ico)}</span><span>${esc(t(`dc.room.${x.id}`))}</span></button>`
-  ).join("")}</div>
-<div class="dcRoom" id="dcRoom" aria-live="polite">${roomPanelHTML(r)}</div>
-${dcCrossHTML("kambariu-gidas")}`;
-}
-function setRoom(id, { push = false } = {}) {
-  const r = ROOMS.find(x => x.id === id);
-  if (!r) return;
-  dcState.room = id;
-  $$("[data-dc-room]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.dcRoom === id)));
-  const box = $("#dcRoom");
-  box.innerHTML = roomPanelHTML(r);
-  bindRails(box);
-  const url = absUrl(`kambariu-gidas?kambarys=${id}`);
-  if (push && url !== location.href) history.replaceState(history.state, "", url);
+function syncSetPick({ animate = true } = {}) {
+  const box = $(".setPage");
+  if (!box) return;
+  const s = SCENT_SETS().get(box.dataset.set);
+  const ids = $$("[data-set-pick]", box)
+    .filter(i => i.checked)
+    .map(i => i.dataset.setPick);
+  savePicks(s, ids);
+  const picked = ids.map(id => BY_ID.get(id));
+  const pr = setPrice(picked);
+  const stage = $(".setHero [data-set-stage]", box);
+  if (stage) {
+    stage.__picked = ids;
+    stage.classList.toggle("still", !animate);
+    layoutStage(stage, ids);
+  }
+  $("[data-set-count]", box).textContent = picked.length ? tn("set.selected", picked.length) : t("dc.sets.none");
+  $("[data-set-full]", box).textContent = pr.save ? eur(pr.full) : "";
+  $("[data-set-total]", box).textContent = eur(pr.total);
+  $("[data-set-save]", box).textContent = pr.save ? t("set.save", { sum: eur(pr.save), pct: pr.pct }) : "";
+  $("[data-set-add]", box).disabled = !picked.length;
+  // Kiekvienos formos kaina (su nuolaida - pagal dabartinį pasirinkimą)
+  for (const p of s.items) {
+    const el = $(`[data-set-price="${CSS.escape(p.id)}"]`, box);
+    if (!el || !inStock(p)) continue;
+    const ml = defaultMl(p);
+    const line = pr.lines.find(l => l.key === `${p.id}:${ml}`);
+    el.innerHTML = line?.disc ? `<s class="money">${eur(priceOf(p, ml))}</s><b class="money">${eur(line.total / 100)}</b>` : `<b class="money">${eur(priceOf(p, ml))}</b>`;
+    el.closest(".setItem").classList.toggle("off", !ids.includes(p.id));
+  }
+  // Pakopos: pasiekta - juoda, kita - kontūrinė; žinutė - dabartinė nuolaida ir kiek trūksta iki kitos
+  const promo = setTiersPromo();
+  const msg = $("[data-set-msg]", box);
+  if (promo && msg) {
+    const now = tierFor(promo, picked.length);
+    const nx = nextTier(promo, picked.length);
+    const avail = s.items.filter(inStock).length;
+    $$("[data-tier]", box).forEach(li => {
+      const n = Number(li.dataset.tier);
+      li.classList.toggle("on", !!now && n === now.n);
+      li.classList.toggle("done", n <= picked.length);
+      li.classList.toggle("next", !!nx && n === nx.n);
+    });
+    msg.innerHTML = [
+      now ? `<b>${esc(t("set.tierNow", { pct: now.pct }))}</b>` : "",
+      nx && nx.n <= avail ? esc(tn("set.tierNext", nx.n - picked.length, { pct: nx.pct })) : now ? esc(t("set.tierMax")) : ""
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
 }
 
-// Kiti du „Atrasti“ būdai - puslapio apačioje (vienas kelias veda į kitą)
-function dcCrossHTML(cur) {
-  const others = DISCOVER_LINKS.filter(([href]) => href !== cur);
-  return `<section class="dcCross"><h2>${t("dc.cross")}</h2><div class="dcCrossList">${others
-    .map(([href, k, ico]) => `<a href="${href}" data-nav><span class="dcCrossIco">${glyph(ico)}</span><span><b>${t(`dc.${k}.name`)}</b><small>${esc(t(`dc.home.${k}`))}</small></span>${glyph("chev-right")}</a>`)
-    .join("")}</div></section>`;
-}
-
-// Pradžios puslapis (be kvepalų): „Atrasti“ - trys didelės kortelės su tikromis nuotraukomis
+// Pradžios puslapis (be kvepalų): kvapo rinkiniai - didelės kortelės su bendra nuotrauka (slenkama eilė)
 function discoverHomeHTML() {
   const sets = [...SCENT_SETS().values()];
   if (!sets.length) return "";
-  const s0 = sets[0];
-  const origs = originals().filter(o => o.image).slice(0, 3);
-  const room = roomPicks(ROOMS[0]).slice(0, 3);
-  const art = p => `<span class="art${p.images?.length ? " hasPhoto" : ""}" style="--tint:${p.look.tint}">${artImg(p)}</span>`;
-  const card = (href, k, pics) =>
-    `<a class="dcHomeCard" href="${href}" data-nav><span class="dcStack" data-n="${pics.length}">${pics.join("")}</span><span class="dcHomeTxt"><b>${t(`dc.${k}.name`)}</b><small>${esc(
-      nb(t(`dc.home.${k}`))
-    )}</small><span class="dcGo">${t("dc.open")}${glyph("chev-right")}</span></span></a>`;
-  return `${bandHTML(t("nav.discover"), t("dc.home.line"), "")}<div class="wrap"><div class="dcHomeGrid">${card("rinkiniai", "sets", s0.items.slice(0, 3).map(art))}${card(
-    "originalai",
-    "orig",
-    origs.map(o => `<span class="art dcOrigArt"><img src="${esc(o.image)}" alt="" loading="lazy" decoding="async" /></span>`)
-  )}${card("kambariu-gidas", "rooms", room.map(art))}</div></div>`;
+  return `${bandHTML(t("dc.sets.name"), t("set.homeLine"), "rinkiniai")}<div class="wrap"><div class="setRail">${sets.slice(0, 10).map(setCardHTML).join("")}</div></div>`;
 }
 
 function renderDiscover(kind, id) {
   const root = $("#infoRoot");
   if (kind === "rinkiniai") root.innerHTML = setsHTML();
   if (kind === "rinkinys1") root.innerHTML = setPageHTML(SCENT_SETS().get(id));
-  if (kind === "originalai") root.innerHTML = origHTML();
-  if (kind === "kambariu-gidas") {
-    const want = urlParams().get("kambarys");
-    if (ROOMS.some(r => r.id === want)) dcState.room = want;
-    root.innerHTML = roomsHTML();
-  }
   if (kind === "rinkiniai") applySetsGender();
-  if (kind === "originalai") applyOrigFilter();
-  if (kind === "rinkinys1") syncSetPick();
+  if (kind === "rinkinys1") syncSetPick({ animate: false });
+  bindStages(root);
   bindRails(root);
   const s = kind === "rinkinys1" && SCENT_SETS().get(id);
-  document.title = `${s ? `${s.name} - ${t("dc.sets.single")}` : t({ rinkiniai: "dc.sets.name", originalai: "dc.orig.name", "kambariu-gidas": "dc.rooms.name" }[kind])} | ${SET.shop}`;
+  document.title = `${s ? `${s.name} - ${t("dc.sets.single")}` : t("dc.sets.name")} | ${SET.shop}`;
 }
 document.addEventListener("click", e => {
   const tx = e.target instanceof Element ? e.target : null;
-  if (!tx || ui.view !== "info") return;
-  const g = tx.closest("[data-dc-gender]");
-  if (g) return (dcState.gender = g.dataset.dcGender), applySetsGender();
-  const b = tx.closest("[data-dc-brand]");
-  if (b) {
-    dcState.brand = b.dataset.dcBrand;
-    applyOrigFilter();
-    return b.scrollIntoView({ block: "nearest", inline: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+  if (!tx) return;
+  if (ui.view === "info") {
+    const g = tx.closest("[data-dc-gender]");
+    if (g) return (dcState.gender = g.dataset.dcGender), applySetsGender();
   }
-  const r = tx.closest("[data-dc-room]");
-  if (r) return setRoom(r.dataset.dcRoom, { push: true });
   const add = tx.closest("[data-set-add]");
   if (add) {
-    const box = add.closest(".dcSet");
+    const box = add.closest(".setPage");
     const s = SCENT_SETS().get(box.dataset.set);
     const picked = $$("[data-set-pick]", box)
       .filter(i => i.checked)
@@ -326,14 +357,16 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("change", e => {
-  if (e.target instanceof Element && e.target.matches("[data-set-pick]")) syncSetPick();
-});
-document.addEventListener("input", e => {
-  if (e.target instanceof Element && e.target.closest("[data-dc-search]")) applyOrigFilter();
-});
-document.addEventListener("submit", e => {
-  if (e.target instanceof Element && e.target.matches("[data-dc-search]")) {
-    e.preventDefault();
-    $("[data-dc-search] input")?.blur();
+  const el = e.target instanceof Element ? e.target : null;
+  if (!el) return;
+  if (el.matches("[data-set-pick]")) syncSetPick();
+  // Prekės puslapyje, atidarytame iš rinkinio: varnelė „Rinkinyje“
+  if (el.matches("[data-set-toggle]")) {
+    const s = SCENT_SETS().get(el.dataset.setToggle);
+    if (!s) return;
+    const cur = new Set(picksOf(s));
+    if (el.checked) cur.add(el.value);
+    else cur.delete(el.value);
+    savePicks(s, [...cur]);
   }
 });

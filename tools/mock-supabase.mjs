@@ -6,6 +6,8 @@
 const toDbI18n = i18n =>
   Object.fromEntries(Object.entries(i18n || {}).map(([l, o]) => [l, Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [{ desc: "description", moodTitle: "mood_title", moodLine: "mood_line" }[k] || k, v]))]));
 
+import { normPromo, promoLive, promoCode } from "../supabase/functions/_shared/promo.js";
+
 export const ADMIN = { id: "00000000-0000-4000-8000-00000000a001", email: "vakomb@gmail.com", password: "slaptas-123", token: "eyJ.admin.token" };
 export const BUYER = { id: "00000000-0000-4000-8000-00000000b001", email: "ona@example.com", password: "pirkeja-123", token: "eyJ.buyer.token" };
 
@@ -60,6 +62,8 @@ export function dbFromCatalog(cat) {
       ...(moodImage != null ? { mood_image: moodImage, mood_title: moodTitle || "", mood_line: moodLine || "" } : {})
     })),
     note_media: (cat.noteMedia || []).map(n => ({ name: n.name, image: n.image, updated_at: "2026-11-01T10:00:00Z" })),
+    // v40: nuolaidos (katalogo promos - bazės eilutės; kodai - tik administratoriui ir serveriui)
+    promotions: (cat.promos || []).map((r, i) => ({ on: true, code: null, min_total: 0, starts_at: null, ends_at: null, usage_limit: null, used: 0, stack: false, sort: i + 1, rule: {}, i18n: {}, created_at: "2026-11-01T10:00:00Z", ...structuredClone(r) })),
     restock_requests: [],
     newsletter: [],
     orders: [],
@@ -71,7 +75,7 @@ export function dbFromCatalog(cat) {
   };
 }
 
-const ADMIN_ONLY_WRITE = new Set(["products", "families", "categories", "product_categories", "settings", "orders", "audit_log", "scents", "note_media"]);
+const ADMIN_ONLY_WRITE = new Set(["products", "families", "categories", "product_categories", "settings", "orders", "audit_log", "scents", "note_media", "promotions"]);
 const ADMIN_ONLY_READ = new Set(["restock_requests", "audit_log", "newsletter"]);
 
 export function mockSupabase({ url, catalog, fail = {} }) {
@@ -117,6 +121,7 @@ export function mockSupabase({ url, catalog, fail = {} }) {
     if (table === "reviews") return row.status === "approved" || (u && row.user_id === u.id);
     if (table === "orders") return !!u && (row.user_id === u.id || row.email === u.email);
     if (table === "profiles") return !!u && row.id === u.id;
+    if (table === "promotions") return row.on !== false && !row.code;
     if (ADMIN_ONLY_READ.has(table)) return false;
     return true;
   };
@@ -164,6 +169,13 @@ export function mockSupabase({ url, catalog, fail = {} }) {
       if (fail[name]) return route.fulfill(json(fail[name], { error: "Imituota klaida" }));
       if (name === "checkout") return route.fulfill(json(200, { id: "cs_test_mock", url: `${u.origin}/__stripe?ok=1` }));
       if (name === "order") return route.fulfill(json(200, { paid: true, ref: "MOCK1234", total: 69.99, credit: { code: "VD-MOCK1234", amount: 490, expires: Math.floor(Date.now() / 1000) + 30 * 86400 } }));
+      if (name === "promo") {
+        const code = promoCode(b?.code);
+        const p = db.promotions.map(normPromo).find(x => x && x.code && x.code === code && promoLive(x, { codes: [code] }));
+        if (!p) return route.fulfill(json(404, { error: "Toks nuolaidos kodas negalioja" }));
+        const { used, limit, ...pub } = p;
+        return route.fulfill(json(200, { promo: pub }));
+      }
       if (name === "account") return route.fulfill(user ? json(200, { ok: true }) : json(401, { error: "Prisijunkite" }));
       if (name === "newsletter") {
         if (b.action === "welcome") {
@@ -258,6 +270,7 @@ export function mockSupabase({ url, catalog, fail = {} }) {
         ...(table === "products" ? { inspired_image: "", subtitle: "", mood_image: "", mood_title: "", mood_line: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString() } : {}),
         ...(table === "scents" ? { inspired_image: "", mood_image: "", mood_title: "", mood_line: "" } : {}),
         ...(table === "note_media" ? { updated_at: new Date().toISOString() } : {}),
+        ...(table === "promotions" ? { id: `pr${String(seq++).padStart(6, "0")}`, used: 0, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } : {}),
         ...r
       }));
       const key =

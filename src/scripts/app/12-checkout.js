@@ -1,7 +1,8 @@
 // 12 - Apmokėjimas: krepšelis siunčiamas Supabase funkcijai shop/checkout (supabase/functions) - veikia ir
 // Vercel, ir GitHub Pages kopijoje. Prisijungusio pirkėjo užsakymas susiejamas su paskyra (Authorization).
 // Kainas serveris ima iš savo katalogo kopijos - naršyklėje pakeista kaina nieko nekeičia.
-// Siunčiama: items [{ id, ml, qty, picks? }], shipping { method, locker? }, gift { on, note }.
+// Siunčiama: items [{ id, ml, qty, picks?, gift? }], code (v40 nuolaidos kodas), shipping { method, locker? }, gift { on, note }.
+// Nuolaidas (promo.js) serveris perskaičiuoja pats - naršyklės sumos nesiunčiamos.
 // Atsakymas { url } - Stripe Checkout puslapis (kortelė, Apple Pay, Google Pay; adresas - jei ne paštomatas).
 async function startCheckout(btn) {
   if (!state.cart.length) return;
@@ -22,7 +23,8 @@ async function startCheckout(btn) {
       method: "POST",
       body: JSON.stringify({
         lang: LANG,
-        items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : { id: l.id, ml: l.ml, qty: l.qty })),
+        items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : l.gift ? { id: l.id, ml: l.ml, qty: 1, gift: l.gift } : { id: l.id, ml: l.ml, qty: l.qty })),
+        code: promoCodes()[0] || undefined,
         shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker() },
         gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
         site: SITE_ROOT.replace(/\/$/, "")

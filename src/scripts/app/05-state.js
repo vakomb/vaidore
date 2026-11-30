@@ -1,5 +1,6 @@
 // 05 - būsena: krepšelis, mėgstami, pristatymas ir dovanų pakavimas (localStorage).
 // Krepšelio eilutė: { id, ml, qty } (ml = 2 - mėginukas) arba atradimų rinkinys { id: DISC.id, ml: 0, qty, picks: [id…] }.
+// v40: dovana prie pirkinio - { id, ml, qty: 1, gift: <nuolaidos id> } (kainą 0 € patvirtina nuolaidų variklis ir serveris).
 // Raktų nepervadinkite - jie saugomi pirkėjų telefonuose.
 const CART_KEY = "vaidore_cart_v1";
 const FAV_KEY = "vaidore_fav_v1";
@@ -24,7 +25,8 @@ function sanitizeCart(list) {
     )
     .map(l => {
       const qty = Math.min(Math.max(1, Math.round(l.qty) || 1), SET.maxQty);
-      return isDisc(l.id) ? { id: l.id, ml: 0, qty, picks: [...l.picks] } : { id: l.id, ml: Number(l.ml), qty };
+      if (isDisc(l.id)) return { id: l.id, ml: 0, qty, picks: [...l.picks] };
+      return l.gift ? { id: l.id, ml: Number(l.ml), qty: 1, gift: String(l.gift).slice(0, 60) } : { id: l.id, ml: Number(l.ml), qty };
     });
 }
 // v33g: pristatymas pagal šalis - settings.zones: [{ id, countries: ["LV", "EE"], freeFrom, methods: [{ id, carrier, kind, price,
@@ -86,14 +88,16 @@ const shipLocker = () => {
 function sanitizeGift(v) {
   return { on: !!v?.on && !!SET.gift, note: String(v?.note || "").slice(0, SET.gift?.noteMax || 200) };
 }
-const lineKey = l => (l.picks ? `${l.id}:${l.picks.join(",")}` : `${l.id}:${l.ml}`);
+const lineKey = l => (l.picks ? `${l.id}:${l.picks.join(",")}` : l.gift ? `${l.id}:${l.ml}:dovana` : `${l.id}:${l.ml}`);
 const linePrice = l => (isDisc(l.id) ? DISC.price : priceOf(BY_ID.get(l.id), l.ml));
 const cartCount = () => state.cart.reduce((n, l) => n + l.qty, 0);
-const cartSubtotal = () => state.cart.reduce((s, l) => s + linePrice(l) * l.qty, 0);
+// Prekių suma be nuolaidų ir be dovanų (dovana - ne pirkinys; nuo šios sumos - nemokamo pristatymo riba, kaip serveryje)
+const cartSubtotal = () => state.cart.reduce((s, l) => s + (l.gift ? 0 : linePrice(l) * l.qty), 0);
 const giftPrice = () => (state.gift.on && state.cart.length ? SET.gift.price : 0);
 // Nemokamo pristatymo riba skaičiuojama nuo prekių (be pakavimo) - taip pat ir serveryje
 const freeFrom = (cc = state.ship.country) => Number(zoneOf(cc)?.freeFrom ?? SET.freeShippingFrom);
-const shipLeft = () => Math.max(0, freeFrom() - cartSubtotal());
+// v40: nemokamo pristatymo nuolaida (promo.js kind ship) - pristatymas nemokamas be ribos
+const shipLeft = () => (cartPricing().freeShip ? 0 : Math.max(0, freeFrom() - cartSubtotal()));
 const minShipping = () => {
   const p = (shipMethods().length ? shipMethods() : ZONES().flatMap(z => z.methods || [])).map(o => Number(o.price));
   return p.length ? Math.min(...p) : 0;
@@ -126,6 +130,15 @@ function addToCart(id, ml, qty = 1, picks = null) {
   else state.cart.unshift({ ...add, qty: Math.min(qty, SET.maxQty) });
   saveCart();
   track("Į krepšelį", { kvapas: isDisc(id) ? DISC.name : BY_ID.get(id)?.name, turis: isDisc(id) ? "rinkinys" : sizeLabel(ml, BY_ID.get(id)) });
+}
+// v40: dovana (pasirinkta krepšelyje) - viena eilutė vienai dovanos nuolaidai
+function addGiftLine(promoId, id) {
+  const p = BY_ID.get(id);
+  if (!p) return;
+  state.cart = state.cart.filter(l => l.gift !== promoId);
+  state.cart.push({ id, ml: defaultMl(p), qty: 1, gift: promoId });
+  saveCart();
+  track("Pasirinko dovaną", { kvapas: p.name });
 }
 function setQty(key, qty) {
   const i = state.cart.findIndex(l => lineKey(l) === key);

@@ -183,6 +183,18 @@ Po katalogo pakeitimo – `refreshCatalog()` ir pranešimas su „Atnaujinti sve
 - Programėlės pojūtis lieka: spyruoklinis judesys, paspaudimas `scale(.975)`, apatiniai langai, braukimas ir „Atgal“ uždaro,
   `prefers-reduced-motion` – be animacijų. Iššokančių „X nusipirko“ langų sąmoningai nėra.
 
+## Kvapo rinkiniai ir nuolaidos (v40)
+
+**Rinkiniai** (`src/scripts/app/31-discover.js`, `src/styles/14-discover.css`). Rinkinys - visos parduodamos to paties kvapo (`products.scent_id`) formos (`SCENT_SETS`, bent 2). Vietoj atskirų nuotraukų - viena scena: prekių nuotraukos (permatomas fonas) sudedamos ant `--set-bg`, aukščiausios formos (difuzorius, purškiklis) centre, kraštinės - mažesnės ir šiek tiek aukščiau (`shotLayout`); `.setShot` - `mix-blend-mode: multiply`, kad JPEG baltas fonas susilietų. Nuėmus varnelę `layoutStage` perskaičiuoja vietas - prekė išnyksta, kitos sklandžiai persidėlioja (`--set-move`; be judesio - iškart). Kaina, pakopų juosta ir žinutė „Pridėkite dar 1 formą - gausite -15 %“ - iš to paties variklio (`setPrice` → `priceCart`). Prekė rinkinyje atidaroma su `?rinkinys=<kvapas>` - viršuje „‹ Atgal į rinkinį“ ir varnelė „Rinkinyje“; pasirinkimas laikomas sessionStorage `vd_set_picks`. Seni „Pagal originalą“ ir „Kambarių gidas“ - nukreipiami į `rinkiniai`.
+
+**Variklis** `supabase/functions/_shared/promo.js` (grynas JS, centais). Serveris jį importuoja (`shop.js` - `checkout`, `promo`), programėlei `tools/build.mjs` įdeda jį į bendrą scope (pašalinus `export`). `priceCart(lines, promos, { codes })` → eilutės su kainomis po nuolaidų, `applied`, `freeShip`, `gifts`, `badGifts`, `hints`. Taisyklės: nesumuojamos nuolaidos parenkamos godžiai (kiekvienai prekei - viena, pirkėjui naudingiausia), `stack` - po jų; dovanų eilutės nedalyvauja kitose nuolaidose ir neįskaičiuojamos į sumą; dovana be įvykdytos sąlygos - `badGifts` (programėlė ją pašalina, serveris grąžina 409).
+
+**Duomenys** - lentelė `promotions` (`20261201100000_promotions.sql`): `kind`, `rule jsonb`, `code`, `min_total`, `starts_at` / `ends_at`, `usage_limit` / `used`, `stack`, `i18n.en.label`. RLS: visi mato tik įjungtas be kodo; kodą tikrina `shop/promo` (serverio raktu); `used` didina `vd_promo_used` tik naujai įrašytam apmokėtam užsakymui. Pradinė eilutė `kvapo-rinkinys` (2 - 5 %, 3 - 10 %, 4 - 15 %, 5 - 20 %).
+
+**Apmokėjimas**: serveris perskaičiuoja nuolaidas, Stripe eilutė dalijama pagal vieneto kainą (pvz. 2 × 14,24 €), aprašyme - „Kvapo rinkinys · -5 %“, dovana - 0 € eilutė „Dovana · …“; `metadata.promos`, `discount_cents`, `code`. Nemokamas pristatymas - ir pagal `ship` nuolaidą.
+
+**Administravimas** - skyrius „Nuolaidos“ (`src/scripts/admin/17-promos.js`, `admin/nuolaidos[/nauja[/<šablonas>]|/<id>]`): sąrašas (galioja · suplanuotos · išjungtos · pasibaigusios, panaudojimai), šablonai (kvapo rinkinys, daugiau - pigiau, skirtingi kvapai, %, €, perki N, dovana, nemokamas pristatymas, kodas), forma pagal rūšį (pakopos, kam taikoma - kategorijos / kolekcijos / kvapai / prekės / išskyrus, sąlygos), viršuje - peržiūra tokia, kokią mato pirkėjas (`VD.promoDesc`).
+
 ## Testai
 
 `npm test` = `check.mjs` → `test-api.mjs` → `test-smoke.mjs` → `test-admin.mjs` (be interneto).

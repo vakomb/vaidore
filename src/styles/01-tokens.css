@@ -114,6 +114,14 @@
   --edgeShadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px -8px rgba(15, 23, 42, 0.28);
   --edgeShadowHover: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(15, 23, 42, 0.08), 0 16px 32px -10px rgba(15, 23, 42, 0.36);
 
+  /* v40: kvapo rinkiniai (31-discover.js, 14-discover.css) - bendra nuotrauka ir pasirinkimai */
+  --set-bg: #f6f5f3; /* rinkinio „studija“: produktų nuotraukų baltas fonas susilieja (multiply) į šiltą pilką */
+  --set-move: 0.75s cubic-bezier(0.22, 1, 0.36, 1); /* produktai persitvarko, nuėmus / uždėjus varnelę */
+  --set-fade: 0.4s ease;
+  --r-set: 24px;
+  --set-bar-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 12px 32px -10px rgba(15, 23, 42, 0.3);
+  --set-check: 28px;
+
   --gap: 16px;
   --drawerW: clamp(296px, 78vw, 400px); /* šoniniai langai (meniu, mini krepšelis) telefone - ~3/4 ekrano (v31) */
   --drawerR: 22px;

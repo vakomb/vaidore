@@ -168,7 +168,7 @@ function productPageHTML(p, ml) {
     p.ingredients ? accHTML("doc", t("pd.ingredients"), `<p>${esc(L(p, "ingredients"))}</p>`) : "",
     accHTML("truck", t("pd.shipReturns"), ship)
   ].join("");
-  return `<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
+  return `${setBackHTML(p)}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
 <header class="pdHead"><h1 class="pdH1"><span>${esc(p.name)}</span></h1><p class="pdSub">${esc(subtitleOf(p))}</p>${
     rate ? `<p class="pdRate">${starsHTML(rate.avg)}<button class="linkBtn" type="button" data-scroll-to="pdReviews">${tn("pd.reviews", rate.n)}</button></p>` : ""
   }</header>
@@ -179,6 +179,7 @@ ${galleryHTML(p)}
 ${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}
 ${descHTML(p)}
 <div class="pdPrice">${sold ? `<b>${t("pd.tempSold")}</b>` : priceBlockHTML(p, ml)}</div>
+${sold ? "" : promoNoteHTML(p)}
 ${specsHTML(p)}
 ${
   device
