@@ -1,0 +1,23 @@
+name: Supabase backup (vienkartinis)
+on:
+  push:
+    branches: [backup-run]
+permissions:
+  contents: write
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/backup-supabase.mjs
+      - name: Įkelti į šaką supabase-backup
+        run: |
+          cp tools/restore-storage.mjs backup/
+          cd backup
+          git init -q -b supabase-backup
+          git -c user.name=backup -c user.email=backup@users.noreply.github.com add -A
+          git -c user.name=backup -c user.email=backup@users.noreply.github.com commit -qm "Supabase atsarginė kopija"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" supabase-backup
