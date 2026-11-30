@@ -104,7 +104,9 @@ function railSecHTML({ id, title, line, href, list }) {
 const railCardStep = rail => (rail.children.length > 1 ? rail.children[1].offsetLeft - rail.children[0].offsetLeft : rail.clientWidth);
 function railPageStep(rail) {
   const c = railCardStep(rail);
-  return Math.max(1, c * Math.max(1, Math.floor((rail.clientWidth + 2) / c)));
+  // v37b: + tarpas po paskutine matoma kortele - kai matosi lygiai 4 visos kortelės, slenkama per 4 (ne 3)
+  const gap = Math.max(0, c - (rail.children[0]?.offsetWidth || c));
+  return Math.max(1, c * Math.max(1, Math.floor((rail.clientWidth + gap + 2) / c)));
 }
 function syncRail(wrap) {
   const rail = $(".rail", wrap);

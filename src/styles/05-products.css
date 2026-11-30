@@ -942,8 +942,9 @@
   height: 22px;
 }
 /* v37: rodyklės kairėje / dešinėje - tik su pele ar jutikliniu kilimėliu (kompiuteris); telefone ir planšetėje
-   eilės slenkamos pirštu. Pradžioje kairės rodyklės nėra, pabaigoje - dešinės (.on - 32-edges.js). Kompiuteryje
-   apačioje lieka tik „1/N“ (rodyklės - šonuose). */
+   eilės slenkamos pirštu. v37c: kortelių dydžiai NEKEIČIAMI (kaip v21b / v32e); rodyklės - tuščiame krašte šalia
+   eilės (--edgePX / --edgeNX skaičiuoja 32-edges.js: krašto vidurys, jei rodyklė telpa); juodi apskritimai kaip
+   skyrių juostos; eilės pradžioje / pabaigoje - balta su kontūru (išjungta). Apačioje lieka tik „1/N“. */
 .edgeHost {
   position: relative;
 }
@@ -951,7 +952,7 @@
   display: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .edgeBtn {
+  .edgeHost[data-edges] > .edgeBtn {
     position: absolute;
     z-index: 3;
     top: var(--edgeY, 50%);
@@ -959,35 +960,34 @@
     place-items: center;
     width: var(--edgeSize);
     height: var(--edgeSize);
-    margin-top: calc(var(--edgeSize) / -2);
+    margin: calc(var(--edgeSize) / -2) 0 0 calc(var(--edgeSize) / -2);
+    border: 1px solid var(--brand);
     border-radius: 50%;
-    background: var(--card);
-    color: var(--ink);
-    box-shadow: var(--edgeShadow);
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0.86);
-    transition: opacity var(--ease), transform 0.3s var(--spring), box-shadow var(--ease), background-color var(--ease), color var(--ease), visibility 0s linear 0.22s;
-  }
-  .edgePrev {
-    left: calc(var(--edgeL, 0px) - var(--edgeSize) / 2 + 8px);
-  }
-  .edgeNext {
-    right: calc(var(--edgeR, 0px) - var(--edgeSize) / 2 + 8px);
-  }
-  .edgeBtn.on {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition-delay: 0s;
-  }
-  .edgeBtn:hover {
     background: var(--brand);
     color: var(--card);
-    box-shadow: var(--edgeShadowHover);
+    box-shadow: var(--edgeShadow);
+    transition: transform 0.3s var(--spring), box-shadow var(--ease), background-color var(--ease), border-color var(--ease), color var(--ease);
   }
-  .edgeBtn:active {
-    transform: scale(0.94);
+  .edgePrev {
+    left: var(--edgePX, 0px);
+  }
+  .edgeNext {
+    left: var(--edgeNX, 100%);
+  }
+  .edgeHost[data-edges] > .edgeBtn:hover:not(:disabled) {
+    background: var(--brand2);
+    box-shadow: var(--edgeShadowHover);
+    transform: scale(1.06);
+  }
+  .edgeHost[data-edges] > .edgeBtn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .edgeHost[data-edges] > .edgeBtn:disabled {
+    background: var(--card);
+    border-color: var(--line2);
+    color: var(--ink4);
+    box-shadow: var(--edgeShadow);
+    cursor: default;
   }
   .edgeBtn:focus-visible {
     outline: 2px solid var(--focus);
@@ -1002,7 +1002,8 @@
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .edgeBtn {
+  .edgeBtn,
+  .edgeHost[data-edges] > .edgeBtn:hover:not(:disabled) {
     transform: none;
   }
 }

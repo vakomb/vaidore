@@ -109,7 +109,7 @@
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --sweep: 2.4s cubic-bezier(0.65, 0, 0.35, 1); /* v31f: „Peržiūrėti viską“ pabraukimo judesys (pirmyn ir atgal) */
   --press: 0.975;
-  /* v37: rodyklės horizontalioms eilėms kompiuteryje (32-edges.js) - balti apskritimai su švelniu šešėliu */
+  /* v37: rodyklės horizontalioms eilėms kompiuteryje (32-edges.js) - juodi apskritimai šalia eilės (v37c) */
   --edgeSize: 48px;
   --edgeShadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px -8px rgba(15, 23, 42, 0.28);
   --edgeShadowHover: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(15, 23, 42, 0.08), 0 16px 32px -10px rgba(15, 23, 42, 0.36);
