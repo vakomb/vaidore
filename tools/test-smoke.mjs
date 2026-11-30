@@ -338,16 +338,20 @@ async function run(viewport) {
     const nav = page.locator("#homeRails .railNav:not([hidden])").first();
     const wrap = page.locator("#homeRails .railWrap:has(.railNav:not([hidden]))").first();
     const before = await nav.locator(".railPage").textContent();
-    // v37: kompiuteryje rodyklės - kairėje / dešinėje (32-edges.js), pradžioje kairės nėra; apačioje - tik „1/N“
-    check(
-      (await wrap.locator(".edgeNext.on").isVisible()) && !(await wrap.locator(".edgePrev").isVisible()) && (await nav.locator(".railBtn").first().isHidden()),
-      "karuselė kompiuteryje: rodyklė dešinėje, kairės pradžioje nėra, apačioje - „1/N“"
-    );
+    // v37b: kompiuteryje rodyklės - šalia eilės (neuždengia kortelių), pradžioje kairė išjungta; visos kortelės matomos
+    // be nukirptos dalies; apačioje - tik „1/N“
+    const eg = await wrap.evaluate(w => {
+      const r = w.querySelector(".rail").getBoundingClientRect();
+      const [pv, nx] = [w.querySelector(".edgePrev"), w.querySelector(".edgeNext")];
+      const cut = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
+      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left && nx.getBoundingClientRect().left >= r.right, cut };
+    });
+    check(eg.prevOff && eg.next && eg.outside && eg.cut === 0 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės šalia eilės, kairė pradžioje išjungta, kortelės nenukirptos, apačioje - „1/N“ (${JSON.stringify(eg)})`);
     check((await wrap.locator(".edgeNext").getAttribute("aria-label")) === "Pirmyn", "karuselė: rodyklės aria-label");
     await wrap.locator(".edgeNext").focus();
     await page.keyboard.press("Enter");
     check(await until(async () => (await nav.locator(".railPage").textContent()) !== before), `karuselė: rodyklė „pirmyn“ klaviatūra (${before} → kitas puslapis)`);
-    check(await until(async () => wrap.locator(".edgePrev").isVisible()), "karuselė: nuslinkus - rodyklė kairėje");
+    check(await until(async () => wrap.locator(".edgePrev").isEnabled()), "karuselė: nuslinkus - rodyklė kairėje veikia");
     await wrap.locator(".rail").evaluate(r => r.scrollTo({ left: 0, behavior: "auto" }));
   } else {
     check((await page.locator("#homeRails .edgeBtn").first().isHidden()) && (await page.locator("#homeRails .edgeBtn").count()) > 0, "telefone: šoninių rodyklių nėra - slenkama pirštu");

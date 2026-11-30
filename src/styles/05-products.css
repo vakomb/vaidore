@@ -942,8 +942,10 @@
   height: 22px;
 }
 /* v37: rodyklės kairėje / dešinėje - tik su pele ar jutikliniu kilimėliu (kompiuteris); telefone ir planšetėje
-   eilės slenkamos pirštu. Pradžioje kairės rodyklės nėra, pabaigoje - dešinės (.on - 32-edges.js). Kompiuteryje
-   apačioje lieka tik „1/N“ (rodyklės - šonuose). */
+   eilės slenkamos pirštu. v37b: rodyklės - ŠALIA eilės (atskiruose kraštuose, --edgeGut), neuždengia prekių;
+   juodi apskritimai kaip skyrių juostos; eilės pradžioje / pabaigoje - blyški (išjungta). Kompiuteryje
+   rodomos tik VISOS kortelės (be nukirptos kitos kortelės dalies - rodyklės jau rodo, kad galima slinkti);
+   apačioje lieka tik „1/N“. */
 .edgeHost {
   position: relative;
 }
@@ -951,6 +953,15 @@
   display: none;
 }
 @media (hover: hover) and (pointer: fine) {
+  .edgeHost[data-edges] > .edgeTrack {
+    margin-inline: var(--edgeGut);
+  }
+  .edgeHost > .rail.edgeTrack {
+    grid-auto-columns: calc((100% - 2 * var(--railGap)) / 3);
+  }
+  .edgeHost > .catTiles.edgeTrack:has(> .tile:nth-child(6)) {
+    grid-auto-columns: calc((100% - 3 * 16px) / 4);
+  }
   .edgeBtn {
     position: absolute;
     z-index: 3;
@@ -960,49 +971,67 @@
     width: var(--edgeSize);
     height: var(--edgeSize);
     margin-top: calc(var(--edgeSize) / -2);
+    border: 1px solid var(--brand);
     border-radius: 50%;
-    background: var(--card);
-    color: var(--ink);
-    box-shadow: var(--edgeShadow);
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0.86);
-    transition: opacity var(--ease), transform 0.3s var(--spring), box-shadow var(--ease), background-color var(--ease), color var(--ease), visibility 0s linear 0.22s;
-  }
-  .edgePrev {
-    left: calc(var(--edgeL, 0px) - var(--edgeSize) / 2 + 8px);
-  }
-  .edgeNext {
-    right: calc(var(--edgeR, 0px) - var(--edgeSize) / 2 + 8px);
-  }
-  .edgeBtn.on {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition-delay: 0s;
-  }
-  .edgeBtn:hover {
     background: var(--brand);
     color: var(--card);
-    box-shadow: var(--edgeShadowHover);
+    box-shadow: var(--edgeShadow);
+    transition: opacity var(--ease), transform 0.3s var(--spring), box-shadow var(--ease), background-color var(--ease), border-color var(--ease), color var(--ease);
   }
-  .edgeBtn:active {
-    transform: scale(0.94);
+  .edgeHost:not([data-edges]) > .edgeBtn {
+    display: none;
+  }
+  .edgePrev {
+    left: calc(var(--edgeL, 0px) - (var(--edgeGut) + var(--edgeSize)) / 2);
+  }
+  .edgeNext {
+    right: calc(var(--edgeR, 0px) - (var(--edgeGut) + var(--edgeSize)) / 2);
+  }
+  .edgeBtn:hover:not(:disabled) {
+    background: var(--brand2);
+    box-shadow: var(--edgeShadowHover);
+    transform: scale(1.06);
+  }
+  .edgeBtn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .edgeBtn:disabled {
+    background: var(--card);
+    border-color: var(--line2);
+    color: var(--ink4);
+    box-shadow: none;
+    cursor: default;
   }
   .edgeBtn:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
   .edgeBtn svg {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
+    stroke-width: 1.6;
   }
   .railNav .railBtn {
     display: none;
   }
 }
+@media (hover: hover) and (pointer: fine) and (min-width: 1280px) {
+  .edgeHost > .rail.edgeTrack {
+    grid-auto-columns: calc((100% - 3 * var(--railGap)) / 4);
+  }
+  .edgeHost > .catTiles.edgeTrack:has(> .tile:nth-child(6)) {
+    grid-auto-columns: calc((100% - 4 * 16px) / 5);
+  }
+}
+/* Platus ekranas: šalia 1360 px turinio telpa rodyklės - eilė pilno pločio, rodyklės - puslapio paraštėse */
+@media (hover: hover) and (pointer: fine) and (min-width: 1560px) {
+  .edgeHost[data-edges] > .edgeTrack {
+    margin-inline: 0;
+  }
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .edgeBtn {
+  .edgeBtn,
+  .edgeBtn:hover:not(:disabled) {
     transform: none;
   }
 }
