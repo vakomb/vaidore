@@ -127,6 +127,11 @@ svg {
 .js .ssr {
   display: none;
 }
+/* v38: programėlė ir katalogas - atskiri failai; kol jie kraunasi, tuščias karkasas nepiešiamas (kitaip poraštė ir
+   header'io mygtukai pašoktų - CLS). Neįsikėlus programėlei - klasė „js“ nuimama (index.html), rodomas #ssr. */
+.js:not(.ready) body {
+  visibility: hidden;
+}
 .ssr {
   max-width: 1100px;
   margin: 0 auto;

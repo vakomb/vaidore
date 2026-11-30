@@ -52,4 +52,5 @@ try {
   boot();
 } catch (err) {
   logError("boot", err);
+  document.documentElement.classList.add("ready");
 }
