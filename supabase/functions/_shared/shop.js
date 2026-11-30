@@ -41,7 +41,7 @@ export const EN_PATHS = {
 };
 const pathFor = (lang, lt) =>
   lang === "en"
-    ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
+    ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
     : lt;
 const productPath = (lang, p) => (lang === "en" ? `en/${EN_PATHS[typePath(p)]}/${p.id}` : `${typePath(p)}/${p.id}`);
 const TYPE_ONE_EN = { difuzoriai: "Reed diffuser", zvakes: "Scented candle", aliejai: "Fragrance oil", "elektriniai-difuzoriai": "Electric diffuser", purskikliai: "Room spray", vaskai: "Wax melt", aromalempos: "Wax burner" };
@@ -89,7 +89,33 @@ export const TXT = {
     browse: "Peržiūrėti kvapus",
     visit: "Apsilankyti {shop}",
     newsFoot: "Gavote šį laišką, nes užsiprenumeravote {shop} naujienlaiškį.",
-    unsubscribe: "Atsisakyti"
+    unsubscribe: "Atsisakyti",
+    termsAccept: "Sutinku su [pirkimo sąlygomis]({url})",
+    termsNote: "Apmokėdami sutinkate su [pirkimo sąlygomis]({url}). Nepatikusią prekę galite grąžinti per {days} d.",
+    confirmSubject: "{shop}: užsakymas {ref} gautas",
+    confirmHead: "Ačiū už užsakymą!",
+    confirmBody: "Gavome jūsų apmokėjimą. Užsakymą <b>{ref}</b> supakuosime ir išsiųsime per {days} d. d., o kai siunta iškeliaus, atsiųsime siuntos numerį.",
+    item: "Prekė",
+    qty: "Kiekis",
+    sum: "Suma",
+    shippingLbl: "Pristatymas",
+    totalLbl: "Iš viso",
+    vatLbl: "iš jų PVM",
+    vatIncl: "Kainos nurodytos su PVM.",
+    deliverTo: "Pristatymo vieta",
+    giftLbl: "Dovanų pakavimas",
+    giftNote: "Rašteliukas",
+    creditHead: "Mėginukų kainą grąžiname",
+    creditLine: "Įveskite kodą <b style=\"font-size:17px\">{code}</b> apmokėdami buteliuką - nuolaida {amount}, galioja iki {until}.",
+    receiptNote: "Kvitą atskiru laišku atsiunčia mokėjimų partneris Stripe.",
+    questions: "Klausimai? Tiesiog atsakykite į šį laišką.",
+    terms: "Pirkimo sąlygos",
+    payFailedSubject: "{shop}: mokėjimas nepavyko",
+    payFailedBody: "Deja, jūsų mokėjimas nepavyko, todėl užsakymas nepateiktas ir pinigai nenuskaičiuoti. Prekės laukia krepšelyje - pabandykite dar kartą kitu mokėjimo būdu.",
+    toCart: "Grįžti į krepšelį",
+    refundSubject: "{shop}: grąžinome {amount} už užsakymą {ref}",
+    refundBody: "Grąžinome <b>{amount}</b> už užsakymą <b>{ref}</b>. Pinigai į jūsų sąskaitą grįš per 5-10 darbo dienų (priklauso nuo banko).",
+    refundAll: "Užsakymas atšauktas, grąžinta visa suma."
   },
   en: {
     sample: "2 ml sample",
@@ -134,7 +160,33 @@ export const TXT = {
     browse: "Explore our fragrances",
     visit: "Visit {shop}",
     newsFoot: "You're receiving this email because you subscribed to the {shop} newsletter.",
-    unsubscribe: "Unsubscribe"
+    unsubscribe: "Unsubscribe",
+    termsAccept: "I agree to the [terms of sale]({url})",
+    termsNote: "By paying you agree to our [terms of sale]({url}). You can return items within {days} days.",
+    confirmSubject: "{shop}: order {ref} received",
+    confirmHead: "Thank you for your order!",
+    confirmBody: "We've received your payment. We'll pack and ship order <b>{ref}</b> within {days} business days and email you the tracking number once it's on its way.",
+    item: "Item",
+    qty: "Qty",
+    sum: "Total",
+    shippingLbl: "Delivery",
+    totalLbl: "Total",
+    vatLbl: "incl. VAT",
+    vatIncl: "Prices include VAT.",
+    deliverTo: "Delivery to",
+    giftLbl: "Gift wrapping",
+    giftNote: "Note",
+    creditHead: "Your samples are on us",
+    creditLine: "Enter the code <b style=\"font-size:17px\">{code}</b> when you buy a full bottle - {amount} off, valid until {until}.",
+    receiptNote: "Your receipt is sent separately by our payment partner Stripe.",
+    questions: "Questions? Just reply to this email.",
+    terms: "Terms of sale",
+    payFailedSubject: "{shop}: your payment didn't go through",
+    payFailedBody: "Unfortunately your payment failed, so the order wasn't placed and you haven't been charged. Your items are still in your bag - please try again with another payment method.",
+    toCart: "Back to your bag",
+    refundSubject: "{shop}: we've refunded {amount} for order {ref}",
+    refundBody: "We've refunded <b>{amount}</b> for order <b>{ref}</b>. The money will be back in your account within 5-10 business days, depending on your bank.",
+    refundAll: "The order has been cancelled and refunded in full."
   }
 };
 export const tx = (lang, key, vars) => String(TXT[langOf(lang)][key] ?? TXT.lt[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars?.[k] ?? m));
@@ -156,6 +208,19 @@ export function shipZones(S) {
     }
   ];
 }
+// v38: apmokėjimo nustatymai (settings.payments, administravime Nustatymai → Apmokėjimas)
+//   autoTax - Stripe Tax (PVM pagal pirkėjo šalį; kainos su PVM), invoice - PDF sąskaita faktūra po apmokėjimo,
+//   taxId - įmonės PVM kodo laukas, terms - privalomas sutikimo langelis (Stripe → Settings → Public details → Terms of service)
+export const payOpts = S => {
+  const p = S?.payments || {};
+  return { autoTax: p.autoTax === true, invoice: p.invoice === true, taxId: p.taxId !== false, terms: p.terms === true };
+};
+// Įmonės rekvizitai vienoje eilutėje (laiškų ir sąskaitų poraštei); šablonai „[…]“ - praleidžiami
+const filled = v => (v && !/^\[.*\]$/.test(String(v).trim()) ? String(v).trim() : "");
+export const companyLine = S => {
+  const c = S?.company || {};
+  return [filled(c.name), filled(c.code) && `į. k. ${filled(c.code)}`, filled(c.vat) && `PVM k. ${filled(c.vat)}`, filled(c.address)].filter(Boolean).join(" · ");
+};
 // Talpos pavadinimas (v15): sizes[].unit - "g" (žvakės), "vnt" (elektrinis difuzorius), kitaip ml
 const sizeName = (p, ml, lang = "lt") => {
   if (ml === SAMPLE_ML && !TYPE_ONE[p.type]) return tx(lang, "sample");
@@ -370,24 +435,40 @@ export function createShop(env) {
       }
     });
     const site = pickSite(body?.site);
+    const P = payOpts(S);
+    // v38: kainos su PVM (tax_behavior: inclusive) - Stripe Tax įjungus suma nesikeičia, PVM išskiriamas kvite
+    if (P.autoTax) lines.forEach(l => (l.price_data.tax_behavior = "inclusive"));
     const params = {
       mode: "payment",
+      submit_type: "pay",
       locale: lang === "en" ? "en-GB" : "lt",
       line_items: lines,
       shipping_options: (method ? [method] : allowed.filter(m => m.kind !== "locker")).map(rate),
       phone_number_collection: { enabled: true },
-      billing_address_collection: "auto",
+      // Stripe Tax ir paštomatas (be pristatymo adreso) - PVM šaliai nustatyti reikia mokėtojo adreso
+      billing_address_collection: P.autoTax && locker ? "required" : "auto",
       allow_promotion_codes: true,
+      // v38: apmokėjimo langas galioja 35 min. - likučiai tikrinami kuriant sesiją, todėl senas langas neperparduoda
+      expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
       success_url: `${site}/${pathFor(lang, "aciu")}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/${pathFor(lang, "krepselis")}`,
+      payment_intent_data: { description: `${S.shop || "Vaidore"} - ${lang === "en" ? "online order" : "užsakymas internetu"}`, metadata: { shop: S.shop || "Vaidore", lang } },
       metadata
     };
+    if (P.autoTax) params.automatic_tax = { enabled: true };
+    if (P.taxId) params.tax_id_collection = { enabled: true };
+    if (P.invoice) params.invoice_creation = { enabled: true, invoice_data: { metadata: { shop: S.shop || "Vaidore" }, ...(companyLine(S) ? { footer: companyLine(S).slice(0, 5000) } : {}) } };
+    // Sutikimas su pirkimo sąlygomis: Stripe žymimasis langelis (reikia „Terms of service“ adreso Stripe nustatymuose)
+    // arba - tekstas su nuoroda po mygtuku
+    const terms = `${site}/${pathFor(lang, "salygos")}`;
+    if (P.terms) params.consent_collection = { terms_of_service: "required" };
+    params.custom_text = { [P.terms ? "terms_of_service_acceptance" : "after_submit"]: { message: tx(lang, P.terms ? "termsAccept" : "termsNote", { url: terms, days: Number(S.returnDays) || 14 }) } };
     if (method) metadata.ship_method = method.id;
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
     if (locker) {
       metadata.locker = `${tx("lt", `${method.carrier}.locker`)} · ${[locker.zip, locker.name, [locker.addr, locker.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
-      params.custom_text = { submit: { message: tx(lang, "lockerMsg", { name: [locker.name, locker.addr, locker.city].filter(Boolean).join(", ") }) } };
+      params.custom_text.submit = { message: tx(lang, "lockerMsg", { name: [locker.name, locker.addr, locker.city].filter(Boolean).join(", ") }) };
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
     }
@@ -415,7 +496,8 @@ export function createShop(env) {
           await stripe(`customers/${cus}`, { method: "POST", params: { shipping } });
         }
         params.customer = cus;
-        params.customer_update = { shipping: "auto", name: "auto" };
+        // customer_update.shipping - tik kai Stripe klausia pristatymo adreso (paštomatui - ne, kitaip Stripe atmeta sesiją)
+        params.customer_update = { name: "auto", address: "auto", ...(params.shipping_address_collection ? { shipping: "auto" } : {}) };
       } catch (err) {
         console.error("customer", err.message);
         params.customer_email = user.email;
@@ -499,7 +581,9 @@ export function createShop(env) {
       },
       gift: m.gift ? { note: m.gift_note || "" } : null,
       credit_code: credit?.code || null,
-      lang: langOf(m.lang)
+      lang: langOf(m.lang),
+      amount_tax: s.total_details?.amount_tax || 0,
+      tax_id: (s.customer_details?.tax_ids || []).map(t => t.value).filter(Boolean).join(", ").slice(0, 60)
     };
     const inserted = await db("rpc/vd_record_order", { method: "POST", body: { o: order } });
     return { inserted: inserted === true, order };
@@ -528,12 +612,12 @@ export function createShop(env) {
   }
 
   // ── Laiškai (Resend - nebūtina) ───────────────────────
-  async function sendMail({ to, subject, html, idem }) {
+  async function sendMail({ to, subject, html, idem, replyTo }) {
     if (!env.RESEND_API_KEY || !to) return false;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", ...(idem ? { "Idempotency-Key": idem } : {}) },
-      body: JSON.stringify({ from: env.MAIL_FROM || "Vaidore <onboarding@resend.dev>", to: [].concat(to), subject, html })
+      body: JSON.stringify({ from: env.MAIL_FROM || "Vaidore <onboarding@resend.dev>", to: [].concat(to), subject, html, ...(replyTo && /@/.test(replyTo) ? { reply_to: replyTo } : {}) })
     });
     if (!r.ok) console.error("Resend", r.status, await r.text().catch(() => ""));
     return r.ok;
@@ -544,10 +628,48 @@ export function createShop(env) {
     return wrapMail(`<h2 style="margin:0 0 8px">Naujas užsakymas ${o.ref} - ${eurTxt(o.amount_total)}</h2>
 <p><b>Pirkėjas:</b> ${escHtml(o.name)} · ${escHtml(o.email)} · ${escHtml(o.phone)}${o.lang === "en" ? " · kalba: anglų (EN)" : ""}</p>
 <p><b>Pristatymas:</b> ${escHtml(o.shipping.method)} - ${escHtml(o.shipping.locker ? o.shipping.locker : o.shipping.address || "-")}${o.shipping.country ? ` (${escHtml(o.shipping.country)})` : ""} (${eurTxt(o.amount_shipping)})</p>
+${o.tax_id ? `<p><b>Pirkėjas - įmonė, PVM kodas:</b> ${escHtml(o.tax_id)} (sąskaita faktūra)</p>` : ""}${o.amount_tax ? `<p>PVM: ${eurTxt(o.amount_tax)}</p>` : ""}
 ${o.gift ? `<p><b>Dovanų pakavimas.</b> Rašteliukas: ${escHtml(o.gift.note || "-")}</p>` : ""}
 <table cellpadding="6" style="border-collapse:collapse;min-width:360px">${rows}</table>
 ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${eurTxt(credit.amount)}).</p>` : ""}
 <p><a href="${siteUrl()}/admin/uzsakymai">Atidaryti administravimo skydelyje</a></p>`);
+  }
+
+  // v38: patvirtinimo laiškas pirkėjui jo kalba - prekės (su pakavimu), pristatymas, PVM, mėginukų kodas, rekvizitai
+  const btn = (href, label) => `<p style="margin:22px 0"><a href="${href}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${label}</a></p>`;
+  function mailFoot(S, lang) {
+    const co = companyLine(S);
+    return `<p style="margin-top:28px;font-size:13px;color:#555">${tx(lang, "questions")} · <a href="${siteUrl()}/${pathFor(lang, "salygos")}" style="color:#555">${tx(lang, "terms")}</a>${co ? `<br />${escHtml(co)}` : ""}</p>`;
+  }
+  function customerMail(s, order, S, credit) {
+    const lang = order.lang;
+    const shop = S.shop || "Vaidore";
+    const days = String(S.dispatch || "").match(/\d+(?:\s*-\s*\d+)?/)?.[0]?.replace(/\s/g, "") || "1-2";
+    const td = 'style="padding:8px 0;border-bottom:1px solid #eee"';
+    const rows = (s.line_items?.data || [])
+      .map(li => `<tr><td ${td}>${escHtml(li.description)}</td><td ${td} align="center">${li.quantity}</td><td ${td} align="right">${eurTxt(li.amount_total, lang)}</td></tr>`)
+      .join("");
+    const carrier = order.shipping.carrier ? tx(lang, order.shipping.carrier) : "";
+    const tax = s.total_details?.amount_tax || 0;
+    const where = order.shipping.locker || order.shipping.address || "";
+    const until = credit ? new Date(credit.expires * 1000).toLocaleDateString(lang === "en" ? "en-GB" : "lt-LT") : "";
+    return wrapMail(
+      `<h2 style="margin:0 0 10px;font-size:22px">${tx(lang, "confirmHead")}</h2>
+<p>${tx(lang, "hello")}${order.name ? `, ${escHtml(order.name.split(" ")[0])}` : ""}! ${tx(lang, "confirmBody", { ref: order.ref, days })}</p>
+<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:560px;margin:14px 0">
+<tr><th align="left" style="font-size:13px;color:#555;padding-bottom:6px">${tx(lang, "item")}</th><th style="font-size:13px;color:#555;padding-bottom:6px">${tx(lang, "qty")}</th><th align="right" style="font-size:13px;color:#555;padding-bottom:6px">${tx(lang, "sum")}</th></tr>
+${rows}
+<tr><td ${td}>${tx(lang, "shippingLbl")}${carrier ? ` · ${escHtml(carrier)}` : ""}</td><td ${td}></td><td ${td} align="right">${eurTxt(order.amount_shipping, lang)}</td></tr>
+<tr><td style="padding:10px 0"><b>${tx(lang, "totalLbl")}</b></td><td></td><td align="right" style="padding:10px 0"><b>${eurTxt(order.amount_total, lang)}</b></td></tr>
+${tax ? `<tr><td style="color:#555;font-size:13px">${tx(lang, "vatLbl")}</td><td></td><td align="right" style="color:#555;font-size:13px">${eurTxt(tax, lang)}</td></tr>` : ""}
+</table>
+${where ? `<p><b>${tx(lang, "deliverTo")}:</b> ${escHtml(where)}</p>` : ""}
+${order.gift ? `<p><b>${tx(lang, "giftLbl")}.</b>${order.gift.note ? ` ${tx(lang, "giftNote")}: „${escHtml(order.gift.note)}“` : ""}</p>` : ""}
+${credit ? `<div style="border:1px solid #ddd;border-radius:14px;padding:14px 16px;margin:18px 0"><p style="margin:0 0 6px"><b>${tx(lang, "creditHead")}</b></p><p style="margin:0">${tx(lang, "creditLine", { code: credit.code, amount: eurTxt(credit.amount, lang), until })}</p></div>` : ""}
+${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders"))}
+<p style="font-size:13px;color:#555">${tax ? "" : `${tx(lang, "vatIncl")} `}${tx(lang, "receiptNote")}</p>${mailFoot(S, lang)}`,
+      lang
+    );
   }
 
   // ── Stripe webhook ────────────────────────────────────
@@ -560,38 +682,100 @@ ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${eurT
     } catch {
       return json(400, { error: "Neteisingas JSON" });
     }
-    if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) return json(200, { ok: true, ignored: event.type });
+    const obj = event.data?.object || {};
     try {
-      const s = await getSession(event.data.object.id);
-      if (s.payment_status !== "paid") return json(200, { ok: true, pending: true });
-      const { S } = await loadShop();
-      const credit = await ensureCredit(s, S);
-      const { inserted, order } = await recordOrder(s, credit);
-      // Laiškai - vieną kartą (užsakymą galėjo jau įrašyti padėkos puslapis; Stripe gali pakartoti webhook)
-      const [row] = (await db(`orders?stripe_session=eq.${encodeURIComponent(s.id)}&select=id,mailed`)) || [];
-      if (row && !row.mailed) {
-        await db(`orders?id=eq.${row.id}`, { method: "PATCH", body: { mailed: true } });
-        await sendMail({ to: env.ORDER_EMAIL_TO || S.company?.email, subject: `Užsakymas ${order.ref} - ${eurTxt(order.amount_total)}`, html: ownerMail(order, credit), idem: `vd-owner-${s.id}` });
-        if (credit && order.email) {
-          const lang = order.lang;
-          const until = new Date(credit.expires * 1000).toLocaleDateString(lang === "en" ? "en-GB" : "lt-LT");
-          const shop = S.shop || "Vaidore";
-          await sendMail({
-            to: order.email,
-            subject: tx(lang, "creditSubject", { shop, code: credit.code }),
-            html: wrapMail(
-              `${tx(lang, "creditBody", { shop: escHtml(shop), code: credit.code, amount: eurTxt(credit.amount, lang), until })}<p><a href="${siteUrl()}/${pathFor(lang, "")}" style="color:#000;font-weight:700">${tx(lang, "toShop")}</a></p>`,
-              lang
-            ),
-            idem: `vd-credit-${s.id}`
-          });
-        }
-      }
-      return json(200, { ok: true, inserted, mailed: !!row && !row.mailed, credit: !!credit });
+      if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") return json(200, await onPaid(obj.id));
+      if (event.type === "checkout.session.async_payment_failed") return json(200, await onPayFailed(obj.id));
+      if (event.type === "charge.refunded") return json(200, await onRefunded(obj));
+      if (event.type === "charge.dispute.created") return json(200, await onDispute(obj));
+      return json(200, { ok: true, ignored: event.type });
     } catch (err) {
-      console.error("webhook", err.status, err.message);
+      console.error("webhook", event.type, err.status, err.message);
       return json(500, { error: "Apdoroti nepavyko" }); // Stripe pakartos
     }
+  }
+  // Apmokėta: užsakymas (vieną kartą), mėginukų kodas, laiškai savininkui ir pirkėjui (vieną kartą - orders.mailed)
+  async function onPaid(id) {
+    const s = await getSession(id);
+    if (s.payment_status !== "paid") return { ok: true, pending: true };
+    const { S } = await loadShop();
+    const credit = await ensureCredit(s, S);
+    const { inserted, order } = await recordOrder(s, credit);
+    // Laiškai - vieną kartą (užsakymą galėjo jau įrašyti padėkos puslapis; Stripe gali pakartoti webhook)
+    const [row] = (await db(`orders?stripe_session=eq.${encodeURIComponent(s.id)}&select=id,mailed`)) || [];
+    if (row && !row.mailed) {
+      await db(`orders?id=eq.${row.id}`, { method: "PATCH", body: { mailed: true } });
+      await sendMail({ to: env.ORDER_EMAIL_TO || S.company?.email, subject: `Užsakymas ${order.ref} - ${eurTxt(order.amount_total)}`, html: ownerMail(order, credit), idem: `vd-owner-${s.id}`, replyTo: order.email });
+      if (order.email)
+        await sendMail({
+          to: order.email,
+          subject: tx(order.lang, "confirmSubject", { shop: S.shop || "Vaidore", ref: order.ref }),
+          html: customerMail(s, order, S, credit),
+          idem: `vd-confirm-${s.id}`,
+          replyTo: S.company?.email
+        });
+    }
+    return { ok: true, inserted, mailed: !!row && !row.mailed, credit: !!credit };
+  }
+  // Atidėtas mokėjimas (pvz. banko pavedimas) nepavyko - užsakymas neįrašytas; pirkėjui - laiškas su nuoroda į krepšelį
+  async function onPayFailed(id) {
+    const s = await getSession(id);
+    const email = s.customer_details?.email;
+    if (!email) return { ok: true, mailed: false };
+    const lang = langOf(s.metadata?.lang);
+    const { S } = await loadShop();
+    const mailed = await sendMail({
+      to: email,
+      subject: tx(lang, "payFailedSubject", { shop: S.shop || "Vaidore" }),
+      html: wrapMail(`<p>${tx(lang, "hello")}!</p><p>${tx(lang, "payFailedBody")}</p>${btn(`${siteUrl()}/${pathFor(lang, "krepselis")}`, tx(lang, "toCart"))}${mailFoot(S, lang)}`, lang),
+      idem: `vd-payfail-${s.id}`,
+      replyTo: S.company?.email
+    });
+    return { ok: true, mailed };
+  }
+  // Pinigai grąžinti (administravime arba Stripe skydelyje; ir dalinai): orders.amount_refunded, visa suma - būsena
+  // „refunded“ ir likučiai atgal (vd_refund_order). Laiškas pirkėjui - tik kai grąžinta suma padidėjo (pakartotiniai - ne).
+  async function onRefunded(ch) {
+    const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;
+    if (!pi) return { ok: true, order: false };
+    const [o] = (await db(`orders?payment_intent=eq.${encodeURIComponent(pi)}&select=*`)) || [];
+    if (!o) return { ok: true, order: false };
+    const total = Number(ch.amount_refunded) || 0;
+    const before = Number(o.amount_refunded) || 0;
+    const full = ch.refunded === true || total >= o.amount_total;
+    if (full && o.status !== "refunded") await db("rpc/vd_refund_order", { method: "POST", body: { order_id: o.id } });
+    if (total <= before) return { ok: true, order: true, mailed: false };
+    await db(`orders?id=eq.${o.id}`, { method: "PATCH", body: { amount_refunded: total, refunded_at: new Date().toISOString() } });
+    const { S } = await loadShop();
+    const lang = langOf(o.lang);
+    const amount = eurTxt(total - before, lang);
+    const mailed = o.email
+      ? await sendMail({
+          to: o.email,
+          subject: tx(lang, "refundSubject", { shop: S.shop || "Vaidore", amount, ref: o.ref }),
+          html: wrapMail(`<p>${tx(lang, "hello")}${o.name ? `, ${escHtml(o.name.split(" ")[0])}` : ""}!</p><p>${tx(lang, "refundBody", { amount, ref: o.ref })}${full ? ` ${tx(lang, "refundAll")}` : ""}</p>${mailFoot(S, lang)}`, lang),
+          idem: `vd-refund-${o.id}-${total}`,
+          replyTo: S.company?.email
+        })
+      : false;
+    return { ok: true, order: true, refunded: total, full, mailed };
+  }
+  // Ginčas (chargeback): pažymima užsakyme, savininkui - laiškas (atsakyti reikia Stripe skydelyje iki termino)
+  async function onDispute(dp) {
+    const pi = typeof dp.payment_intent === "string" ? dp.payment_intent : dp.payment_intent?.id;
+    const [o] = pi ? (await db(`orders?payment_intent=eq.${encodeURIComponent(pi)}&select=*`)) || [] : [];
+    const due = dp.evidence_details?.due_by ? new Date(dp.evidence_details.due_by * 1000).toLocaleDateString("lt-LT") : "";
+    if (o) await db(`orders?id=eq.${o.id}`, { method: "PATCH", body: { dispute: { id: dp.id, reason: dp.reason || "", amount: dp.amount || 0, status: dp.status || "", due_by: dp.evidence_details?.due_by || null } } });
+    const { S } = await loadShop();
+    await sendMail({
+      to: env.ORDER_EMAIL_TO || S.company?.email,
+      subject: `Ginčas dėl mokėjimo${o ? ` - užsakymas ${o.ref}` : ""} (${eurTxt(dp.amount || 0)})`,
+      html: wrapMail(
+        `<h2 style="margin:0 0 8px">Pirkėjas užginčijo mokėjimą</h2><p>${o ? `Užsakymas <b>${o.ref}</b> · ${escHtml(o.name)} · ${escHtml(o.email)}<br />` : ""}Suma: <b>${eurTxt(dp.amount || 0)}</b> · priežastis: ${escHtml(dp.reason || "-")}${due ? ` · atsakyti iki <b>${due}</b>` : ""}</p><p>Įrodymus (siuntos nr., pristatymo patvirtinimą, susirašinėjimą) pateikite Stripe skydelyje: <a href="https://dashboard.stripe.com/${dp.livemode === false ? "test/" : ""}disputes/${escHtml(dp.id || "")}">atidaryti ginčą</a>.</p>`
+      ),
+      idem: `vd-dispute-${dp.id}`
+    });
+    return { ok: true, order: !!o };
   }
 
   // ── Administratoriaus veiksmai (teisę tikrina is_admin()) ──
@@ -627,9 +811,19 @@ ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${eurT
       if (!o) return json(404, { error: "Užsakymas nerastas" });
       if (o.status === "refunded") return json(409, { error: "Pinigai jau grąžinti" });
       if (!o.payment_intent) return json(409, { error: "Nėra mokėjimo" });
-      await stripe("refunds", { method: "POST", idem: `vd-refund-${o.id}`, params: { payment_intent: o.payment_intent, reason: "requested_by_customer", metadata: { order: o.ref } } });
-      await db("rpc/vd_refund_order", { method: "POST", body: { order_id: o.id } });
-      return json(200, { ok: true });
+      // v38: dalinis grąžinimas - amount (centais); be jo ar visa likusi suma - visas grąžinimas + likučiai atgal.
+      // Laišką pirkėjui ir orders.amount_refunded tvarko webhook „charge.refunded“ (tas pats ir grąžinus Stripe skydelyje).
+      const left = o.amount_total - (Number(o.amount_refunded) || 0);
+      const amount = body.amount == null ? left : Math.round(Number(body.amount));
+      if (!(amount >= 1 && amount <= left)) return json(400, { error: `Suma - nuo 0,01 iki ${eurTxt(left)}` });
+      const partial = amount < left;
+      const re = await stripe("refunds", {
+        method: "POST",
+        idem: `vd-refund-${o.id}-${Number(o.amount_refunded) || 0}-${amount}`,
+        params: { payment_intent: o.payment_intent, ...(partial || o.amount_refunded ? { amount } : {}), reason: "requested_by_customer", metadata: { order: o.ref } }
+      });
+      if (!partial) await db("rpc/vd_refund_order", { method: "POST", body: { order_id: o.id } });
+      return json(200, { ok: true, partial, amount, refund: re?.id || null });
     }
     if (body.action === "restock-notify") {
       const p = (await db(`products?id=eq.${encodeURIComponent(body.product_id)}&select=*`))?.[0];

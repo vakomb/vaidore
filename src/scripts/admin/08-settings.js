@@ -185,6 +185,23 @@ ${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" }
     },
     sum: S => (Object.values(S.company || {}).some(v => /^\[.*\]$/.test(String(v))) ? `<span class="axWarn">Neužpildyta</span>` : esc(S.company?.name || ""))
   },
+  // v38: Stripe Checkout parinktys (settings.payments) - serveris: payOpts (supabase/functions/_shared/shop.js)
+  apmokejimas: {
+    title: "Apmokėjimas ir PVM",
+    html: S => {
+      const p = S.payments || {};
+      return `${groupHTML(`${sswitch("payAutoTax", "Stripe Tax - PVM pagal pirkėjo šalį", p.autoTax === true)}${sswitch("payInvoice", "Sąskaita faktūra (PDF) po apmokėjimo", p.invoice === true)}${sswitch("payTaxId", "Įmonės PVM kodo laukas", p.taxId !== false)}`, {
+        head: "PVM ir dokumentai",
+        foot: "Kainos parduotuvėje - su PVM. Stripe Tax įjunkite tik PVM mokėtojui, prieš tai Stripe → Tax užregistravę Lietuvą (ir OSS). Stripe Tax ir sąskaitos faktūros - Stripe mokesčiai (~0,5 % ir ~0,4 %)."
+      })}
+${groupHTML(sswitch("payTerms", "Privalomas sutikimas su sąlygomis", p.terms === true), {
+  head: "Pirkimo sąlygos",
+  foot: "Įjungus - žymimasis langelis Stripe lange (prieš tai Stripe → Settings → Public details įrašykite sąlygų adresą). Išjungus - po mygtuku tekstas su nuoroda į sąlygas."
+})}`;
+    },
+    read: (f, S) => ({ next: { payments: { ...(S.payments || {}), autoTax: f.payAutoTax.checked, invoice: f.payInvoice.checked, taxId: f.payTaxId.checked, terms: f.payTerms.checked } }, errors: [] }),
+    sum: S => [S.payments?.autoTax && "Stripe Tax", S.payments?.invoice && "sąskaitos"].filter(Boolean).join(", ") || "Kortelė, Apple Pay, Google Pay"
+  },
   matavimas: {
     title: "Lankytojų matavimas",
     html: S => {

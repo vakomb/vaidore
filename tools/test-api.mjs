@@ -51,6 +51,7 @@ const session = {
   metadata: { sample_credit_cents: "1980", ship_method: "omniva", locker: "55512 · Kauno paštomatas", gift: "taip", gift_note: "Su gimtadieniu", user_id: "u1" },
   customer_details: { name: "Ona", email: "ona@example.com", phone: "+37060000000" },
   shipping_cost: { amount_total: 0 },
+  total_details: { amount_tax: 0 },
   line_items: {
     data: [
       { description: "Vaidore Safrane · 100 ml", quantity: 1, amount_total: 12900, price: { unit_amount: 12900, product: { metadata: { product_id: "safrane", ml: "100" } } } },
@@ -185,6 +186,12 @@ check(!b.has("shipping_address_collection[allowed_countries][0]") && /55512/.tes
 check(b.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "0" && !b.has("shipping_options[1][shipping_rate_data][type]"), "checkout: tik pasirinktas būdas, nemokamai nuo 60 €");
 check(b.get("success_url") === "https://vakomb.github.io/vaidore/aciu?s={CHECKOUT_SESSION_ID}", "checkout: grįžimas į tą pačią svetainę (GitHub Pages)");
 check(!b.has("customer") && !b.has("metadata[user_id]"), "checkout: svečias - be paskyros");
+// v38: apmokėjimo lango galiojimas, sąlygos, PVM kodas, mokėjimo aprašymas; Stripe Tax / sąskaitos - tik įjungus
+const exp = Number(b.get("expires_at")) - Math.floor(Date.now() / 1000);
+check(exp > 30 * 60 && exp <= 36 * 60, "v38 checkout: apmokėjimo langas galioja 35 min. (likučiai neperparduodami)");
+check(/\[pirkimo sąlygomis\]\(https:\/\/vakomb\.github\.io\/vaidore\/salygos\)/.test(b.get("custom_text[after_submit][message]")) && !b.has("consent_collection[terms_of_service]"), "v38 checkout: po mygtuku - nuoroda į pirkimo sąlygas");
+check(b.get("tax_id_collection[enabled]") === "true" && !b.has("automatic_tax[enabled]") && !b.has("invoice_creation[enabled]") && !b.has("line_items[0][price_data][tax_behavior]"), "v38 checkout: įmonės PVM kodo laukas; Stripe Tax ir sąskaitos - išjungta (numatyta)");
+check(b.get("submit_type") === "pay" && /užsakymas internetu/.test(b.get("payment_intent_data[description]")) && /Omniva paštomatas/.test(b.get("custom_text[submit][message]") || "") === false && /paštomatą/.test(b.get("custom_text[submit][message]")), "v38 checkout: mokėjimo aprašymas Stripe, paštomato tekstas prie mygtuko");
 
 calls.length = 0;
 await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" }, site: "https://piktas.example" } }));
@@ -198,6 +205,24 @@ await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ 
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
 check(cb.get("metadata[user_id]") === "u1" && cb.get("customer") === "cus_1" && db.profiles[0].stripe_customer === "cus_1", "checkout: prisijungęs - susieta su paskyra, Stripe klientas sukurtas ir išsaugotas");
 check(calls.find(c => c.url === "https://api.stripe.com/v1/customers")?.body.get("shipping[address][line1]") === "Gedimino pr. 1", "checkout: išsaugotas adresas perduodamas Stripe");
+check(cb.get("customer_update[shipping]") === "auto" && cb.get("customer_update[address]") === "auto", "v38 checkout: prisijungęs, kurjeris - Stripe atnaujina pristatymo ir mokėtojo adresą");
+calls.length = 0;
+await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(cb.get("customer") === "cus_1" && !cb.has("customer_update[shipping]") && !cb.has("shipping_address_collection[allowed_countries][0]"), "v38 checkout: prisijungęs + paštomatas - be customer_update[shipping] (Stripe jo neleidžia be adreso)");
+// Stripe Tax, sąskaita faktūra, privalomas sutikimas (settings.payments)
+S.payments = { autoTax: true, invoice: true, terms: true, taxId: false };
+S.company = { ...S.company, name: "Vako Group, MB", code: "123456789" };
+calls.length = 0;
+await shop.checkout(req(`${F}/checkout`, { body: { lang: "en", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(
+  cb.get("automatic_tax[enabled]") === "true" && cb.get("line_items[0][price_data][tax_behavior]") === "inclusive" && cb.get("billing_address_collection") === "required" && !cb.has("tax_id_collection[enabled]"),
+  "v38 Stripe Tax: kainos su PVM (inclusive), paštomatui - mokėtojo adresas privalomas"
+);
+check(cb.get("invoice_creation[enabled]") === "true" && /Vako Group, MB · į. k. 123456789/.test(cb.get("invoice_creation[invoice_data][footer]")), "v38 sąskaita faktūra: įjungta, poraštėje - rekvizitai (be šablonų)");
+check(cb.get("consent_collection[terms_of_service]") === "required" && /\(https:\/\/vaidore\.com\/en\/terms\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v38 sutikimas: privalomas langelis, nuoroda į en/terms");
+delete S.payments;
 
 // ── v33e: anglų kalba - Stripe langas, grįžimo adresai, pavadinimai ir klaidos pirkėjo kalba ──
 calls.length = 0;
@@ -285,6 +310,12 @@ r = await res(await shop.webhook(req(`${F}/stripe-webhook`, { body: raw, headers
 check(r.status === 200 && !calls.some(c => c.url.includes("resend")), "webhook: pakartotinis - laiškų nekartoja");
 const owner = mails[0]?.body;
 check(owner?.to?.[0] === S.company.email && /Kauno paštomatas/.test(owner.html) && /Su gimtadieniu/.test(owner.html) && /VD-E5F6G7H8/.test(owner.html), "webhook: savininko laiške - paštomatas, rašteliukas, kodas");
+const conf = mails[1]?.body;
+check(
+  conf?.to?.[0] === "ona@example.com" && /užsakymas E5F6G7H8 gautas/.test(conf.subject) && /Vaidore Safrane · 100 ml/.test(conf.html) && /Dovanų pakavimas/.test(conf.html) && /VD-E5F6G7H8/.test(conf.html) && /Kauno paštomatas/.test(conf.html) && /lang="lt"/.test(conf.html) && /salygos/.test(conf.html),
+  "v38 webhook: patvirtinimas pirkėjui lietuviškai - prekės, pakavimas, paštomatas, mėginukų kodas, sąlygos"
+);
+check(mails[0].headers["Idempotency-Key"] === `vd-owner-${session.id}` && mails[1].headers["Idempotency-Key"] === `vd-confirm-${session.id}` && mails[0].body.reply_to === "ona@example.com", "v38 webhook: laiškai su idempotency raktais, atsakymas savininko laiške - pirkėjui");
 
 // ── admin ──
 r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.user", body: { action: "ship", order_id: "o1" } })));
@@ -298,6 +329,43 @@ r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.admin", body: { a
 check(r.status === 200 && calls.some(c => c.url.endsWith("/refunds") && c.body.get("payment_intent") === "pi_1") && db.orders[0].status === "refunded", "admin: pinigų grąžinimas per Stripe + likučiai");
 r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.admin", body: { action: "refund", order_id: "o1" } })));
 check(r.status === 409, "admin: antrą kartą grąžinti negalima");
+// v38: dalinis grąžinimas, webhook charge.refunded (laiškas, suma, likučiai), ginčas, nepavykęs mokėjimas
+const hook = async ev => {
+  const raw2 = JSON.stringify(ev);
+  const t2 = Math.floor(Date.now() / 1000);
+  const sig2 = createHmac("sha256", "whsec_test").update(`${t2}.${raw2}`).digest("hex");
+  return res(await shop.webhook(req(`${F}/stripe-webhook`, { body: raw2, headers: { "stripe-signature": `t=${t2},v1=${sig2}` } })));
+};
+Object.assign(db.orders[0], { status: "shipped", amount_refunded: 0, lang: "lt" });
+calls.length = 0;
+r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.admin", body: { action: "refund", order_id: "o1", amount: 500 } })));
+check(r.status === 200 && r.body.partial && calls.find(c => c.url.endsWith("/refunds"))?.body.get("amount") === "500" && !calls.some(c => c.url.endsWith("vd_refund_order")) && db.orders[0].status === "shipped", "v38 admin: dalinis grąžinimas 5 € - likučiai ir būsena nekeičiami");
+r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.admin", body: { action: "refund", order_id: "o1", amount: 999999 } })));
+check(r.status === 400, "v38 admin: daugiau nei sumokėta - atmetama");
+calls.length = 0;
+r = await hook({ type: "charge.refunded", data: { object: { id: "ch_1", payment_intent: "pi_1", amount_refunded: 500, refunded: false } } });
+let rm = calls.find(c => c.url.includes("resend"))?.body;
+check(r.status === 200 && db.orders[0].amount_refunded === 500 && db.orders[0].status === "shipped" && /grąžinome 5,00 € už užsakymą E5F6G7H8/.test(rm?.subject || ""), "v38 webhook charge.refunded: dalinis - suma įrašyta, laiškas pirkėjui");
+calls.length = 0;
+r = await hook({ type: "charge.refunded", data: { object: { id: "ch_1", payment_intent: "pi_1", amount_refunded: 500, refunded: false } } });
+check(r.status === 200 && !calls.some(c => c.url.includes("resend")), "v38 webhook charge.refunded: pakartotinis - laiško nekartoja");
+calls.length = 0;
+r = await hook({ type: "charge.refunded", data: { object: { id: "ch_1", payment_intent: "pi_1", amount_refunded: 15540, refunded: true } } });
+rm = calls.find(c => c.url.includes("resend"))?.body;
+check(r.body.full && calls.some(c => c.url.endsWith("vd_refund_order")) && db.orders[0].status === "refunded" && /150,40 €/.test(rm?.subject || "") && /grąžinta visa suma/.test(rm?.html || ""), "v38 webhook charge.refunded: visa suma (ir iš Stripe skydelio) - „Grąžinta“, likučiai atgal, laiškas");
+calls.length = 0;
+r = await hook({ type: "charge.dispute.created", data: { object: { id: "du_1", payment_intent: "pi_1", amount: 15540, reason: "fraudulent", livemode: false, evidence_details: { due_by: 1800000000 } } } });
+rm = calls.find(c => c.url.includes("resend"))?.body;
+check(r.status === 200 && db.orders[0].dispute?.reason === "fraudulent" && rm?.to?.[0] === S.company.email && /E5F6G7H8/.test(rm.subject) && /dashboard\.stripe\.com\/test\/disputes\/du_1/.test(rm.html), "v38 webhook ginčas: pažymėta užsakyme, savininkui laiškas su nuoroda");
+calls.length = 0;
+session.metadata.lang = "en";
+r = await hook({ type: "checkout.session.async_payment_failed", data: { object: { id: session.id } } });
+rm = calls.find(c => c.url.includes("resend"))?.body;
+check(r.status === 200 && rm?.to?.[0] === "ona@example.com" && /payment didn't go through/.test(rm.subject) && /en\/cart/.test(rm.html), "v38 webhook: nepavykęs atidėtas mokėjimas - laiškas pirkėjui jo kalba su nuoroda į krepšelį");
+r = await hook({ type: "customer.created", data: { object: {} } });
+check(r.status === 200 && r.body.ignored === "customer.created", "v38 webhook: kiti įvykiai - praleidžiami (200)");
+delete session.metadata.lang;
+
 r = await res(await shop.admin(req(`${F}/admin`, { token: "eyJ.admin", body: { action: "restock-notify", product_id: "arven" } })));
 check(r.status === 200 && r.body.sent === 1 && db.restock[0].notified, "admin: „Pranešti, kai bus“ laiškai išsiųsti ir pažymėti");
 db.restock.push({ id: "r2", product_id: "arven", email: "waiting@example.com", notified: false, lang: "en" });

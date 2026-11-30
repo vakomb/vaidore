@@ -1,8 +1,8 @@
 <!-- title: Ačiū už užsakymą -->
 <section class="pgCard pgDone">
   <div class="pgCheck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5" /></svg></div>
-  <h1>Ačiū už užsakymą!</h1>
-  <p>Apmokėjimas gautas. Patvirtinimą ir kvitą išsiuntėme el. paštu, o kai siunta iškeliaus - atsiųsime sekimo nuorodą.</p>
+  <h1 id="doneHead">Ačiū už užsakymą!</h1>
+  <p id="doneText">Apmokėjimas gautas. Užsakymo patvirtinimą išsiuntėme el. paštu (kvitą atskirai atsiunčia Stripe), o kai siunta iškeliaus - atsiųsime sekimo nuorodą.</p>
   <p class="pgMuted" id="orderRef"></p>
   <div class="pgCredit" id="credit" hidden>
     <p>Mėginukų kainą grąžiname. Įveskite šį kodą apmokėdami buteliuką:</p>
@@ -18,13 +18,18 @@
   var SB = {{supabase}};
   (function () {
     var s = null;
+    // v38: krepšelis išvalomas, kai apmokėta (ar patikrinti nepavyko); kol bankas tvirtina - lieka (nepavykus - pirks dar kartą)
+    function clearCart() {
+      try {
+        localStorage.removeItem("vaidore_cart_v1");
+        localStorage.removeItem("vaidore_pending_v1");
+        localStorage.removeItem("vaidore_gift_v1");
+      } catch (e) {}
+    }
     try {
-      localStorage.removeItem("vaidore_cart_v1");
-      localStorage.removeItem("vaidore_pending_v1");
-      localStorage.removeItem("vaidore_gift_v1");
       s = new URLSearchParams(location.search).get("s");
     } catch (e) {}
-    if (!s) return;
+    if (!s) return clearCart();
     document.getElementById("orderRef").textContent = "Užsakymo nr. " + s.slice(-8).toUpperCase();
     var tracked = false;
     function track(total) {
@@ -39,12 +44,21 @@
         if (window.va) window.va("event", { name: "Apmokėjo", data: props });
       } catch (e) {}
     }
-    if (!SB || !SB.url) return track(0);
+    if (!SB || !SB.url) {
+      clearCart();
+      return track(0);
+    }
     fetch(SB.url + "/functions/v1/shop/order?s=" + encodeURIComponent(s), { headers: { apikey: SB.key } })
       .then(function (r) {
         return r.ok ? r.json() : null;
       })
       .then(function (d) {
+        if (d && d.paid === false) {
+          document.getElementById("doneHead").textContent = "Mokėjimas apdorojamas";
+          document.getElementById("doneText").textContent = "Jūsų bankas dar tvirtina mokėjimą. Kai jis bus gautas, atsiųsime patvirtinimą el. paštu. Jei mokėjimas nepavyks, prekės liks krepšelyje.";
+          return;
+        }
+        clearCart();
         track(d && d.total);
         if (!d || !d.credit) return;
         var c = d.credit;
@@ -60,6 +74,7 @@
         });
       })
       .catch(function () {
+        clearCart();
         track(0);
       });
   })();
