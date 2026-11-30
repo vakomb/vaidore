@@ -23,11 +23,16 @@ await writeFile(join(OUT, "restore.sql"), sql);
 const objs = rows.storage_objects || [];
 let ok = 0, bad = [];
 const q = [...objs];
-await Promise.all(Array.from({ length: 8 }, async () => {
+await Promise.all(Array.from({ length: 3 }, async () => {
   for (let o; (o = q.shift()); ) {
     const url = `${sb.url}/storage/v1/object/public/${o.bucket}/${o.name.split("/").map(encodeURIComponent).join("/")}`;
     try {
-      const res = await fetch(url);
+      let res;
+      for (let a = 0; a < 8; a++) {
+        res = await fetch(url);
+        if (res.status !== 429 && res.status < 500) break;
+        await new Promise(w => setTimeout(w, 1500 * (a + 1)));
+      }
       if (!res.ok) throw new Error(String(res.status));
       const p = join(OUT, "storage", o.bucket, o.name);
       await mkdir(dirname(p), { recursive: true });
