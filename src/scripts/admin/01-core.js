@@ -65,6 +65,7 @@ const SET_GROUPS = [
   ["pristatymas", "Pristatymas ir grąžinimas", "truck"],
   ["meginukai", "Mėginukai ir pakavimas", "gift"],
   ["imone", "Įmonės rekvizitai", "doc"],
+  ["apmokejimas", "Apmokėjimas ir PVM", "card"],
   ["matavimas", "Lankytojų matavimas", "chart"],
   ["vertimai", "Anglų kalba (EN)", "globe"]
 ];

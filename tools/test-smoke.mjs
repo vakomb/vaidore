@@ -1044,7 +1044,7 @@ await run({ width: 1440, height: 900 });
   const thanks = fs.readFileSync(path.join(siteP, "en/thank-you.html"), "utf8");
   const sm = fs.readFileSync(path.join(siteP, "sitemap.xml"), "utf8");
   check(
-    terms.includes('<html lang="en"') && /Terms of sale/.test(terms) && !/[ąčęėįšųūž]/i.test(terms.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|\[[^\]]*\]/g, "")) && /hreflang="lt" href="[^"]*\/salygos"/.test(terms) && sm.includes("/en/terms<"),
+    terms.includes('<html lang="en"') && /Terms of sale/.test(terms) && !/[ąčęėįšųūž]/i.test(terms.split(cat.settings.company.address || "\u0000").join("").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|\[[^\]]*\]/g, "")) && /hreflang="lt" href="[^"]*\/salygos"/.test(terms) && sm.includes("/en/terms<"),
     "EN: pirkimo sąlygos (en/terms) - angliškai, hreflang, sitemap"
   );
   check(/href="en\/account\/orders"/.test(thanks) && /Thank you for your order/.test(thanks) && /noindex/.test(thanks), "EN: padėkos puslapis (en/thank-you) - angliškai, noindex");
