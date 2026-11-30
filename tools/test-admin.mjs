@@ -104,7 +104,9 @@ await page.waitForSelector(".admKpi");
 check(!(await page.locator(".hdr").isVisible()) && (await page.locator(".axSide").isVisible()) && !(await page.locator(".axTabs").isVisible()), "administravime - be parduotuvės header'io; kompiuteryje - šoninis meniu");
 check((await page.locator(".admKpi").count()) === 4, "Šiandien: 4 rodikliai");
 check(await until(async () => (await page.locator('.axNav [data-adm-count="orders"]').textContent()) === "2"), "meniu: 2 užsakymai laukia");
-check((await page.locator("#admMain").textContent()).includes("Užpildykite įmonės rekvizitus"), "Šiandien: priminimas užpildyti rekvizitus");
+// priminimas - tik jei kataloge liko šablonų „[…]“ (v38: rekvizitai užpildyti)
+const coTodo = Object.values(cat.settings.company).some(v => /^\[.*\]$/.test(String(v)));
+check((await page.locator("#admMain").textContent()).includes("Užpildykite įmonės rekvizitus") === coTodo, `Šiandien: priminimas užpildyti rekvizitus - ${coTodo ? "rodomas" : "nerodomas (užpildyta)"}`);
 check(await page.locator("#admMain .pill.red", { hasText: "išparduota" }).first().isVisible(), "Šiandien: maži likučiai (išparduota)");
 await shot(page, "apzvalga");
 // Seni adresai
@@ -836,7 +838,7 @@ await page.fill('#setForm input[name="coEmail"]', "info@vaidore.com");
 await page.click('.axSave[form="setForm"]');
 check(await until(() => sb.db.settings[0].data.company?.name === "UAB „Vaidore“"), "nustatymai: įmonės rekvizitai išsaugoti");
 const sd = sb.db.settings[0].data;
-check(sd.company.name === "UAB „Vaidore“" && sd.company.code === "[Įmonės kodas]" && sd.discovery.id === cat.settings.discovery.id && sd.domain === cat.settings.domain && sd.freeShippingFrom === 70, "neliesti laukai nepakeisti");
+check(sd.company.name === "UAB „Vaidore“" && sd.company.code === cat.settings.company.code && sd.discovery.id === cat.settings.discovery.id && sd.domain === cat.settings.domain && sd.freeShippingFrom === 70, "neliesti laukai nepakeisti");
 await shot(page, "nustatymai");
 
 // Žurnalas, atnaujinimas, klaviatūra

@@ -71,12 +71,12 @@
       }
     ],
     "company": {
-      "name": "[Įmonės pavadinimas]",
-      "code": "[Įmonės kodas]",
-      "vat": "[PVM mokėtojo kodas]",
-      "address": "[Buveinės adresas]",
+      "name": "Vako Group, MB",
+      "code": "307072959",
+      "vat": "",
+      "address": "Deltuvos g. 4, Ukmergė",
       "email": "info@vaidore.com",
-      "phone": "[Telefonas]"
+      "phone": "+37064347774"
     },
     "story": {
       "title": "Mūsų istorija",

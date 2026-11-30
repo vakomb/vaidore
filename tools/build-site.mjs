@@ -549,6 +549,10 @@ const fill = (str, lang) => {
   return str
     .replace(/\{\{company\.(\w+)\}\}/g, (_, k) => esc(c[k] ?? ""))
     .replace(/\{\{companyLine\}\}/g, () => companyLine(lang))
+    // v38: PVM kodas - jei įmonė PVM mokėtoja; kitaip - „ne PVM mokėtojas“ (pirkimo sąlygose)
+    .replace(/\{\{companyVat\}\}/g, () =>
+      filled(c.vat) ? esc(lang === "en" ? `, VAT number ${c.vat}` : `, PVM mokėtojo kodas ${c.vat}`) : lang === "en" ? ", not registered for VAT" : ", ne PVM mokėtojas"
+    )
     .replace(/\{\{freeShippingFrom\}\}/g, String(S.freeShippingFrom))
     .replace(/\{\{returnDays\}\}/g, String(S.returnDays || 14))
     .replace(/\{\{dispatch\}\}/g, esc(nb(C.dispatch || (lang === "en" ? "1-2 business days" : "1-2 d. d."))))

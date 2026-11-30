@@ -160,7 +160,7 @@ ${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" }
     html: S => {
       const c = S.company || {};
       return groupHTML(
-        `${sfld("coName", "Pavadinimas", unfilled(c.name), { ph: "UAB „…“" })}${sfld("coCode", "Įmonės kodas", unfilled(c.code))}${sfld("coVat", "PVM kodas", unfilled(c.vat), { ph: "LT…" })}${sfld(
+        `${sfld("coName", "Pavadinimas", unfilled(c.name), { ph: "UAB „…“" })}${sfld("coCode", "Įmonės kodas", unfilled(c.code))}${sfld("coVat", "PVM kodas", unfilled(c.vat), { ph: "Tuščia - ne PVM mokėtojas" })}${sfld(
           "coAddress",
           "Adresas",
           unfilled(c.address)
@@ -175,7 +175,7 @@ ${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" }
           ...(S.company || {}),
           name: v("coName") || "[Įmonės pavadinimas]",
           code: v("coCode") || "[Įmonės kodas]",
-          vat: v("coVat") || "[PVM mokėtojo kodas]",
+          vat: v("coVat"), // v38: tuščia - ne PVM mokėtojas (sąlygose „ne PVM mokėtojas“)
           address: v("coAddress") || "[Buveinės adresas]",
           phone: v("coPhone") || "[Telefonas]",
           email: v("coEmail")
@@ -192,7 +192,7 @@ ${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" }
       const p = S.payments || {};
       return `${groupHTML(`${sswitch("payAutoTax", "Stripe Tax - PVM pagal pirkėjo šalį", p.autoTax === true)}${sswitch("payInvoice", "Sąskaita faktūra (PDF) po apmokėjimo", p.invoice === true)}${sswitch("payTaxId", "Įmonės PVM kodo laukas", p.taxId !== false)}`, {
         head: "PVM ir dokumentai",
-        foot: "Kainos parduotuvėje - su PVM. Stripe Tax įjunkite tik PVM mokėtojui, prieš tai Stripe → Tax užregistravę Lietuvą (ir OSS). Stripe Tax ir sąskaitos faktūros - Stripe mokesčiai (~0,5 % ir ~0,4 %)."
+        foot: "Ne PVM mokėtojui - visi išjungti (PVM neskaičiuojamas, Stripe kvitas pakanka). Stripe Tax įjunkite tik tapę PVM mokėtoju, prieš tai Stripe → Tax užregistravę Lietuvą (ir OSS). Stripe Tax ir sąskaitos faktūros - Stripe mokesčiai (~0,5 % ir ~0,4 %)."
       })}
 ${groupHTML(sswitch("payTerms", "Privalomas sutikimas su sąlygomis", p.terms === true), {
   head: "Pirkimo sąlygos",
