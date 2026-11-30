@@ -1,0 +1,13 @@
+[
+  {
+    "id": "products",
+    "name": "products",
+    "public": true,
+    "file_size_limit": 3145728,
+    "allowed_mime_types": [
+      "image/webp",
+      "image/jpeg",
+      "image/png"
+    ]
+  }
+]

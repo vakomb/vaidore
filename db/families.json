@@ -1,0 +1,77 @@
+[
+  {
+    "id": "geliu",
+    "hint": "Rožė, jazminas, bijūnas",
+    "i18n": {
+      "en": {
+        "hint": "Rose, jasmine, peony",
+        "name": "Floral"
+      }
+    },
+    "name": "Gėlių",
+    "sort": 1,
+    "visible": true,
+    "created_at": "2026-11-14T22:43:10.630517+00:00",
+    "updated_at": "2026-11-26T21:29:43.178533+00:00"
+  },
+  {
+    "id": "sviezi",
+    "hint": "Citrusai, jūra, žaluma",
+    "i18n": {
+      "en": {
+        "hint": "Citrus, marine, green notes",
+        "name": "Fresh"
+      }
+    },
+    "name": "Švieži",
+    "sort": 2,
+    "visible": true,
+    "created_at": "2026-11-14T22:43:10.630517+00:00",
+    "updated_at": "2026-11-26T21:29:43.178533+00:00"
+  },
+  {
+    "id": "medienos",
+    "hint": "Kedras, santalas, vetiveris",
+    "i18n": {
+      "en": {
+        "hint": "Cedar, sandalwood, vetiver",
+        "name": "Woody"
+      }
+    },
+    "name": "Medienos",
+    "sort": 3,
+    "visible": true,
+    "created_at": "2026-11-14T22:43:10.630517+00:00",
+    "updated_at": "2026-11-26T21:29:43.178533+00:00"
+  },
+  {
+    "id": "ambros",
+    "hint": "Gintaras, smilkalai, prieskoniai",
+    "i18n": {
+      "en": {
+        "hint": "Amber, incense, spices",
+        "name": "Amber"
+      }
+    },
+    "name": "Ambros",
+    "sort": 4,
+    "visible": true,
+    "created_at": "2026-11-14T22:43:10.630517+00:00",
+    "updated_at": "2026-11-26T21:29:43.178533+00:00"
+  },
+  {
+    "id": "gurmaniski",
+    "hint": "Vanilė, medus, kakava",
+    "i18n": {
+      "en": {
+        "hint": "Vanilla, honey, cocoa",
+        "name": "Gourmand"
+      }
+    },
+    "name": "Gurmaniški",
+    "sort": 5,
+    "visible": true,
+    "created_at": "2026-11-14T22:43:10.630517+00:00",
+    "updated_at": "2026-11-26T21:29:43.178533+00:00"
+  }
+]

@@ -1,0 +1,1028 @@
+[
+  {
+    "id": 1,
+    "data": {
+      "gift": {
+        "price": 2.5,
+        "noteMax": 200
+      },
+      "hero": {
+        "text": "Tabakas, vanilė ir kakava - šilčiausias sezono kvapas.",
+        "title": "Vanor",
+        "eyebrow": "Žiemos kolekcija",
+        "product": "vanor"
+      },
+      "i18n": {
+        "en": {
+          "hero": {
+            "text": "Tobacco, vanilla and cocoa - the warmest scent of the season.",
+            "eyebrow": "Winter collection"
+          },
+          "rails": {
+            "q1m9ne": {
+              "line": "A cosy evening with a scented candle",
+              "title": "Scented candles"
+            },
+            "unisex": {
+              "line": "For electric diffusers",
+              "title": "Fragrance oils"
+            },
+            "vaskai": {
+              "line": "Melts and scents your home for longer",
+              "title": "Wax melts"
+            },
+            "vyrams": {
+              "line": "The easiest way to keep your home smelling good for longer",
+              "title": "Reed diffusers"
+            },
+            "moterims": {
+              "line": "Inspired by the world's most famous brands",
+              "title": "Perfume"
+            },
+            "naujienos": {
+              "title": "New in"
+            },
+            "nuolaidos": {
+              "line": "Offers for a limited time only",
+              "title": "SALE"
+            },
+            "purskikliai": {
+              "line": "Instant fragrance - in the air and on fabrics",
+              "title": "Room sprays"
+            }
+          },
+          "story": {
+            "text": "Vaidore was born from a simple idea: you should get to know a fragrance before you buy it. That's why every fragrance also comes as a 2 ml sample, and we describe the notes so that you don't need a perfumer's vocabulary to understand them.",
+            "title": "Our story"
+          },
+          "tiles": {
+            "zvakes": {
+              "title": "Candles"
+            },
+            "elektriniai-difuzoriai": {
+              "title": "Electric diffusers"
+            }
+          },
+          "topbar": {
+            "free": {
+              "text": "Free delivery over *€60*",
+              "short": "Free over *€60*"
+            },
+            "credit": {
+              "text": "Sample price *refunded* when you buy the bottle",
+              "short": "Sample price *refunded*"
+            },
+            "returns": {
+              "text": "*14-day* returns · Secure payment",
+              "short": "*14-day* returns"
+            },
+            "samples": {
+              "text": "Every fragrance as a *2 ml sample* from €3.90",
+              "short": "*2 ml samples* from €3.90"
+            },
+            "dispatch": {
+              "text": "Delivery in 2 days",
+              "short": "Dispatched within *1-2 business days*"
+            }
+          },
+          "tagline": "Vaidore perfumes inspired by iconic luxury fragrances. Try a 2 ml sample first.",
+          "dispatch": "1-2 business days",
+          "inspired": {
+            "note": "Trademarks belong to their respective owners. Vaidore is not affiliated with them - the name only indicates the direction of the fragrance."
+          },
+          "shipping": {
+            "dpd": {
+              "days": "1-2 business days",
+              "name": "DPD courier to your door"
+            },
+            "omniva": {
+              "days": "1-2 business days",
+              "name": "Omniva parcel locker"
+            }
+          },
+          "discovery": {
+            "name": "Discovery set",
+            "text": "Any 5 fragrances in 2 ml - try them at home, at your own pace."
+          }
+        }
+      },
+      "shop": "Vaidore",
+      "rails": [
+        {
+          "id": "naujienos",
+          "on": false,
+          "ids": [
+            "difuzorius-waydore-2",
+            "waydore",
+            "aliejus-waydore",
+            "kvapni-zvake-sired"
+          ],
+          "line": "",
+          "mode": "manual",
+          "title": "Naujienos"
+        },
+        {
+          "id": "moterims",
+          "on": false,
+          "ids": [
+            "sired",
+            "creedore",
+            "libradore",
+            "sauvadore",
+            "millidore",
+            "waydore",
+            "invidore",
+            "vanidore",
+            "tobadore",
+            "bacadore",
+            "codore-2"
+          ],
+          "line": "Įkvėpti garasiausių prekės ženklų",
+          "mode": "manual",
+          "title": "Kvepalai"
+        },
+        {
+          "id": "q1m9ne",
+          "on": true,
+          "ids": [
+            "kvapni-zvake-creedore",
+            "kvapni-zvake-eufodore",
+            "kvapni-zvake-amodore",
+            "kvapni-zvake-cledore",
+            "kvapni-zvake-sauvadore",
+            "kvapni-zvake-deladore",
+            "kvapni-zvake-mavidore",
+            "kvapni-zvake-libradore",
+            "kvapni-zvake-angedore",
+            "kvapni-zvake-crydore",
+            "kvapni-zvake-scentdore",
+            "kvapni-zvake-invidore",
+            "kvapni-zvake-belladore",
+            "kvapni-zvake-chadore",
+            "kvapni-zvake-goodore",
+            "kvapni-zvake-sired",
+            "kvapni-zvake-jadore",
+            "zvake-waydore",
+            "kvapni-zvake-gabidore"
+          ],
+          "line": "Jaukus vakaras su aromatinga žvake",
+          "mode": "manual",
+          "title": "Aromatinės žvakės"
+        },
+        {
+          "id": "unisex",
+          "on": true,
+          "line": "Elektriniams difuzoriams",
+          "mode": "auto",
+          "rule": {
+            "sort": "new",
+            "type": "aliejai"
+          },
+          "limit": 21,
+          "title": "Aromatiniai Aliejai"
+        },
+        {
+          "id": "vyrams",
+          "on": true,
+          "line": "Praktiškiausi ilgai išlaikyti gerą kvapą",
+          "mode": "auto",
+          "rule": {
+            "sort": "rank",
+            "type": "difuzoriai"
+          },
+          "limit": 18,
+          "title": "Difuzoriai su lazdelėmis"
+        },
+        {
+          "id": "purskikliai",
+          "on": true,
+          "line": "Kvapas akimirksniu - ore ir ant audinių",
+          "mode": "auto",
+          "rule": {
+            "sort": "rank",
+            "type": "purskikliai"
+          },
+          "limit": 19,
+          "title": "Namų purškikliai"
+        },
+        {
+          "id": "vaskai",
+          "on": true,
+          "line": "Ištirpsta ir ilgai kvepia",
+          "mode": "auto",
+          "rule": {
+            "sort": "rank",
+            "type": "vaskai"
+          },
+          "limit": 21,
+          "title": "Kaitinami vaškai"
+        },
+        {
+          "id": "nuolaidos",
+          "on": true,
+          "line": "Akcijos vyksta ribotą laiką",
+          "mode": "auto",
+          "rule": {
+            "sale": true,
+            "sort": "sale"
+          },
+          "limit": 12,
+          "title": "NUOLAIDOS"
+        }
+      ],
+      "story": {
+        "text": "Vaidore gimė iš paprastos minties: kvapą reikia pažinti prieš jį perkant. Todėl kiekvieną kvapą siūlome ir 2 ml mėginuku, o natas aprašome taip, kad suprastumėte be parfumerio žodyno.",
+        "image": "",
+        "title": "Mūsų istorija"
+      },
+      "tiles": [
+        {
+          "on": false,
+          "key": "kvepalai",
+          "focus": "50% 50%"
+        },
+        {
+          "on": true,
+          "key": "zvakes",
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/plyteles/mwyeidsu-5y9cc.jpg",
+          "title": "Žvakės"
+        },
+        {
+          "on": true,
+          "key": "aliejai",
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/plyteles/mwyekb72-rjrtz.jpg"
+        },
+        {
+          "on": true,
+          "key": "difuzoriai",
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/plyteles/mwyenjlp-biorc.jpg"
+        },
+        {
+          "on": true,
+          "key": "elektriniai-difuzoriai",
+          "title": "El. difuzoriai"
+        },
+        {
+          "on": false,
+          "key": "moterims",
+          "focus": "50% 50%"
+        },
+        {
+          "on": false,
+          "key": "vyrams",
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/plyteles/mwlocqzf-4b797.jpg"
+        },
+        {
+          "on": false,
+          "key": "unisex",
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/plyteles/mwlofyfe-3vw22.jpg"
+        },
+        {
+          "on": false,
+          "key": "meginukai"
+        },
+        {
+          "on": false,
+          "key": "naujienos"
+        },
+        {
+          "on": false,
+          "key": "rinkinys"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lt",
+          "methods": [
+            {
+              "id": "omniva",
+              "days": "1-2",
+              "kind": "locker",
+              "price": 2.99,
+              "carrier": "omniva",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress",
+              "days": "1-2",
+              "kind": "locker",
+              "price": 2.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            },
+            {
+              "id": "dpd-locker",
+              "days": "1-2",
+              "kind": "locker",
+              "price": 2.49,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "dpd",
+              "days": "1-2",
+              "kind": "courier",
+              "price": 4.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 60,
+          "countries": [
+            "LT"
+          ]
+        },
+        {
+          "id": "lv",
+          "methods": [
+            {
+              "id": "omniva",
+              "days": "1-2",
+              "kind": "locker",
+              "price": 5.99,
+              "carrier": "omniva",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress",
+              "days": "1-2",
+              "kind": "locker",
+              "price": 3.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            },
+            {
+              "id": "dpd-locker",
+              "days": "1-2",
+              "kind": "locker",
+              "price": 5.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "dpd",
+              "days": "1-2",
+              "kind": "courier",
+              "price": 9.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 80,
+          "countries": [
+            "LV"
+          ]
+        },
+        {
+          "id": "ee",
+          "methods": [
+            {
+              "id": "omniva",
+              "days": "2-3",
+              "kind": "locker",
+              "price": 8.99,
+              "carrier": "omniva",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress",
+              "days": "2-3",
+              "kind": "locker",
+              "price": 3.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            },
+            {
+              "id": "dpd-locker",
+              "days": "2-3",
+              "kind": "locker",
+              "price": 6.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "dpd",
+              "days": "1-2",
+              "kind": "courier",
+              "price": 9.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 80,
+          "countries": [
+            "EE"
+          ]
+        },
+        {
+          "id": "pl",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "2-3",
+              "kind": "courier",
+              "price": 15.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 11.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "PL"
+          ]
+        },
+        {
+          "id": "de",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 18.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 14.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "DE"
+          ]
+        },
+        {
+          "id": "cz",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 18.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 18.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "CZ"
+          ]
+        },
+        {
+          "id": "sk",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 18.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 15.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "SK"
+          ]
+        },
+        {
+          "id": "nl",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 18.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 16.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "NL"
+          ]
+        },
+        {
+          "id": "be-lu",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 18.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "BE",
+            "LU"
+          ]
+        },
+        {
+          "id": "at",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 19.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 19.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "AT"
+          ]
+        },
+        {
+          "id": "hu",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 19.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 16.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 100,
+          "countries": [
+            "HU"
+          ]
+        },
+        {
+          "id": "dk",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "3-4",
+              "kind": "courier",
+              "price": 24.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "DK"
+          ]
+        },
+        {
+          "id": "fi-fr-ie-si",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-5",
+              "kind": "courier",
+              "price": 20.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "FI",
+            "FR",
+            "IE",
+            "SI"
+          ]
+        },
+        {
+          "id": "se",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-5",
+              "kind": "courier",
+              "price": 24.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "SE"
+          ]
+        },
+        {
+          "id": "it",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-6",
+              "kind": "courier",
+              "price": 23.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "IT"
+          ]
+        },
+        {
+          "id": "es-pt",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "5-7",
+              "kind": "courier",
+              "price": 23.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 21.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "ES",
+            "PT"
+          ]
+        },
+        {
+          "id": "hr",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-6",
+              "kind": "courier",
+              "price": 27.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "HR"
+          ]
+        },
+        {
+          "id": "ro",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-6",
+              "kind": "courier",
+              "price": 27.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 24.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "RO"
+          ]
+        },
+        {
+          "id": "bg",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-6",
+              "kind": "courier",
+              "price": 27.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 20.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "BG"
+          ]
+        },
+        {
+          "id": "gr",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "5-7",
+              "kind": "courier",
+              "price": 27.99,
+              "carrier": "dpd",
+              "perfume": true
+            }
+          ],
+          "freeFrom": 120,
+          "countries": [
+            "GR"
+          ]
+        },
+        {
+          "id": "gb",
+          "methods": [
+            {
+              "id": "dpd",
+              "days": "4-6",
+              "kind": "courier",
+              "price": 27.99,
+              "carrier": "dpd",
+              "perfume": true
+            },
+            {
+              "id": "lpexpress-courier",
+              "days": "3-5",
+              "kind": "courier",
+              "price": 15.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 150,
+          "countries": [
+            "GB"
+          ]
+        },
+        {
+          "id": "cy",
+          "methods": [
+            {
+              "id": "lpexpress-courier",
+              "days": "4-7",
+              "kind": "courier",
+              "price": 31.49,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 150,
+          "countries": [
+            "CY"
+          ]
+        },
+        {
+          "id": "mt",
+          "methods": [
+            {
+              "id": "lpexpress-courier",
+              "days": "4-7",
+              "kind": "courier",
+              "price": 34.99,
+              "carrier": "lpexpress",
+              "perfume": false
+            }
+          ],
+          "freeFrom": 150,
+          "countries": [
+            "MT"
+          ]
+        }
+      ],
+      "domain": "vaidore.com",
+      "maxQty": 10,
+      "slides": [
+        {
+          "id": "fmqlnm",
+          "on": true,
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/skaidres/mwyf0n9y-kn8tt.jpg",
+          "focusM": "50% 50%",
+          "imageM": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/skaidres/mwyfail0-q5vmz.jpg",
+          "preset": "photo"
+        },
+        {
+          "id": "2jxm9v",
+          "on": false,
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/skaidres/mwlnej5a-3p2ho.jpg",
+          "focusM": "50% 50%",
+          "imageM": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/skaidres/mwlned9h-sfzh6.jpg",
+          "preset": "photo"
+        },
+        {
+          "id": "2oixal",
+          "on": false,
+          "focus": "50% 50%",
+          "image": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/skaidres/mwlnivsa-s98b7.jpg",
+          "focusM": "50% 50%",
+          "imageM": "https://ubtytpfsqbofqizgkxtc.supabase.co/storage/v1/object/public/products/pradzia/skaidres/mwlniso8-vadnc.jpg",
+          "preset": "photo"
+        }
+      ],
+      "topbar": {
+        "on": false,
+        "anim": "slide",
+        "items": [
+          {
+            "id": "free",
+            "on": true,
+            "text": "Nemokamas pristatymas nuo *60 €*",
+            "short": "Nemokamai nuo *60 €*"
+          },
+          {
+            "id": "samples",
+            "on": false,
+            "text": "Kiekvieną kvapą - ir *2 ml mėginuku* nuo 3,90 €",
+            "short": "*2 ml mėginukai* nuo 3,90 €"
+          },
+          {
+            "id": "dispatch",
+            "on": true,
+            "text": "Pristatymas per 2d.",
+            "short": "Išsiunčiame per *1-2 d. d.*"
+          },
+          {
+            "id": "credit",
+            "on": false,
+            "text": "Mėginukų kainą *grąžiname* perkant buteliuką",
+            "short": "Mėginuko kainą *grąžiname*"
+          },
+          {
+            "id": "returns",
+            "on": false,
+            "text": "Grąžinimas per *14 d.* · Saugus apmokėjimas",
+            "short": "Grąžinimas per *14 d.*"
+          }
+        ],
+        "style": {
+          "h": 43,
+          "bg": "#b3001b",
+          "ls": 0.06,
+          "grad": "solid",
+          "color": "#ffffff",
+          "upper": true,
+          "accent": "#ffffff",
+          "weight": 600
+        },
+        "arrows": false,
+        "seconds": 5
+      },
+      "company": {
+        "vat": "[PVM mokėtojo kodas]",
+        "code": "[Įmonės kodas]",
+        "name": "[Įmonės pavadinimas]",
+        "email": "info@vaidore.com",
+        "phone": "[Telefonas]",
+        "address": "[Buveinės adresas]"
+      },
+      "tagline": "Prabangių kvapų įkvėpti Vaidore kvepalai. Pirma išbandykite 2 ml mėginuką.",
+      "currency": "eur",
+      "dispatch": "1-2 d. d.",
+      "inspired": {
+        "note": "Prekių ženklai priklauso jų savininkams. Vaidore su jais nesusijusi - pavadinimas nurodo tik kvapo kryptį.",
+        "show": true
+      },
+      "shipping": [
+        {
+          "id": "omniva",
+          "days": "1-2 d. d.",
+          "name": "Omniva paštomatas",
+          "price": 2.99
+        },
+        {
+          "id": "lpexpress",
+          "days": "1-2 d. d.",
+          "name": "LP Express paštomatas",
+          "price": 2.49
+        },
+        {
+          "id": "dpd-locker",
+          "days": "1-2 d. d.",
+          "name": "DPD Pickup paštomatas",
+          "price": 2.49
+        },
+        {
+          "id": "dpd",
+          "days": "1-2 d. d.",
+          "name": "DPD kurjeris",
+          "price": 4.99
+        }
+      ],
+      "analytics": {
+        "vercel": false,
+        "plausible": ""
+      },
+      "countries": [
+        "LT",
+        "LV",
+        "EE",
+        "PL",
+        "DE",
+        "CZ",
+        "SK",
+        "NL",
+        "BE",
+        "LU",
+        "AT",
+        "HU",
+        "DK",
+        "FI",
+        "FR",
+        "IE",
+        "SI",
+        "SE",
+        "IT",
+        "ES",
+        "PT",
+        "HR",
+        "RO",
+        "BG",
+        "GR",
+        "GB",
+        "CY",
+        "MT"
+      ],
+      "discovery": {
+        "id": "atradimu-rinkinys",
+        "name": "Atradimų rinkinys",
+        "text": "Bet kurie 5 kvapai po 2 ml - išbandykite namuose, ramiai.",
+        "count": 5,
+        "price": 14.9
+      },
+      "notifyForm": "",
+      "returnDays": 14,
+      "sampleCredit": {
+        "days": 30,
+        "minOrder": 39
+      },
+      "slideSeconds": 5,
+      "freeShippingFrom": 60
+    },
+    "updated_at": "2026-11-27T05:54:08.232437+00:00"
+  }
+]
