@@ -18,7 +18,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildApp, buildAdmin } from "./build.mjs";
+import { createHash } from "node:crypto";
+import { buildApp, buildAdmin, appJs } from "./build.mjs";
 import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
 import { EN_PUBLIC, routeFor, t as tr } from "./i18n.mjs";
 
@@ -96,6 +97,19 @@ const visible = x => x.visible !== false;
 
 fs.rmSync(site, { recursive: true, force: true });
 fs.mkdirSync(path.join(site, "data"), { recursive: true });
+// v38 (greitis): programėlė - vienas failas visiems puslapiams, vardas su turinio maiša (assets/app.<maiša>.js). Naršyklė jį
+// talpina visam laikui (vercel.json - immutable), todėl kitas puslapis ar apsilankymas jo nebesisiunčia; pasikeitus kodui -
+// naujas vardas. Anksčiau ~330 KB kodo buvo įterpta į kiekvieną HTML.
+const APP_JS = appJs();
+const APP_SRC = `assets/app.${createHash("sha256").update(APP_JS).digest("hex").slice(0, 12)}.js`;
+fs.mkdirSync(path.join(site, "assets"), { recursive: true });
+fs.writeFileSync(path.join(site, APP_SRC), APP_JS);
+// Katalogas ir prekių puslapių tekstai (~170 KB) - taip pat atskiras failas pagal turinį (LT puslapiai - vienas, EN - kitas)
+const dataSrc = js => {
+  const f = `assets/data.${createHash("sha256").update(js).digest("hex").slice(0, 12)}.js`;
+  if (!fs.existsSync(path.join(site, f))) fs.writeFileSync(path.join(site, f), js);
+  return f;
+};
 
 // 1. Omniva paštomatai: [zip, pavadinimas, adresas, miestas, šalis, platuma, ilguma]
 async function omniva() {
@@ -172,7 +186,7 @@ function page(file, mk) {
 // sistemos bei AI robotai, nevykdantys JavaScript (Bing, ChatGPT, Perplexity, socialiniai tinklai). Programėlė jį paslepia
 // iškart (<html class="js">, 02-base.css) ir pašalina paleidimo metu (99-boot.js) - lankytojas mato tą patį turinį, nupieštą
 // programėlės. crumbs - [[pavadinimas, maršrutas], …] → naršymo kelias ir BreadcrumbList; images, lastmod - sitemap.xml.
-function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, type = "website", noindex = false, extra = [], ssr = null, crumbs = null, images = [], lastmod = "" }, lang) {
+function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, type = "website", noindex = false, extra = [], ssr = null, crumbs = null, images = [], lastmod = "", preload = [] }, lang) {
   const lr = route != null ? routeFor(lang, route) : null;
   const canonical = lr != null ? urlOf(lr) : null;
   const hidden = lang === "en" && !EN_PUBLIC;
@@ -180,6 +194,8 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   // og:image 1200×630 - tik paruoštos OG nuotraukos (og/*.jpg); prekės nuotraukai matmenų nenurodome (ji ne 1200×630)
   const ogSized = image.startsWith(`${SITE}/og/`);
   const head = [
+    // v38 (greitis): didžiausias paveikslas (LCP) pradedamas siųsti iškart, nelaukiant programėlės
+    ...preload.map(([href, media]) => `<link rel="preload" as="image" href="${esc(href)}" fetchpriority="high"${media ? ` media="${media}"` : ""} />`),
     lr != null ? `<link rel="canonical" href="${esc(canonical)}" />` : "",
     lr != null ? `<meta property="og:url" content="${esc(canonical)}" />` : "",
     alt ? `<link rel="alternate" hreflang="lt" href="${esc(urlOf(route))}" />` : "",
@@ -200,7 +216,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   ]
     .filter(Boolean)
     .join("\n    ");
-  let html = buildApp({ lockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang] });
+  let html = buildApp({ lockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc });
   if (title)
     html = html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -609,11 +625,15 @@ function listPage(file, route, list, mk) {
   });
 }
 
+// Pradžios pirmos skaidrės nuotrauka (kaip photoHTML, 25-home-config.js: telefonui - imageM, nuo 700 px - image)
+const hero = (Array.isArray(S.slides) ? S.slides : []).find(s => s?.on !== false && s?.image);
+const heroPreload = hero ? (hero.imageM ? [[hero.imageM, "(max-width: 699px)"], [hero.image, "(min-width: 700px)"]] : [[hero.image]]) : [];
 const app = page("index.html", (lang, C, X) => ({
   route: "",
   title: X.home(S.shop),
   desc: clip(C.settings.tagline),
   extra: [ld(orgLd(C)), ld(websiteLd(lang, C)), ld(pageLd(lang, "", "WebPage", X.home(S.shop), C.settings.tagline))],
+  preload: heroPreload,
   lastmod: newest(products),
   ssr: {
     h1: X.home(S.shop),
@@ -749,6 +769,7 @@ for (const p0 of products)
       crumbs: [[X.home1, ""], [X.type[ty].name, ty], [p.name, route]],
       images: image,
       lastmod: p0.updated || "",
+      preload: p.images?.[0] ? [[p.images[0]]] : [],
       extra: [ld(product), ld({ ...pageLd(lang, route, "ItemPage", title.replace(` | ${S.shop}`, ""), desc), mainEntity: { "@id": `${url}#product` } })],
       ssr: {
         h1,

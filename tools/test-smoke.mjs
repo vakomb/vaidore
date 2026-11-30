@@ -1033,7 +1033,12 @@ await run({ width: 1440, height: 900 });
   const pl = fs.readFileSync(path.join(siteP, "kvepalai/vanor.html"), "utf8");
   const pe = fs.readFileSync(path.join(siteP, "en/perfumes/vanor.html"), "utf8");
   const alts = h => ['hreflang="lt" href="https://vaidore.com/kvepalai/vanor"', 'hreflang="en" href="https://vaidore.com/en/perfumes/vanor"', 'hreflang="x-default" href="https://vaidore.com/en/perfumes/vanor"'].every(x => h.includes(x));
-  check(!pl.includes('"i18n":') && pe.includes('"i18n":'), "vertimai (i18n) - tik angliškuose puslapiuose, lietuviški nepadidėja");
+  // v38: katalogas - atskirame faile assets/data.<maiša>.js
+  const dataOf = h => {
+    const m = h.match(/<script src="(assets\/data\.\w+\.js)"><\/script>/);
+    return m ? fs.readFileSync(path.join(siteP, m[1]), "utf8") : h;
+  };
+  check(!dataOf(pl).includes('"i18n":') && dataOf(pe).includes('"i18n":'), "vertimai (i18n) - tik angliškuose puslapiuose, lietuviški nepadidėja");
   // v33f: SEO ir statiniai puslapiai angliškai
   const terms = fs.readFileSync(path.join(siteP, "en/terms.html"), "utf8");
   const thanks = fs.readFileSync(path.join(siteP, "en/thank-you.html"), "utf8");
