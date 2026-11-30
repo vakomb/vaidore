@@ -5,7 +5,7 @@
 //   POST /functions/v1/shop/admin           - administratoriaus veiksmai (išsiųsta, grąžinti pinigus, pranešti, perrinkti)
 //   POST /functions/v1/shop/account         - paskyros ištrynimas
 //   POST /functions/v1/shop/newsletter      - naujienlaiškis: sveikinimo laiškas, atsisakymas
-//   POST /functions/v1/shop/promo           - v38: nuolaidos kodo patikra (krepšelyje)
+//   POST /functions/v1/shop/promo           - v40: nuolaidos kodo patikra (krepšelyje)
 // Logika - ../_shared/shop.js (ta pati testuojama tools/test-api.mjs). Diegimas: supabase functions deploy shop --no-verify-jwt
 import { createShop, serve, json } from "../_shared/shop.js";
 

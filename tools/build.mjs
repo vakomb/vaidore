@@ -19,7 +19,7 @@ const outArg = args.includes("--out") ? args[args.indexOf("--out") + 1] : null;
 const pretty = args.includes("--pretty");
 
 const read = rel => fs.readFileSync(path.join(src, rel), "utf8");
-// v38: nuolaidų variklis (ESM serveriui) → programėlės bendram scope: „export “ pašalinamas, importų jame nėra
+// v40: nuolaidų variklis (ESM serveriui) → programėlės bendram scope: „export “ pašalinamas, importų jame nėra
 export const PROMO_SRC = fs.readFileSync(path.join(root, "supabase/functions/_shared/promo.js"), "utf8").replace(/^export /gm, "");
 if (/^\s*import /m.test(PROMO_SRC)) throw new Error("promo.js: importų būti negali (įdedamas į programėlę)");
 const guard = (rel, text) => {
@@ -91,23 +91,31 @@ export function buildApp(opts = {}) {
         return `window.VAIDORE_PDP_I18N=Object.assign(window.VAIDORE_PDP_I18N||{},{${l}:${JSON.stringify(JSON.parse(pdpL)).replace(/</g, "\\u003c")}});window.VAIDORE_NOTES_${l.toUpperCase()}=${JSON.stringify(folded).replace(/</g, "\\u003c")};`;
       })
       .join("");
-    return `<script>window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};${extra}window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${l10n}</script>`;
+    const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};${extra}`;
+    // v38: opts.dataSrc(js) → adresas: katalogas ir tekstai atskirame talpinamame faile (vienas visiems tos kalbos puslapiams)
+    const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${l10n}`;
+    return opts.dataSrc ? `<script src="${escAttr(opts.dataSrc(data))}"></script><script>${rest}</script>` : `<script>${data}${rest}</script>`;
   });
   html = html.replace(/<!-- @lockers -->/, () => `<script>window.VAIDORE_LOCKERS=${Number(opts.lockers) || 0};</script>`);
-  html = html.replace(/<!-- @app ([\w./-]+) -->/, (_, dir) => {
-    const files = fs
-      .readdirSync(path.join(src, dir))
-      .filter(f => f.endsWith(".js"))
-      .sort();
-    // v38: nuolaidų variklis - tas pats failas kaip serveryje (supabase/functions/_shared/promo.js), be „export“
-    const promo = guard("promo.js", PROMO_SRC);
-    const body = `// ── promo.js (supabase/functions/_shared)\n${promo}\n` + files.map(f => `// ── ${f}\n${guard(`${dir}/${f}`, read(`${dir}/${f}`))}`).join("\n");
-    return `<script>\n(() => {\n"use strict";\n${body}\n})();\n</script>`;
-  });
+  // v38: opts.appSrc - programėlė atskirame faile (svetainė: assets/app.<maiša>.js, naršyklė ją talpina visam laikui);
+  // be jo - įterpta į puslapį (dist/index.html, testai)
+  html = html.replace(/<!-- @app ([\w./-]+) -->/, (_, dir) => (opts.appSrc ? `<script src="${escAttr(opts.appSrc)}"></script>` : `<script>\n${appJs(dir)}</script>`));
   if (opts.head) html = html.replace("</head>", `${opts.head}\n  </head>`);
   const left = html.match(/<!-- @[\w]+[^>]*-->/);
   if (left) throw new Error(`Neišspręsta žyma: ${left[0]}`);
   return html;
+}
+
+// Programėlė: visi scripts/app/*.js eilės tvarka viename IIFE (bendras scope)
+export function appJs(dir = "scripts/app") {
+  const files = fs
+    .readdirSync(path.join(src, dir))
+    .filter(f => f.endsWith(".js"))
+    .sort();
+  // v40: nuolaidų variklis - tas pats failas kaip serveryje (supabase/functions/_shared/promo.js), be „export“
+  const promo = `// ── promo.js (supabase/functions/_shared)\n${guard("promo.js", PROMO_SRC)}\n`;
+  const body = promo + files.map(f => `// ── ${f}\n${guard(`${dir}/${f}`, read(`${dir}/${f}`))}`).join("\n");
+  return `(() => {\n"use strict";\n${body}\n})();\n`;
 }
 
 // Administravimo skydelis - atskiras failas (įkeliamas tik /admin): src/scripts/admin/*.js + src/styles/admin.css

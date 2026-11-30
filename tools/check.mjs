@@ -124,7 +124,7 @@ for (const f of fs.readdirSync(path.join(root, "src/styles")).filter(f => f.ends
   }
 }
 
-// v38: bendras scope - tas pats vardas dviejuose failuose (function / const) tyliai perrašytų kitą arba sulaužytų skydelį
+// v40: bendras scope - tas pats vardas dviejuose failuose (function / const) tyliai perrašytų kitą arba sulaužytų skydelį
 {
   const top = /^(?:export )?(?:async )?(?:function\*? ?|const |let |var |class )([A-Za-z_$][\w$]*)/gm;
   for (const [dir, extra] of [["src/scripts/app", ["supabase/functions/_shared/promo.js"]], ["src/scripts/admin", []]]) {

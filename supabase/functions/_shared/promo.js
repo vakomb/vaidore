@@ -1,4 +1,4 @@
-// Nuolaidų variklis (v38) - VIENAS šaltinis parduotuvei ir serveriui:
+// Nuolaidų variklis (v40) - VIENAS šaltinis parduotuvei ir serveriui:
 //   - serveris (supabase/functions/_shared/shop.js - checkout) jį importuoja ir perskaičiuoja kainas pats;
 //   - programėlė gauna tą patį kodą surinkimo metu (tools/build.mjs: „export “ pašalinamas, įdedamas į bendrą scope).
 // Grynas JS: be importų, be DOM, be laiko zonų - tik skaičiai centais.

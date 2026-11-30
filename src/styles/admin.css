@@ -2844,7 +2844,7 @@ button.axRow:active {
   border-top: 1px solid var(--line);
 }
 
-/* v38: Nuolaidos (17-promos.js) */
+/* v40: Nuolaidos (17-promos.js) */
 .prRow .axRowTxt small {
   white-space: normal;
   display: -webkit-box;

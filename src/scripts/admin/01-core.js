@@ -10,7 +10,7 @@
 //               admin/kvapu-sarasas[/<id>]    Kvapai (bendri kvapai, scents)
 //               admin/kategorijos             Kolekcijos ir kvapo šeimos
 //               admin/natos                   Natų biblioteka - ingredientų nuotraukos (15-pdp.js, v29)
-//   Nuolaidos   admin/nuolaidos[/<id>|/nauja]  nuolaidos ir marketingas: kvapo rinkiniai, pakopos, dovanos, kodai (17-promos.js, v38)
+//   Nuolaidos   admin/nuolaidos[/<id>|/nauja]  nuolaidos ir marketingas: kvapo rinkiniai, pakopos, dovanos, kodai (17-promos.js, v40)
 //   Vitrina     admin/vitrina[/<dalis>]       skaidres, skyriai, plyteles, juosta (su peržiūra), korteles, istorija,
 //                                             puslapiai (prekių puslapių tekstai pagal tipą, v29)
 //   Daugiau     admin/daugiau                 Klientai, Nustatymai, Žurnalas, Atnaujinti svetainę, Atsijungti
@@ -69,6 +69,7 @@ const SET_GROUPS = [
   ["pristatymas", "Pristatymas ir grąžinimas", "truck"],
   ["meginukai", "Mėginukai ir pakavimas", "gift"],
   ["imone", "Įmonės rekvizitai", "doc"],
+  ["apmokejimas", "Apmokėjimas ir PVM", "card"],
   ["matavimas", "Lankytojų matavimas", "chart"],
   ["vertimai", "Anglų kalba (EN)", "globe"]
 ];

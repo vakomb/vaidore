@@ -1,6 +1,8 @@
 // 99 - paleidimas (visada paskutinis: visų 01-98 failų reikšmės jau paruoštos): prisijungimo grįžimas, katalogo kopija,
 // header'is, poraštė, klausytojai, maršrutas, šviežias katalogas ir paskyra iš duomenų bazės, PWA (service worker).
 function boot() {
+  // v38 (SEO): statinis turinys paieškos robotams (tools/build-site.mjs) - programėlė puslapį piešia pati
+  document.getElementById("ssr")?.remove();
   history.scrollRestoration = "manual";
   handleAuthRedirect();
   redirectOldHash();
@@ -50,4 +52,5 @@ try {
   boot();
 } catch (err) {
   logError("boot", err);
+  document.documentElement.classList.add("ready");
 }

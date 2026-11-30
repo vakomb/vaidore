@@ -45,7 +45,7 @@ export async function dbCatalog(sb, fallback) {
       get("reviews?select=product_id,name,text,rating,created_at,verified&status=eq.approved&order=created_at.desc"),
       optional("scents?select=*"),
       optional("note_media?select=name,image"),
-      // v38: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
+      // v40: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
       optional("promotions?select=id,on,kind,name,label,code,min_total,starts_at,ends_at,usage_limit,used,stack,sort,rule,i18n&on=eq.true&order=sort.asc")
     ]);
     if (!products.length) return null;
@@ -93,6 +93,8 @@ export async function dbCatalog(sb, fallback) {
         visible: p.visible,
         categories: catsOf.get(p.id) || [],
         reviews: revOf.get(p.id) || [],
+        // v38: paskutinio pakeitimo data - sitemap.xml lastmod (tools/build-site.mjs)
+        ...(p.updated_at ? { updated: String(p.updated_at).slice(0, 10) } : {}),
         ...dbI18n(p.i18n)
       }))
     };

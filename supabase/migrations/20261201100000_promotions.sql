@@ -1,4 +1,4 @@
--- v38: nuolaidos ir marketingas (administravime - skiltis „Nuolaidos“, src/scripts/admin/17-promos.js).
+-- v40: nuolaidos ir marketingas (administravime - skiltis „Nuolaidos“, src/scripts/admin/17-promos.js).
 -- Skaičiavimas - supabase/functions/_shared/promo.js (tas pats kodas parduotuvėje ir serveryje; kainas tikrina serveris).
 -- kind: tiers (pakopos pagal kiekį, pvz. kvapo rinkinys), bundle (grupės po N), percent, amount, gift (dovana), ship (nemokamas pristatymas).
 -- Kodo nuolaidos (code) viešai nematomos: parduotuvė jas gauna tik įvedus kodą (shop/promo), serveris tikrina pats.

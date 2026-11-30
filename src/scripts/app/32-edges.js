@@ -1,5 +1,6 @@
 // v37: rodyklės horizontalioms eilėms kompiuteryje (pelė / jutiklinis kilimėlis). Pradžioje ir kitur: prekių
-// karuselės (.rail), kategorijų plytelės (.catTiles), atsiliepimai (.reviews), kvapo rinkiniai (.setRail, v38). v37b: juodos apvalios rodyklės ŠALIA eilės (kraštai --edgeGut, eilė siauresnė - prekių neuždengia),
+// karuselės (.rail), kategorijų plytelės (.catTiles), atsiliepimai (.reviews), kvapo rinkiniai (.setRail, v40).
+// v37c: juodos apvalios rodyklės tuščiame krašte šalia eilės (kortelių dydžiai nekeičiami),
 // paveikslų vidurio aukštyje; pradžioje kairė, pabaigoje dešinė - blyškios (disabled). Slenka per visas matomas
 // korteles (railPageStep, 07-home.js), švelniai (be judesio - iškart).
 // Telefone ir planšetėje (liečiamas ekranas) - nerodomos, eilės slenkamos pirštu kaip anksčiau (CSS .edgeBtn).
@@ -21,8 +22,17 @@ function syncEdges(el) {
   const art = $(EDGE_ART, el);
   const ar = art && art.offsetHeight ? art.getBoundingClientRect() : er;
   host.style.setProperty("--edgeY", `${Math.round(ar.top + ar.height / 2 - hr.top)}px`);
-  host.style.setProperty("--edgeL", `${Math.round(er.left - hr.left)}px`);
-  host.style.setProperty("--edgeR", `${Math.round(hr.right - er.right)}px`);
+  // v37d: rodyklė - tik tuščiame krašte (nuo ekrano krašto iki eilės), niekada ant kortelių: dydis pagal krašto plotį
+  // (48 px, siaurame krašte - mažesnė, ne mažiau 32 px), centras - krašto viduryje. Kortelių dydžiai nekeičiami.
+  const vw = document.documentElement.clientWidth;
+  const gut = Math.min(er.left, vw - er.right);
+  const size = Math.max(32, Math.min(48, Math.floor(gut - 8)));
+  host.style.setProperty("--edgeSz", `${size}px`);
+  const half = size / 2;
+  const px = Math.max(half + 2, er.left / 2);
+  const nx = Math.min(vw - half - 2, er.right + (vw - er.right) / 2);
+  host.style.setProperty("--edgePX", `${Math.round(px - hr.left)}px`);
+  host.style.setProperty("--edgeNX", `${Math.round(nx - hr.left)}px`);
 }
 
 const edgeRO = "ResizeObserver" in window ? new ResizeObserver(list =>
@@ -40,7 +50,6 @@ function bindEdges(root = document) {
     const host = el.parentElement;
     if (!host) return;
     host.classList.add("edgeHost");
-    el.classList.add("edgeTrack");
     const btn = dir =>
       `<button class="edgeBtn edge${dir < 0 ? "Prev" : "Next"}" type="button" data-edge="${dir}" aria-label="${t(dir < 0 ? "common.prev" : "common.next")}">${glyph(dir < 0 ? "chev-left" : "chev-right")}</button>`;
     el.insertAdjacentHTML("afterend", btn(-1) + btn(1));
@@ -81,3 +90,9 @@ document.addEventListener(
   },
   { capture: true, passive: true }
 );
+// Ekrano pločio pokytis keičia kraštus, nors eilės plotis (max 1360 px) lieka tas pats
+let edgeT = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(edgeT);
+  edgeT = setTimeout(() => $$(".edgeHost > .edgeBtn.edgePrev").forEach(b => b.__edgeFor && syncEdges(b.__edgeFor)), 120);
+});

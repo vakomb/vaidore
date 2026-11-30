@@ -1,6 +1,6 @@
 // 05 - būsena: krepšelis, mėgstami, pristatymas ir dovanų pakavimas (localStorage).
 // Krepšelio eilutė: { id, ml, qty } (ml = 2 - mėginukas) arba atradimų rinkinys { id: DISC.id, ml: 0, qty, picks: [id…] }.
-// v38: dovana prie pirkinio - { id, ml, qty: 1, gift: <nuolaidos id> } (kainą 0 € patvirtina nuolaidų variklis ir serveris).
+// v40: dovana prie pirkinio - { id, ml, qty: 1, gift: <nuolaidos id> } (kainą 0 € patvirtina nuolaidų variklis ir serveris).
 // Raktų nepervadinkite - jie saugomi pirkėjų telefonuose.
 const CART_KEY = "vaidore_cart_v1";
 const FAV_KEY = "vaidore_fav_v1";
@@ -96,7 +96,7 @@ const cartSubtotal = () => state.cart.reduce((s, l) => s + (l.gift ? 0 : linePri
 const giftPrice = () => (state.gift.on && state.cart.length ? SET.gift.price : 0);
 // Nemokamo pristatymo riba skaičiuojama nuo prekių (be pakavimo) - taip pat ir serveryje
 const freeFrom = (cc = state.ship.country) => Number(zoneOf(cc)?.freeFrom ?? SET.freeShippingFrom);
-// v38: nemokamo pristatymo nuolaida (promo.js kind ship) - pristatymas nemokamas be ribos
+// v40: nemokamo pristatymo nuolaida (promo.js kind ship) - pristatymas nemokamas be ribos
 const shipLeft = () => (cartPricing().freeShip ? 0 : Math.max(0, freeFrom() - cartSubtotal()));
 const minShipping = () => {
   const p = (shipMethods().length ? shipMethods() : ZONES().flatMap(z => z.methods || [])).map(o => Number(o.price));
@@ -131,7 +131,7 @@ function addToCart(id, ml, qty = 1, picks = null) {
   saveCart();
   track("Į krepšelį", { kvapas: isDisc(id) ? DISC.name : BY_ID.get(id)?.name, turis: isDisc(id) ? "rinkinys" : sizeLabel(ml, BY_ID.get(id)) });
 }
-// v38: dovana (pasirinkta krepšelyje) - viena eilutė vienai dovanos nuolaidai
+// v40: dovana (pasirinkta krepšelyje) - viena eilutė vienai dovanos nuolaidai
 function addGiftLine(promoId, id) {
   const p = BY_ID.get(id);
   if (!p) return;

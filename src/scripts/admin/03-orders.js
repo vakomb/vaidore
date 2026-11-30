@@ -182,7 +182,11 @@ ${o.gift || o.credit_code ? groupHTML((o.gift ? kv("Dovanų pakavimas", o.gift.n
 ${
   o.payment_intent
     ? groupHTML(
-        navRow({ href: `https://dashboard.stripe.com/payments/${o.payment_intent}`, title: "Mokėjimas Stripe", ext: true }) +
+        (o.amount_tax ? kv("PVM", centsEur(o.amount_tax)) : "") +
+          (o.tax_id ? kv("Įmonės PVM kodas", `<b>${esc(o.tax_id)}</b>`) : "") +
+          (o.amount_refunded ? kv("Grąžinta", `<b>${centsEur(o.amount_refunded)}</b>${o.refunded_at ? ` · ${fmtDateTime(o.refunded_at)}` : ""}`) : "") +
+          (o.dispute ? kv("Ginčas", `<span class="axWarn">${esc(o.dispute.reason || "ginčas")} · ${centsEur(o.dispute.amount)}</span>`) : "") +
+          navRow({ href: `https://dashboard.stripe.com/${/^cs_test_/.test(o.stripe_session || "") ? "test/" : ""}payments/${o.payment_intent}`, title: "Mokėjimas Stripe", ext: true }) +
           (o.status !== "refunded" && o.status !== "cancelled" ? `<button class="axRow danger" type="button" data-oa="refund"><span class="axRowTxt"><b>Grąžinti pinigus</b></span></button>` : "")
       )
     : ""
@@ -229,28 +233,44 @@ function openShipSheet(o) {
     });
   });
 }
+// v39: grąžinimas - visa likusi suma (likučiai atgal, būsena „Grąžinta“) arba dalis (pvz. sudužusi prekė).
+// Pirkėjo laišką ir „Grąžinta“ sumą įrašo serveris, kai Stripe patvirtina (webhook charge.refunded).
+function openRefundSheet(o) {
+  const left = (Number(o.amount_total) || 0) - (Number(o.amount_refunded) || 0);
+  openSheet({
+    title: `Grąžinti pinigus už ${o.ref}`,
+    html: `<form class="sheetPad admForm" novalidate>
+<p class="axSheetNote">${esc(o.name || o.email || "")} · sumokėta ${centsEur(o.amount_total)}${o.amount_refunded ? ` · jau grąžinta ${centsEur(o.amount_refunded)}` : ""}</p>
+<div class="ig"><label class="field axField"><span>Suma, €</span><input name="amount" inputmode="decimal" autocomplete="off" value="${esc(((left || 0) / 100).toFixed(2).replace(".", ","))}" /></label></div>
+<p class="igFoot">Visa suma - užsakymas pažymimas „Grąžinta“, likučiai atstatomi. Mažesnė suma - dalinis grąžinimas, užsakymas lieka. ${o.email ? "Pirkėjui bus išsiųstas laiškas." : ""} Atšaukti nebus galima.</p>
+<p class="formErr axErr" role="alert" hidden></p>
+<button class="btn primary block danger" type="submit">${glyph("return")}Grąžinti pinigus</button></form>`
+  });
+  const form = $("#sheetBody form");
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const cents = Math.round(num(form.elements.amount.value.trim()) * 100);
+    const err = !(cents >= 1 && cents <= left) ? `Suma - nuo 0,01 iki ${centsEur(left)}` : "";
+    showFormErr(form, err ? [err] : []);
+    if (err) return;
+    busy($("button[type=submit]", form), async () => {
+      const d = await shopAdmin({ action: "refund", order_id: o.id, amount: cents });
+      o.amount_refunded = (Number(o.amount_refunded) || 0) + cents;
+      if (!d.partial) o.status = "refunded";
+      closeSheet();
+      toast(`Grąžinama ${centsEur(cents)} - bankas perves per 5-10 d.`, { icon: "return", ms: 4200 });
+      repaintOrder(o);
+      if (!d.partial) VD.refreshCatalog({ rerender: false }).catch(() => {});
+    });
+  });
+}
 async function orderAction(o, act, btn) {
   if (act === "ship") return openShipSheet(o);
   if (act === "copy") {
     const txt = [o.name, o.phone, shipTo(o)].filter(Boolean).join("\n");
     return navigator.clipboard?.writeText(txt).then(() => toast("Adresas nukopijuotas", { icon: "copy" }));
   }
-  if (act === "refund") {
-    const ok = await askConfirm(`Pirkėjui ${o.name || o.email} bus grąžinta ${centsEur(o.amount_total)} per Stripe, o likučiai - atstatyti. Atšaukti nebus galima.`, {
-      title: `Grąžinti pinigus už ${o.ref}?`,
-      ok: "Grąžinti pinigus",
-      danger: true
-    });
-    if (!ok) return;
-    const run = async () => {
-      await shopAdmin({ action: "refund", order_id: o.id });
-      o.status = "refunded";
-      toast("Pinigai grąžinami - Stripe juos perves per 5-10 d.", { icon: "return", ms: 4200 });
-      repaintOrder(o);
-      VD.refreshCatalog({ rerender: false }).catch(() => {});
-    };
-    return btn ? busy(btn, run) : run().catch(err => toast(errText(err), { icon: "info" }));
-  }
+  if (act === "refund") return openRefundSheet(o);
   const run = async () => {
     await setOrderStatus(o, act);
     toast(act === "packed" ? "Pažymėta: supakuota" : "Pažymėta: pristatyta", { icon: "check" });

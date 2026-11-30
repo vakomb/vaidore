@@ -1,4 +1,4 @@
-// 31 - Kvapo rinkiniai (v38; vietoj v36 „Atrasti“ - „Pagal originalą“ ir „Kambarių gidas“ pašalinti, seni adresai nukreipiami):
+// 31 - Kvapo rinkiniai (v40; vietoj v36 „Atrasti“ - „Pagal originalą“ ir „Kambarių gidas“ pašalinti, seni adresai nukreipiami):
 //   rinkiniai            - visi rinkiniai: kortelė = viena bendra rinkinio nuotrauka, kvapas, originalas, kaina su nuolaida
 //   rinkiniai/<kvapas>   - rinkinys: bendra nuotrauka (sudedama iš tikrų produktų nuotraukų), varnelės, pakopinė nuolaida
 //                          (2 · 3 · 4 · 5 formos), kaina su perbraukta sena, „Į krepšelį“; prekė atsidaro su „‹ Atgal į rinkinį“

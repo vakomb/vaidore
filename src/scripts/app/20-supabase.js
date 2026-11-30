@@ -195,9 +195,9 @@ function catalogFromDb(rows) {
     families: families.map(f => ({ id: f.id, name: f.name, hint: f.hint, sort: f.sort, visible: f.visible, ...dbI18n(f.i18n) })),
     categories: categories.map(c => ({ id: c.id, name: c.name, description: c.description, image: c.image, sort: c.sort, visible: c.visible, ...dbI18n(c.i18n) })),
     // v29: nuotaikos juosta - bendro kvapo lygiu; natų biblioteka (natos vardas → nuotrauka)
-    // v38: visi kvapai su pavadinimais (kvapo rinkiniams - kaip db-catalog.mjs), nuotaikos juosta - jei įkelta
+    // v40: visi kvapai su pavadinimais (kvapo rinkiniams - kaip db-catalog.mjs), nuotaikos juosta - jei įkelta
     scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
-    // v38: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
+    // v40: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
     promos: promos.map(promoRow),
     noteMedia: notes.filter(n => n.name && n.image).map(n => ({ name: n.name, image: n.image })),
     products: products.map(p => ({
@@ -246,7 +246,7 @@ function dbI18n(raw) {
       for (const [k, v] of Object.entries(o)) if (typeof v === "string" ? v.trim() : v != null) ((out[lang] ??= {})[I18N_KEYS[k] || k] = v);
   return Object.keys(out).length ? { i18n: out } : {};
 }
-// v38: nuolaidos eilutė katalogui (kaip db-catalog.mjs); kodų čia nėra (RLS rodo tik be kodo)
+// v40: nuolaidos eilutė katalogui (kaip db-catalog.mjs); kodų čia nėra (RLS rodo tik be kodo)
 const promoRow = r => ({ id: r.id, kind: r.kind, on: r.on !== false, code: r.code || "", name: r.name || "", label: r.label || "", min_total: Number(r.min_total) || 0, starts_at: r.starts_at || null, ends_at: r.ends_at || null, usage_limit: r.usage_limit ?? null, used: r.used || 0, stack: !!r.stack, sort: r.sort || 0, rule: r.rule || {}, i18n: r.i18n || {} });
 // Prekės puslapio laukai (v29, migracija 20261122090000): įrašomi tik užpildyti - katalogas nedidėja
 function pageFields(p) {

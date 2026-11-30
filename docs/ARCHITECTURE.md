@@ -183,7 +183,7 @@ Po katalogo pakeitimo – `refreshCatalog()` ir pranešimas su „Atnaujinti sve
 - Programėlės pojūtis lieka: spyruoklinis judesys, paspaudimas `scale(.975)`, apatiniai langai, braukimas ir „Atgal“ uždaro,
   `prefers-reduced-motion` – be animacijų. Iššokančių „X nusipirko“ langų sąmoningai nėra.
 
-## Kvapo rinkiniai ir nuolaidos (v38)
+## Kvapo rinkiniai ir nuolaidos (v40)
 
 **Rinkiniai** (`src/scripts/app/31-discover.js`, `src/styles/14-discover.css`). Rinkinys - visos parduodamos to paties kvapo (`products.scent_id`) formos (`SCENT_SETS`, bent 2). Vietoj atskirų nuotraukų - viena scena: prekių nuotraukos (permatomas fonas) sudedamos ant `--set-bg`, aukščiausios formos (difuzorius, purškiklis) centre, kraštinės - mažesnės ir šiek tiek aukščiau (`shotLayout`); `.setShot` - `mix-blend-mode: multiply`, kad JPEG baltas fonas susilietų. Nuėmus varnelę `layoutStage` perskaičiuoja vietas - prekė išnyksta, kitos sklandžiai persidėlioja (`--set-move`; be judesio - iškart). Kaina, pakopų juosta ir žinutė „Pridėkite dar 1 formą - gausite -15 %“ - iš to paties variklio (`setPrice` → `priceCart`). Prekė rinkinyje atidaroma su `?rinkinys=<kvapas>` - viršuje „‹ Atgal į rinkinį“ ir varnelė „Rinkinyje“; pasirinkimas laikomas sessionStorage `vd_set_picks`. Seni „Pagal originalą“ ir „Kambarių gidas“ - nukreipiami į `rinkiniai`.
 

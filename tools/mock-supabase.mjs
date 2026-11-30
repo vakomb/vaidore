@@ -62,7 +62,7 @@ export function dbFromCatalog(cat) {
       ...(moodImage != null ? { mood_image: moodImage, mood_title: moodTitle || "", mood_line: moodLine || "" } : {})
     })),
     note_media: (cat.noteMedia || []).map(n => ({ name: n.name, image: n.image, updated_at: "2026-11-01T10:00:00Z" })),
-    // v38: nuolaidos (katalogo promos - bazės eilutės; kodai - tik administratoriui ir serveriui)
+    // v40: nuolaidos (katalogo promos - bazės eilutės; kodai - tik administratoriui ir serveriui)
     promotions: (cat.promos || []).map((r, i) => ({ on: true, code: null, min_total: 0, starts_at: null, ends_at: null, usage_limit: null, used: 0, stack: false, sort: i + 1, rule: {}, i18n: {}, created_at: "2026-11-01T10:00:00Z", ...structuredClone(r) })),
     restock_requests: [],
     newsletter: [],
@@ -201,6 +201,10 @@ export function mockSupabase({ url, catalog, fail = {} }) {
         if (b.action === "refund") {
           if (!o) return route.fulfill(json(404, { error: "Užsakymas nerastas" }));
           if (o.status === "refunded") return route.fulfill(json(409, { error: "Pinigai jau grąžinti" }));
+          // v39: dalinis grąžinimas (amount < sumos) - būsena nekeičiama
+          const partial = b.amount != null && b.amount < o.amount_total - (o.amount_refunded || 0);
+          o.amount_refunded = (o.amount_refunded || 0) + (b.amount ?? o.amount_total);
+          if (partial) return route.fulfill(json(200, { ok: true, partial: true, amount: b.amount }));
           o.status = "refunded";
           return route.fulfill(json(200, { ok: true }));
         }

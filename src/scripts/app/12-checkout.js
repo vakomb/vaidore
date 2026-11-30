@@ -1,7 +1,7 @@
 // 12 - Apmokėjimas: krepšelis siunčiamas Supabase funkcijai shop/checkout (supabase/functions) - veikia ir
 // Vercel, ir GitHub Pages kopijoje. Prisijungusio pirkėjo užsakymas susiejamas su paskyra (Authorization).
 // Kainas serveris ima iš savo katalogo kopijos - naršyklėje pakeista kaina nieko nekeičia.
-// Siunčiama: items [{ id, ml, qty, picks?, gift? }], code (v38 nuolaidos kodas), shipping { method, locker? }, gift { on, note }.
+// Siunčiama: items [{ id, ml, qty, picks?, gift? }], code (v40 nuolaidos kodas), shipping { method, locker? }, gift { on, note }.
 // Nuolaidas (promo.js) serveris perskaičiuoja pats - naršyklės sumos nesiunčiamos.
 // Atsakymas { url } - Stripe Checkout puslapis (kortelė, Apple Pay, Google Pay; adresas - jei ne paštomatas).
 async function startCheckout(btn) {

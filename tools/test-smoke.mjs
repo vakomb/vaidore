@@ -192,7 +192,8 @@ check(
   sitemap.includes(`/difuzoriai/${DIF.id}<`) && sitemap.includes("/difuzoriai<") && !sitemap.includes("/aliejai<") && fs.existsSync(path.join(siteA, `difuzoriai/${DIF.id}.html`)),
   "SEO: difuzorius - /difuzoriai/<id>, sąrašas /difuzoriai (aliejų be prekių - nėra)"
 );
-check(fs.readFileSync(path.join(siteA, `difuzoriai/${DIF.id}.html`), "utf8").includes("<title>Difuzorius TEST - Namų kvapų difuzorius | Vaidore</title>"), "SEO: difuzoriaus <title> - be „Eau de Parfum“");
+// v38: vienos talpos prekės pavadinime - talpa („Difuzorius TEST - Namų kvapų difuzorius 200 ml | Vaidore“)
+check(/<title>Difuzorius TEST - Namų kvapų difuzorius( \d+ ml)? \| Vaidore<\/title>/.test(fs.readFileSync(path.join(siteA, `difuzoriai/${DIF.id}.html`), "utf8")), "SEO: difuzoriaus <title> - be „Eau de Parfum“");
 check(fs.readFileSync(path.join(siteA, "robots.txt"), "utf8").includes("Disallow: /admin"), "robots.txt: /admin neindeksuojamas");
 check(fs.existsSync(path.join(siteA, "assets/admin.js")) && fs.statSync(path.join(siteA, "assets/admin.js")).size > 20000, "administravimo skydelis - atskiras failas");
 const appHtml = fs.readFileSync(path.join(siteA, "index.html"), "utf8");
@@ -339,15 +340,15 @@ async function run(viewport) {
     const nav = page.locator("#homeRails .railNav:not([hidden])").first();
     const wrap = page.locator("#homeRails .railWrap:has(.railNav:not([hidden]))").first();
     const before = await nav.locator(".railPage").textContent();
-    // v37b: kompiuteryje rodyklės - šalia eilės (neuždengia kortelių), pradžioje kairė išjungta; visos kortelės matomos
-    // be nukirptos dalies; apačioje - tik „1/N“
+    // v37c: kompiuteryje rodyklės - tuščiame krašte šalia eilės (1440 px - neuždengia kortelių), kortelių dydžiai
+    // nekeisti (matosi kitos kortelės dalis), pradžioje kairė išjungta; apačioje - tik „1/N“
     const eg = await wrap.evaluate(w => {
       const r = w.querySelector(".rail").getBoundingClientRect();
       const [pv, nx] = [w.querySelector(".edgePrev"), w.querySelector(".edgeNext")];
-      const cut = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
-      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left && nx.getBoundingClientRect().left >= r.right, cut };
+      const peek = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
+      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left && nx.getBoundingClientRect().left >= r.right && pv.getBoundingClientRect().left >= 0 && nx.getBoundingClientRect().right <= document.documentElement.clientWidth, peek };
     });
-    check(eg.prevOff && eg.next && eg.outside && eg.cut === 0 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės šalia eilės, kairė pradžioje išjungta, kortelės nenukirptos, apačioje - „1/N“ (${JSON.stringify(eg)})`);
+    check(eg.prevOff && eg.next && eg.outside && eg.peek === 1 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės krašte šalia eilės, kortelių dydžiai nekeisti, kairė pradžioje išjungta, apačioje - „1/N“ (${JSON.stringify(eg)})`);
     check((await wrap.locator(".edgeNext").getAttribute("aria-label")) === "Pirmyn", "karuselė: rodyklės aria-label");
     await wrap.locator(".edgeNext").focus();
     await page.keyboard.press("Enter");
@@ -1033,19 +1034,24 @@ await run({ width: 1440, height: 900 });
   const pl = fs.readFileSync(path.join(siteP, "kvepalai/vanor.html"), "utf8");
   const pe = fs.readFileSync(path.join(siteP, "en/perfumes/vanor.html"), "utf8");
   const alts = h => ['hreflang="lt" href="https://vaidore.com/kvepalai/vanor"', 'hreflang="en" href="https://vaidore.com/en/perfumes/vanor"', 'hreflang="x-default" href="https://vaidore.com/en/perfumes/vanor"'].every(x => h.includes(x));
-  check(!pl.includes('"i18n":') && pe.includes('"i18n":'), "vertimai (i18n) - tik angliškuose puslapiuose, lietuviški nepadidėja");
+  // v38: katalogas - atskirame faile assets/data.<maiša>.js
+  const dataOf = h => {
+    const m = h.match(/<script src="(assets\/data\.\w+\.js)"><\/script>/);
+    return m ? fs.readFileSync(path.join(siteP, m[1]), "utf8") : h;
+  };
+  check(!dataOf(pl).includes('"i18n":') && dataOf(pe).includes('"i18n":'), "vertimai (i18n) - tik angliškuose puslapiuose, lietuviški nepadidėja");
   // v33f: SEO ir statiniai puslapiai angliškai
   const terms = fs.readFileSync(path.join(siteP, "en/terms.html"), "utf8");
   const thanks = fs.readFileSync(path.join(siteP, "en/thank-you.html"), "utf8");
   const sm = fs.readFileSync(path.join(siteP, "sitemap.xml"), "utf8");
   check(
-    terms.includes('<html lang="en"') && /Terms of sale/.test(terms) && !/[ąčęėįšųūž]/i.test(terms.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|\[[^\]]*\]/g, "")) && /hreflang="lt" href="[^"]*\/salygos"/.test(terms) && sm.includes("/en/terms<"),
+    terms.includes('<html lang="en"') && /Terms of sale/.test(terms) && !/[ąčęėįšųūž]/i.test(terms.split(cat.settings.company.address || "\u0000").join("").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|\[[^\]]*\]/g, "")) && /hreflang="lt" href="[^"]*\/salygos"/.test(terms) && sm.includes("/en/terms<"),
     "EN: pirkimo sąlygos (en/terms) - angliškai, hreflang, sitemap"
   );
   check(/href="en\/account\/orders"/.test(thanks) && /Thank you for your order/.test(thanks) && /noindex/.test(thanks), "EN: padėkos puslapis (en/thank-you) - angliškai, noindex");
   check(
-    /<title>Vanor - Eau de Parfum \| /.test(pe) && /<meta name="description" content="Inspired by Tom Ford/.test(pe) && /<noscript><h1>[^<]*<\/h1><p>Inspired by/.test(pe) && /"inLanguage":"en"/.test(pe) && /manifest\.en\.webmanifest/.test(pe),
-    "EN prekės SEO puslapis: aprašas, noscript tekstas, JSON-LD inLanguage, manifestas - angliškai"
+    /<title>Vanor - Eau de Parfum \| /.test(pe) && /<meta name="description" content="Inspired by Tom Ford/.test(pe) && /<div class="ssr" id="ssr">[\s\S]*?<h1>[^<]*<\/h1><p>Inspired by/.test(pe) && /"inLanguage":"en"/.test(pe) && /manifest\.en\.webmanifest/.test(pe),
+    "EN prekės SEO puslapis: aprašas, statinis turinys (#ssr), JSON-LD inLanguage, manifestas - angliškai"
   );
   check(alts(pl) && alts(pe) && !pe.includes('content="noindex"') && fs.readFileSync(path.join(siteP, "sitemap.xml"), "utf8").includes("/en/perfumes/vanor<"), "EN paskelbus: hreflang (lt, en, x-default), indeksuojama, sitemap");
   const serverP = await startServer(siteP, 4183);
@@ -1200,8 +1206,8 @@ await run({ width: 1440, height: 900 });
   await hp.context().close();
   serverH.close();
 }
-// ── v36 + v38: parduotuvė be kvepalų (visi kvepalai paslėpti) - „Kvapai“ pagal lytį, be mėginukų / rinkinio / testo;
-// v38: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka, varnelės, pakopų nuolaida), nuolaidos krepšelyje, dovana, kodas ──
+// ── v36 + v40: parduotuvė be kvepalų (visi kvepalai paslėpti) - „Kvapai“ pagal lytį, be mėginukų / rinkinio / testo;
+// v40: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka, varnelės, pakopų nuolaida), nuolaidos krepšelyje, dovana, kodas ──
 {
   const fam = cat.families[0].id;
   const base = cat.products.find(p => p.id === "vanor");
@@ -1221,7 +1227,7 @@ await run({ width: 1440, height: 900 });
     mk({ id: "purskiklis-unore", name: "Namų purškiklis UNORE", type: "purskikliai", sizes: [{ ml: 250, price: 12.99 }], rank: 403, ...him }),
     mk({ id: "aliejus-unore", name: "Aromatinis aliejus UNORE", type: "aliejai", sizes: [{ ml: 10, price: 6.99 }], rank: 404, ...him })
   );
-  // v38: nuolaidos (lentelė promotions): kvapo rinkinys, dovana prie pirkinio, nuolaidos kodas (viešai nematomas)
+  // v40: nuolaidos (lentelė promotions): kvapo rinkinys, dovana prie pirkinio, nuolaidos kodas (viešai nematomas)
   const SET_PROMO = { id: "kvapo-rinkinys", kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }, { n: 4, pct: 15 }, { n: 5, pct: 20 }] }, i18n: { en: { label: "Scent set" } } };
   const GIFT_PROMO = { id: "dovana-test", kind: "gift", name: "Aliejus dovanų", label: "Aliejus dovanų", rule: { needs: ["zvakes", "purskikliai"], choices: { types: ["aliejai"] }, qty: 1 } };
   const CODE_PROMO = { id: "kodas-test", kind: "percent", name: "Kodas", label: "Nuolaidos kodas", code: "TEST10", stack: true, rule: { pct: 10 } };
@@ -1242,7 +1248,7 @@ await run({ width: 1440, height: 900 });
     (await np.locator("#homeDiscover .setCard").count()) === 2 &&
       (await np.locator("#homeDiscover .setCard").first().locator(".setShot").count()) === 3 &&
       (await np.locator('#hdrNav a[href="meginukai"], #hdrNav [data-quiz], footer a[href="meginukai"], a[href="originalai"], a[href="kambariu-gidas"]').count()) === 0,
-    "v38 pradžia: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka); be originalų, kambarių gido, mėginukų"
+    "v40 pradžia: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka); be originalų, kambarių gido, mėginukų"
   );
   await np.click("#menuBtn");
   await np.waitForSelector("#drawer .navTiles");
@@ -1250,7 +1256,7 @@ await run({ width: 1440, height: 900 });
     (await np.locator("#drawer .navTiles a").evaluateAll(a => a.map(x => x.getAttribute("href")))).join() === "rinkiniai,bestselleriai,visos-prekes?rikiuoti=new" &&
       (await np.locator("#drawer [data-quiz], #drawer [data-disc], #drawer a[href='meginukai']").count()) === 0 &&
       (await np.locator("#drawer .mHead").allTextContents()).includes("Kvapai"),
-    "v38 meniu: „Kvapai“ (lytis), plytelės - kvapo rinkiniai, populiariausi, naujienos"
+    "v40 meniu: „Kvapai“ (lytis), plytelės - kvapo rinkiniai, populiariausi, naujienos"
   );
   await open(np, N + "kvepalai?q=test");
   await np.waitForSelector("#shopGrid");
@@ -1267,7 +1273,7 @@ await run({ width: 1440, height: 900 });
     await open(np, N + old);
     await np.waitForSelector("#dcSets .setCard");
   }
-  check(new URL(np.url()).pathname === "/rinkiniai", "v38: seni „Pagal originalą“ ir „Kambarių gidas“ nukreipiami į kvapo rinkinius");
+  check(new URL(np.url()).pathname === "/rinkiniai", "v40: seni „Pagal originalą“ ir „Kambarių gidas“ nukreipiami į kvapo rinkinius");
   await open(np, N + "rinkiniai");
   await np.waitForSelector("#dcSets .setCard");
   const allSets = await np.locator("#dcSets .setCard").count();
@@ -1275,7 +1281,7 @@ await run({ width: 1440, height: 900 });
   await np.click('[data-dc-gender="vyrams"]');
   check(
     allSets === 2 && (await np.locator("#dcSets .setCard:not([hidden])").count()) === 1 && (await np.locator("#dcSets .setCard:not([hidden]) .setCardName").textContent()) === "UNORE" && upTo.includes("-10") && (await noHScroll()),
-    `v38 kvapo rinkiniai: du rinkiniai, „iki -10 %“ (${upTo}), „Vyrams“ - tik UNORE, be horizontalaus slinkimo`
+    `v40 kvapo rinkiniai: du rinkiniai, „iki -10 %“ (${upTo}), „Vyrams“ - tik UNORE, be horizontalaus slinkimo`
   );
   await open(np, N + "rinkiniai/testore");
   await np.waitForSelector(".setPage [data-set-add]");
@@ -1291,7 +1297,7 @@ await run({ width: 1440, height: 900 });
   const tot2 = await money("[data-set-total]");
   check(
     picks === 3 && shots3 === 3 && on3 === "3" && tot3 === eur(e3.total / 100) && e3.discount > 0,
-    `v38 rinkinys: 3 formos pažymėtos, bendroje nuotraukoje 3 prekės, pakopa -10 %, suma ${tot3}`
+    `v40 rinkinys: 3 formos pažymėtos, bendroje nuotraukoje 3 prekės, pakopa -10 %, suma ${tot3}`
   );
   check(
     (await np.locator("[data-set-count]").textContent()) === "Pasirinktos 2 formos" &&
@@ -1299,7 +1305,7 @@ await run({ width: 1440, height: 900 });
       (await np.locator(".setLadder li.on").getAttribute("data-tier")) === "2" &&
       tot2 === eur(e2.total / 100) &&
       (await np.locator("[data-set-msg]").textContent()).includes("Pridėkite dar 1 formą - gausite -10 %"),
-    `v38 rinkinys: atžymėjus - nuotraukoje be tos prekės, pakopa -5 %, suma ${tot2}, „Pridėkite dar…“`
+    `v40 rinkinys: atžymėjus - nuotraukoje be tos prekės, pakopa -5 %, suma ${tot2}, „Pridėkite dar…“`
   );
   await np.locator('.setItem[data-set-item="zvake-testore"] .setItemGo').click();
   await np.waitForSelector("#productRoot .setBack");
@@ -1310,44 +1316,44 @@ await run({ width: 1440, height: 900 });
   await np.waitForSelector(".setPage [data-set-add]");
   check(
     backHref === "rinkiniai/testore" && inSet && (await np.locator("[data-set-pick]:checked").count()) === 1 && (await np.locator('[data-set-pick="zvake-testore"]').isChecked()) === false,
-    "v38 rinkinys → prekė: „Atgal į rinkinį“, varnelė „Rinkinyje“ - nuėmus, rinkinyje prekė nepažymėta"
+    "v40 rinkinys → prekė: „Atgal į rinkinį“, varnelė „Rinkinyje“ - nuėmus, rinkinyje prekė nepažymėta"
   );
   await np.locator('.setItem[data-set-item="zvake-testore"] .setCheck').click();
   await np.click("[data-set-add]");
   await np.waitForTimeout(300);
   const cart = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").map(l => l.id).sort().join());
-  check(cart === "purskiklis-testore,zvake-testore" && (await noHScroll()), "v38 rinkinys: „Į krepšelį“ įdeda pasirinktas formas");
+  check(cart === "purskiklis-testore,zvake-testore" && (await noHScroll()), "v40 rinkinys: „Į krepšelį“ įdeda pasirinktas formas");
   await open(np, N + "krepselis");
   await np.waitForSelector("#cartRoot .sumDisc");
   check(
     (await np.locator("#cartRoot .sumDisc span").first().textContent()) === "Kvapo rinkinys" &&
       (await money("#cartRoot .sumDisc b")) === `-${eur(e2.discount / 100)}` &&
       (await np.locator("#cartRoot .line .lineTag").count()) >= 2,
-    `v38 krepšelis: „Kvapo rinkinys“ -${eur(e2.discount / 100)}, eilutėse - nuolaidos žymos`
+    `v40 krepšelis: „Kvapo rinkinys“ -${eur(e2.discount / 100)}, eilutėse - nuolaidos žymos`
   );
   await np.click("#cartRoot [data-gift-pick]");
   await np.waitForSelector('#sheetBody [data-gift-add="aliejus-unore"]');
   await np.click('#sheetBody [data-gift-add="aliejus-unore"]');
   await np.waitForSelector("#cartRoot .line.isGift");
   const giftLine = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").find(l => l.gift));
-  check(giftLine?.id === "aliejus-unore" && giftLine.gift === "dovana-test" && (await np.locator("#cartRoot .line.isGift").textContent()).includes("Nemokamai"), "v38 dovana: žvakė + purškiklis - aliejus dovanų (pasirenkama, 0 €)");
+  check(giftLine?.id === "aliejus-unore" && giftLine.gift === "dovana-test" && (await np.locator("#cartRoot .line.isGift").textContent()).includes("Nemokamai"), "v40 dovana: žvakė + purškiklis - aliejus dovanų (pasirenkama, 0 €)");
   await np.fill("#cartRoot [data-code-form] input", "test10");
   await np.click("#cartRoot [data-code-form] button");
   await np.waitForSelector("#cartRoot .codeBox.on");
   const disc = await np.locator("#cartRoot .sumDisc").allTextContents();
   check(
     (await np.locator("#cartRoot .codeChip").textContent()).includes("TEST10") && disc.length === 2 && disc[1].includes("Nuolaidos kodas") && nsb.calls.some(c => c.name === "promo"),
-    "v38 nuolaidos kodas: „test10“ → TEST10, -10 % papildomai (tikrina serveris)"
+    "v40 nuolaidos kodas: „test10“ → TEST10, -10 % papildomai (tikrina serveris)"
   );
   await np.click("#cartRoot [data-step='-1'] >> nth=0");
   await np.waitForTimeout(300);
   const left = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").map(l => l.id).sort().join());
-  check(!left.includes("aliejus-unore"), `v38 dovana: sąlyga nebeįvykdyta - dovana pašalinama (${left})`);
+  check(!left.includes("aliejus-unore"), `v40 dovana: sąlyga nebeįvykdyta - dovana pašalinama (${left})`);
   await open(np, N + "zvakes/zvake-testore");
   await np.waitForSelector("#productRoot .dcSetLink");
   check(
     (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && (await np.locator("#productRoot .promoNotes li").count()) >= 1 && !(await np.locator("#productRoot .setBack").count()),
-    "v38 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
+    "v40 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
   );
   await open(np, N + "en/scent-sets");
   await np.waitForSelector("#dcSets .setCard");

@@ -1,4 +1,4 @@
-// 17 - Nuolaidos (v38): atskiras skyrius admin/nuolaidos - visos parduotuvės nuolaidos ir marketingas (lentelė promotions).
+// 17 - Nuolaidos (v40): atskiras skyrius admin/nuolaidos - visos parduotuvės nuolaidos ir marketingas (lentelė promotions).
 //   admin/nuolaidos                 sąrašas: galioja dabar · suplanuotos · išjungtos · pasibaigusios (panaudojimai, kodai)
 //   admin/nuolaidos/nauja[/<šab.>]  šablonai → forma (kvapo rinkinys, daugiau - pigiau, skirtingi kvapai, %, €, perki N,
 //                                   dovana prie pirkinio, nemokamas pristatymas, nuolaidos kodas)

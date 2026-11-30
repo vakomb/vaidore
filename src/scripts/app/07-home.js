@@ -139,7 +139,7 @@ function bindRails(root = document) {
       { passive: true }
     );
   });
-  bindStages(root); // v38: kvapo rinkinių bendros nuotraukos (31-discover.js)
+  bindStages(root); // v40: kvapo rinkinių bendros nuotraukos (31-discover.js)
   bindEdges(root); // v37: rodyklės kairėje / dešinėje kompiuteryje (32-edges.js)
 }
 document.addEventListener("click", e => {

@@ -1,8 +1,8 @@
-// 33 - Nuolaidos parduotuvėje (v38). Skaičiuoja tas pats variklis kaip serveris (promo.js - priceCart): krepšelis, mini
+// 33 - Nuolaidos parduotuvėje (v40). Skaičiuoja tas pats variklis kaip serveris (promo.js - priceCart): krepšelis, mini
 // krepšelis, kvapo rinkiniai (31-discover.js), prekės puslapis. Nuolaidos - CAT.promos (įjungtos be kodo; lentelė
 // promotions, RLS) + įvestas nuolaidos kodas (shop/promo; saugomas vaidore_promo_v1). Apmokant kainas perskaičiuoja serveris.
 // Dovana prie pirkinio: krepšelio eilutė { id, ml, qty: 1, gift: <nuolaidos id> } - pirkėjas ją pasirenka krepšelyje.
-const PROMO_KEY = "vaidore_promo_v1"; // { code, row } - įvestas nuolaidos kodas (naujas raktas, v38)
+const PROMO_KEY = "vaidore_promo_v1"; // { code, row } - įvestas nuolaidos kodas (naujas raktas, v40)
 
 function promoCodeRow() {
   if (promoCodeRow.v === undefined) {

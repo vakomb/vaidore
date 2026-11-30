@@ -1,7 +1,7 @@
 // 14 - maršrutai (tikri adresai, History API): „“ (Pradžia), kvepalai, moterims, vyrams, unisex, meginukai,
 // kategorija/<id>, kvepalai/<id>, visos-prekes, bestselleriai, nuolaidos, krepselis, megstami, paskyra, admin, pagalba, apie-mus,
 // atsiliepimai, verslui, naujienlaiskis (atsisakymas), testas, rinkinys; v36 - rinkiniai, rinkiniai/<kvapas>, originalai,
-// kambariu-gidas (31-discover.js; v38 - originalai ir kambariu-gidas nukreipiami į rinkiniai). Be kvepalų (PERF - 03-catalog.js) kvepalų adresai nukreipiami į atitinkamus puslapius.
+// kambariu-gidas (31-discover.js; v40 - originalai ir kambariu-gidas nukreipiami į rinkiniai). Be kvepalų (PERF - 03-catalog.js) kvepalų adresai nukreipiami į atitinkamus puslapius.
 // Kiekvienam adresui build-site.mjs sukuria statinį HTML (paieškos sistemoms); nežinomus adresus aptarnauja 404.html -
 // ta pati programėlė, kuri pati nusprendžia, ką rodyti (pvz. naujas kvapas, pridėtas administravimo skydelyje).
 // Seni adresai #/… (iki v3) nukreipiami į naujus.
@@ -28,7 +28,7 @@ function matchRoute(path) {
   if (path === "admin" || path.startsWith("admin/")) return { view: "admin", sub: path.slice(6) };
   if (["pagalba", "apie-mus", "atsiliepimai", "verslui", "naujienlaiskis"].includes(path)) return { view: "info", kind: path };
   if (path === "testas" || path === "rinkinys") return { view: "home", open: path };
-  // v36/v38: kvapo rinkiniai (31-discover.js); „Pagal originalą“ ir „Kambarių gidas“ (v36) - nukreipiami į rinkinius
+  // v36/v40: kvapo rinkiniai (31-discover.js); „Pagal originalą“ ir „Kambarių gidas“ (v36) - nukreipiami į rinkinius
   if (path === "rinkiniai") return { view: "info", kind: path };
   m = path.match(/^rinkiniai\/([a-z0-9-]+)$/);
   if (m) return SCENT_SETS().has(m[1]) ? { view: "info", kind: "rinkinys1", id: m[1] } : { view: "404" };

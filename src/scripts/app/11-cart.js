@@ -18,7 +18,7 @@ function lineHTML(l) {
         .map(id => `<span>${artImg(BY_ID.get(id))}</span>`)
         .join("")}</div>`
     : `<a class="art" href="${productUrl(p)}${l.ml === SAMPLE_ML ? "?ml=2" : ""}" data-nav style="--tint:${p.look.tint}" aria-hidden="true" tabindex="-1">${artImg(p)}</a>`;
-  // v38: nuolaidos (promo.js) - eilutės kaina su nuolaida, perbraukta sena ir nuolaidos pavadinimas; dovana - nemokamai
+  // v40: nuolaidos (promo.js) - eilutės kaina su nuolaida, perbraukta sena ir nuolaidos pavadinimas; dovana - nemokamai
   const pl = pricedLine(l);
   const tags = (pl?.promos || []).map(id => promoLabel(promoById(id))).filter(Boolean);
   const name = disc
@@ -133,7 +133,7 @@ ${promoCodeHTML()}
 <div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.pay")}</button>
 <p class="payNote">${glyph("card")}${t("cart.payNote")}</p></div></aside>`;
 }
-// v38: pritaikytos nuolaidos suvestinėje (dovanos - eilutėse, ne čia)
+// v40: pritaikytos nuolaidos suvestinėje (dovanos - eilutėse, ne čia)
 function discountRowsHTML(pc) {
   return pc.applied
     .filter(a => a.amount > 0 && a.kind !== "gift")
