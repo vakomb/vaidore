@@ -96,7 +96,7 @@ function renderCart() {
     root.classList.remove("has");
     const pop = [...PRODUCTS].filter(inStock).sort((a, b) => a.rank - b.rank).slice(0, 4);
     const acc = SB && !auth.user ? `<h3 class="emptyAcc">${t("cart.haveAcc")}</h3><p>${t("cart.signInFaster", { link: `<a href="paskyra" data-nav>${t("cart.signIn")}</a>` })}</p>` : "";
-    root.innerHTML = `<div class="empty">${emptyBagSVG()}<h2>${t("cart.empty")}</h2><p>${nb(t("cart.emptyText"))}</p><a class="btn primary" href="kvepalai" data-nav>${t("cart.continue")}</a>${acc}</div>
+    root.innerHTML = `<div class="empty">${emptyBagSVG()}<h2>${t("cart.empty")}</h2><p>${nb(t(PERF ? "cart.emptyText" : "cart.emptyTextH"))}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("cart.continue")}</a>${acc}</div>
 <section class="sec cartMore"><h2 class="band">${t("cart.popular")}</h2><div class="grid">${pop.map(p => cardHTML(p, { heart: false })).join("")}</div></section>`;
     return;
   }
@@ -123,7 +123,7 @@ function emptyBagSVG() {
 function miniHTML(added) {
   if (!state.cart.length)
     return `<header class="drawerHead"><h2 id="miniTitle">${t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
-<div class="drawerBody"><div class="empty">${emptyBagSVG()}<h3>${t("cart.empty")}</h3><p>${nb(t("cart.emptyText"))}</p><a class="btn primary" href="kvepalai" data-nav>${t("cart.continue")}</a></div></div>`;
+<div class="drawerBody"><div class="empty">${emptyBagSVG()}<h3>${t("cart.empty")}</h3><p>${nb(t(PERF ? "cart.emptyText" : "cart.emptyTextH"))}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("cart.continue")}</a></div></div>`;
   const sub = cartSubtotal();
   return `<header class="drawerHead"><h2 id="miniTitle">${added ? t("cart.added") : t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
 <div class="drawerBody">${shipBoxHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div></div>

@@ -54,7 +54,8 @@ function shopFromRoute(base, params) {
   shop.base = base;
   shop.gender = GENDER_NAME[base] ? base : "all";
   shop.samples = base === "meginukai";
-  shop.type = TYPE.has(base) ? base : shop.gender !== "all" || shop.samples ? "kvepalai" : null;
+  // Lyties puslapiai: su kvepalais - tik kvepalai, be jų (v36) - visos prekės pagal originalo kvapo lytį
+  shop.type = TYPE.has(base) ? base : (shop.gender !== "all" && PERF) || shop.samples ? "kvepalai" : null;
   shop.category = base.startsWith("kategorija/") ? base.slice(11) : null;
   shop.special = SPECIAL[base] ? base : null;
   shop.q = params.get("q") || "";
@@ -105,7 +106,7 @@ function shopTitle() {
   if (shop.category) return L(CATEGORY.get(shop.category), "name") || t("shop.category");
   if (shop.special) return SPECIAL[shop.special].title;
   if (shop.samples) return nb(t("shop.samples.title"));
-  if (shop.gender !== "all") return GENDER_TITLE[shop.gender];
+  if (shop.gender !== "all") return genderTitle(shop.gender);
   return TYPE.get(shop.type || "kvepalai").name;
 }
 function shopSub() {
@@ -238,10 +239,10 @@ function renderShop() {
   $("#shopGrid").innerHTML = list.length
     ? discRow + shown.map(p => cardHTML(p, { sample: shop.samples, heart: false })).join("")
     : shop.type && shop.type !== "kvepalai" && !PRODUCTS.some(p => typeOf(p) === shop.type)
-      ? `<div class="empty" style="grid-column:1/-1"><h3>${esc(t("shop.soon", { name: TYPE.get(shop.type).name }))}</h3><p>${t("shop.soonText")}</p><a class="btn primary" href="kvepalai" data-nav>${t("type.kvepalai.title")}</a></div>`
+      ? `<div class="empty" style="grid-column:1/-1"><h3>${esc(t("shop.soon", { name: TYPE.get(shop.type).name }))}</h3><p>${t("shop.soonText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${PERF ? t("type.kvepalai.title") : t("shop.all.title")}</a></div>`
       : shop.special === "nuolaidos" && !filterCount() && !shop.q
-      ? `<div class="empty" style="grid-column:1/-1"><h3>${t("shop.noSale")}</h3><p>${t("shop.noSaleText")}</p><a class="btn primary" href="kvepalai" data-nav>${t("type.kvepalai.title")}</a></div>`
-      : `<div class="empty" style="grid-column:1/-1">${glyph("search")}<h3>${t("shop.none")}</h3><p>${t("shop.noneText")}</p><button class="btn primary" type="button" data-quiz>${glyph("spark")}${t("quiz.cta")}</button><button class="btn ghost" type="button" data-reset-filters>${t("shop.showAll")}</button></div>`;
+      ? `<div class="empty" style="grid-column:1/-1"><h3>${t("shop.noSale")}</h3><p>${t("shop.noSaleText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${PERF ? t("type.kvepalai.title") : t("shop.all.title")}</a></div>`
+      : `<div class="empty" style="grid-column:1/-1">${glyph("search")}<h3>${t("shop.none")}</h3><p>${t("shop.noneText")}</p>${PERF ? `<button class="btn primary" type="button" data-quiz>${glyph("spark")}${t("quiz.cta")}</button>` : `<a class="btn primary" href="originalai" data-nav>${glyph("search")}${t("dc.orig.cta")}</a>`}<button class="btn ghost" type="button" data-reset-filters>${t("shop.showAll")}</button></div>`;
   $("#shopMore").innerHTML =
     list.length > shop.limit
       ? `<span>${t("shop.shown", { i: shown.length, n: list.length })}</span><button class="btn ghost" type="button" data-shop-more>${t("shop.more")}</button>`

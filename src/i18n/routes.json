@@ -28,7 +28,10 @@
     "aciu": "thank-you",
     "purskikliai": "room-sprays",
     "vaskai": "wax-melts",
-    "aromalempos": "wax-burners"
+    "aromalempos": "wax-burners",
+    "rinkiniai": "scent-sets",
+    "originalai": "by-perfume",
+    "kambariu-gidas": "room-guide"
   },
   "sub": {
     "paskyra": {
@@ -49,7 +52,8 @@
     "kaina": "price",
     "likutis": "stock",
     "rikiuoti": "sort",
-    "atsisakyti": "unsubscribe"
+    "atsisakyti": "unsubscribe",
+    "kambarys": "room"
   },
   "paramValues": {
     "tipas": "paths"

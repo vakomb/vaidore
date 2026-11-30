@@ -56,7 +56,8 @@ export async function dbCatalog(sb, fallback) {
       settings: { ...fallback.settings, ...(settings?.[0]?.data || {}) },
       families: families.map(f => ({ id: f.id, name: f.name, hint: f.hint, sort: f.sort, visible: f.visible, ...dbI18n(f.i18n) })),
       categories: categories.map(c => ({ id: c.id, name: c.name, description: c.description, image: c.image, sort: c.sort, visible: c.visible, ...dbI18n(c.i18n) })),
-      scents: scents.filter(s => s.mood_image).map(s => ({ id: s.id, moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "", ...dbI18n(s.i18n) })),
+      // v36: visi bendri kvapai (pavadinimas - kvapo rinkiniams, 31-discover.js) + nuotaikos juosta, jei įkelta
+      scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
       noteMedia: notes.filter(n => n.name && n.image).map(n => ({ name: n.name, image: n.image })),
       products: products.map(p => ({
         id: p.id,

@@ -153,7 +153,7 @@ function renderHome() {
   $("#homeHero").innerHTML = heroHTML();
   const tiles = homeTiles();
   // v33k: kategorijos - tokia pat juoda juosta kaip prekių skyriai („Kategorijos“, paantraštė, „Peržiūrėti viską“ - visos prekės)
-  $("#homeTilesBand").innerHTML = bandHTML(t("home.tiles"), t("home.tilesLine"), "visos-prekes");
+  $("#homeTilesBand").innerHTML = bandHTML(t("home.tiles"), t(PERF ? "home.tilesLine" : "home.tilesLineH"), "visos-prekes");
   $("#homeTiles").innerHTML = tiles.map(tileHTML).join("");
   $("#homeTiles").closest(".hsec").hidden = !tiles.length;
 
@@ -165,6 +165,9 @@ function renderHome() {
     .filter(x => x.list.length);
   $("#homeRails").innerHTML = sec.map(railSecHTML).join("");
   $("#homeRailsMore").innerHTML = "";
+  const disc = PERF ? "" : discoverHomeHTML();
+  $("#homeDiscover").innerHTML = disc;
+  $("#homeDiscover").hidden = !disc;
   bindRails($("#view-home"));
 
   renderReviews($("#homeReviews"), PRODUCTS, { band: true, title: t("reviews.homeTitle"), line: t("reviews.homeLine") });

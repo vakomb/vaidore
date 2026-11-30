@@ -1,6 +1,7 @@
 // 14 - maršrutai (tikri adresai, History API): „“ (Pradžia), kvepalai, moterims, vyrams, unisex, meginukai,
 // kategorija/<id>, kvepalai/<id>, visos-prekes, bestselleriai, nuolaidos, krepselis, megstami, paskyra, admin, pagalba, apie-mus,
-// atsiliepimai, verslui, naujienlaiskis (atsisakymas), testas, rinkinys.
+// atsiliepimai, verslui, naujienlaiskis (atsisakymas), testas, rinkinys; v36 - rinkiniai, rinkiniai/<kvapas>, originalai,
+// kambariu-gidas (31-discover.js). Be kvepalų (PERF - 03-catalog.js) kvepalų adresai nukreipiami į atitinkamus puslapius.
 // Kiekvienam adresui build-site.mjs sukuria statinį HTML (paieškos sistemoms); nežinomus adresus aptarnauja 404.html -
 // ta pati programėlė, kuri pati nusprendžia, ką rodyti (pvz. naujas kvapas, pridėtas administravimo skydelyje).
 // Seni adresai #/… (iki v3) nukreipiami į naujus.
@@ -27,6 +28,10 @@ function matchRoute(path) {
   if (path === "admin" || path.startsWith("admin/")) return { view: "admin", sub: path.slice(6) };
   if (["pagalba", "apie-mus", "atsiliepimai", "verslui", "naujienlaiskis"].includes(path)) return { view: "info", kind: path };
   if (path === "testas" || path === "rinkinys") return { view: "home", open: path };
+  // v36: „Atrasti“ - kvapo rinkiniai, pagal originalą, kambarių gidas (31-discover.js)
+  if (path === "rinkiniai" || path === "originalai" || path === "kambariu-gidas") return { view: "info", kind: path };
+  m = path.match(/^rinkiniai\/([a-z0-9-]+)$/);
+  if (m) return SCENT_SETS().has(m[1]) ? { view: "info", kind: "rinkinys1", id: m[1] } : { view: "404" };
   return { view: "404" };
 }
 function showView(name) {
@@ -37,6 +42,12 @@ const TITLES = { home: null, cart: t("cart.title"), fav: t("fav.title"), account
 function route({ restoreY = null } = {}) {
   const path = currentPath();
   const params = urlParams();
+  // v36: be kvepalų - seni kvepalų adresai nukreipiami (paieška ir filtrai išlieka)
+  const moved = !PERF && { kvepalai: "visos-prekes", meginukai: "rinkiniai", testas: "originalai", rinkinys: "rinkiniai" }[path];
+  if (moved) {
+    const qs = path === "kvepalai" ? params.toString() : "";
+    return navigate(moved + (qs ? `?${qs}` : ""), { replace: true });
+  }
   let r = matchRoute(path);
   if (r.view === "product" && !renderProduct(r.id, params)) r = { view: "404" };
   // 404.html - vienas abiem kalboms (GitHub Pages): tekstai kalba nustatomi čia
@@ -50,12 +61,12 @@ function route({ restoreY = null } = {}) {
   if (r.view === "home") renderHome();
   if (r.view === "cart") renderCart();
   if (r.view === "fav") renderFav();
-  if (r.view === "info") renderInfo(r.kind, urlHash());
+  if (r.view === "info") renderInfo(r.kind, urlHash(), r.id);
   if (r.view === "account") renderAccount(r.sub);
   if (r.view === "admin") openAdmin(r.sub);
   if (r.view !== "admin") document.documentElement.classList.remove("isAdmin");
   showView(r.view);
-  if (TITLES[r.view] !== undefined) document.title = TITLES[r.view] ? `${TITLES[r.view]} | ${SET.shop}` : t("meta.homeTitle", { shop: SET.shop });
+  if (TITLES[r.view] !== undefined) document.title = TITLES[r.view] ? `${TITLES[r.view]} | ${SET.shop}` : t(PERF ? "meta.homeTitle" : "meta.homeTitleH", { shop: SET.shop });
   updateNavCurrent(path);
   updateLangSwitch();
   if (restoreY != null) requestAnimationFrame(() => window.scrollTo(0, restoreY));
@@ -105,7 +116,7 @@ function renderFav() {
     ? list.map(p => cardHTML(p)).join("")
     : `<div class="empty" style="grid-column:1/-1"><svg viewBox="0 0 84 84" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M42 68S16 53 16 34a13.5 13.5 0 0 1 26-5 13.5 13.5 0 0 1 26 5c0 19-26 34-26 34z"/></svg><h3>${t("fav.empty")}</h3><p>${t(auth.user ? "fav.emptyText" : "fav.emptyTextGuest")}${
         ""
-      }</p><a class="btn primary" href="kvepalai" data-nav>${t("fav.toCatalog")}</a></div>`;
+      }</p><a class="btn primary" href="${shopHome()}" data-nav>${t("fav.toCatalog")}</a></div>`;
 }
 function updateBadges() {
   const n = cartCount();

@@ -44,12 +44,12 @@ function formRowHTML(x, { sub = "", hidden = false } = {}) {
   }</div>`;
 }
 // Susietų prekių blokas: antraštė ir sąrašas; daugiau nei „limit“ - „Rodyti dar N“ (išskleidžia likusias)
-function pickListHTML(title, items, { sub = () => "", limit = 0 } = {}) {
+function pickListHTML(title, items, { sub = () => "", limit = 0, after = "" } = {}) {
   if (!items.length) return "";
   const more = limit && items.length > limit ? items.length - limit : 0;
   return `<section class="pdForms"><h2 class="pdLabel">${esc(title)}</h2><div class="formList">${items
     .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit }))
-    .join("")}</div>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}</section>`;
+    .join("")}</div>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}${after}</section>`;
 }
 // Originalas eilutėje („Paco Rabanne One Million · 10 ml“) - renkantis aliejų pagal kvapą
 const inspLine = x => {
@@ -189,7 +189,7 @@ ${
 ${sold ? "" : `<p class="pdLabel pdLabQty">${t("common.qty")}</p>`}
 <div class="pdBuy" data-buy-anchor>${sold ? "" : qtyHTML()}${buyBtn}</div>
 ${pairsHTML}
-${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms)}
+${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms, { after: isPerfume(p) ? "" : setLinkHTML(p) })}
 <div class="pdActs">${heartBtn(p, "pdAct")}<button class="pdAct" type="button" data-share="${p.id}">${glyph("share")}<span>${t("pd.share")}</span></button></div>
 ${inspiredOf(p) && SET.inspired?.note ? `<p class="pdLegal">${esc(L(SET.inspired, "note"))}</p>` : ""}
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
@@ -200,7 +200,7 @@ ${storyHTML(p, details)}
 <section class="sec" id="pdReviews" data-pd-reviews hidden></section>
 ${
   similar.length
-    ? `<section class="hsec pdSimilar">${bandHTML(t("pd.similar"), isPerfume(p) ? t("pd.similarLine") : T.title, isPerfume(p) ? `kvepalai?seima=${encodeURIComponent(p.family)}` : typeOf(p))}<div class="wrap">${railHTML(similar.map(x => cardHTML(x, { heart: false })).join(""))}</div></section>`
+    ? `<section class="hsec pdSimilar">${bandHTML(t("pd.similar"), isPerfume(p) ? t("pd.similarLine") : T.title, isPerfume(p) ? `${shopHome()}?seima=${encodeURIComponent(p.family)}` : typeOf(p))}<div class="wrap">${railHTML(similar.map(x => cardHTML(x, { heart: false })).join(""))}</div></section>`
     : ""
 }
 </div>

@@ -208,7 +208,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   if (!noindex && !hidden && lr != null) sitemap.push(canonical);
   return html;
 }
-// SEO tekstai kalba
+// SEO tekstai kalba (v36: be kvepalų - HOME_TX perrašo tekstus apie kvepalus ir mėginukus)
 const TX = {
   lt: {
     home: shop => `${shop} - kvepalai`,
@@ -297,6 +297,47 @@ const TX = {
     money: n => `€${n.toFixed(2)}`
   }
 };
+// v36: kvepalai parduotuvėje - tik jei yra matomų kvepalų (kaip PERF, 03-catalog.js)
+const PERF = catalog.products.filter(visible).some(p => !TX.lt.type[p.type] || p.type === "kvepalai");
+const HOME_TX = {
+  lt: {
+    home: shop => `${shop} - prabangių kvepalų įkvėpti namų kvapai`,
+    listTail: () => `Nemokamas pristatymas nuo ${S.freeShippingFrom} €.`,
+    gender: { moterims: "Kvapai moterims", vyrams: "Kvapai vyrams", unisex: "Unisex kvapai" },
+    all: "Visos prekės - prabangių kvepalų įkvėpti namų kvapai",
+    best: "Bestselleriai - populiariausi namų kvapai",
+    saleNone: () => `Namų kvapų nuolaidos ${S.shop}. Nuolaidas skelbiame naujienlaiškyje.`,
+    biz: "Verslui - namų kvapai įmonių dovanoms",
+    bizDesc: "Kvapnios žvakės, difuzoriai ir kvapo rinkiniai įmonių dovanoms, renginiams ir partneriams. Pasiūlymas per 1 d. d.",
+    sets: "Kvapo rinkiniai - vienas kvapas visuose namuose",
+    setsDesc: n => `${n} kvapo rinkinių: tas pats prabangaus kvepalo įkvėptas kvapas žvakėje, difuzoriuje, aliejuje ir purškiklyje.`,
+    set: (name, insp) => `${name} kvapo rinkinys${insp ? ` - įkvėpta ${insp}` : ""}`,
+    setDesc: (name, forms) => `${name}: ${forms}. Sudarykite rinkinį ir įsigykite vienu paspaudimu.`,
+    orig: "Pagal mėgstamą kvepalą - originalų kvapai namams",
+    origDesc: brands => `Raskite mėgstamo kvepalo kvapą savo namams: ${brands}.`,
+    rooms: "Kvapas kiekvienam kambariui - kambarių gidas",
+    roomsDesc: "Kokios formos ir kvapai geriausiai tinka svetainei, miegamajam, vonios kambariui, virtuvei, darbo kambariui ir prieškambariui."
+  },
+  en: {
+    home: shop => `${shop} - home fragrance inspired by luxury perfumes`,
+    listTail: () => `Free delivery over €${S.freeShippingFrom}.`,
+    gender: { moterims: "Scents for women", vyrams: "Scents for men", unisex: "Unisex scents" },
+    all: "All products - home fragrance inspired by luxury perfumes",
+    best: "Bestsellers - our most popular home scents",
+    saleNone: () => `Home fragrance offers at ${S.shop}. We announce offers in our newsletter.`,
+    biz: "Business - home fragrance for corporate gifts",
+    bizDesc: "Scented candles, diffusers and scent sets for corporate gifts, events and partners. A quote within 1 business day.",
+    sets: "Scent sets - one scent throughout your home",
+    setsDesc: n => `${n} scent sets: the same luxury-perfume-inspired scent as a candle, diffuser, oil and room spray.`,
+    set: (name, insp) => `${name} scent set${insp ? ` - inspired by ${insp}` : ""}`,
+    setDesc: (name, forms) => `${name}: ${forms}. Build your set and buy it in one tap.`,
+    orig: "By your favourite perfume - original scents for your home",
+    origDesc: brands => `Find your favourite perfume's scent for your home: ${brands}.`,
+    rooms: "A scent for every room - room guide",
+    roomsDesc: "Which formats and scents work best in the living room, bedroom, bathroom, kitchen, home office and hallway."
+  }
+};
+if (!PERF) for (const l of ["lt", "en"]) Object.assign(TX[l], HOME_TX[l]);
 const CAT = { lt: catalog, en: localizeCatalog(catalog, "en") };
 const famOf = (lang, id) => CAT[lang].families.find(f => f.id === id)?.name || "";
 const listOf = (lang, ids) => ids.map(id => CAT[lang].products.find(p => p.id === id)).filter(Boolean);
@@ -321,7 +362,7 @@ const productList = (lang, list, what) =>
     .slice(0, 5)
     .map(p => p.name)
     .join(", ")}${list.length > 5 ? TX[lang].andMore : ""}.`;
-page("kvepalai/index.html", (lang, C, X) => ({ route: "kvepalai", title: `${X.perfumes} | ${S.shop}`, desc: listDesc(lang, listOf(lang, ids(perfumes))) }));
+if (PERF) page("kvepalai/index.html", (lang, C, X) => ({ route: "kvepalai", title: `${X.perfumes} | ${S.shop}`, desc: listDesc(lang, listOf(lang, ids(perfumes))) }));
 for (const tp of Object.keys(TYPE_PAGE).filter(tp => tp !== "kvepalai")) {
   const list = products.filter(p => typeOf(p) === tp);
   if (list.length) page(`${tp}/index.html`, (lang, C, X) => ({ route: tp, title: `${X.type[tp].name} | ${S.shop}`, desc: productList(lang, listOf(lang, ids(list)), X.type[tp].what) }));
@@ -330,9 +371,9 @@ for (const g of ["moterims", "vyrams", "unisex"])
   page(`${g}.html`, (lang, C, X) => ({
     route: g,
     title: `${X.gender[g]} | ${S.shop}`,
-    desc: listDesc(lang, listOf(lang, ids(perfumes.filter(p => p.gender === g || (p.gender === "unisex" && g !== "unisex")))))
+    desc: listDesc(lang, listOf(lang, ids((PERF ? perfumes : products).filter(p => p.gender === g || (p.gender === "unisex" && g !== "unisex")))))
   }));
-page("meginukai.html", (lang, C, X) => ({ route: "meginukai", title: `${X.samplesTitle} | ${S.shop}`, desc: X.samplesDesc(perfumes.filter(p => Number(p.sample) > 0).length) }));
+if (PERF) page("meginukai.html", (lang, C, X) => ({ route: "meginukai", title: `${X.samplesTitle} | ${S.shop}`, desc: X.samplesDesc(perfumes.filter(p => Number(p.sample) > 0).length) }));
 for (const c of categories)
   page(`kategorija/${c.id}.html`, (lang, C) => {
     const cl = C.categories.find(x => x.id === c.id) || c;
@@ -428,7 +469,24 @@ page("nuolaidos.html", (lang, C, X) => ({
 page("atsiliepimai.html", (lang, C, X) => ({ route: "atsiliepimai", title: `${X.reviews} | ${S.shop}`, desc: X.reviewsDesc() }));
 page("verslui.html", (lang, C, X) => ({ route: "verslui", title: `${X.biz} | ${S.shop}`, desc: C.settings.business?.text || X.bizDesc }));
 page("naujienlaiskis.html", (lang, C, X) => ({ route: "naujienlaiskis", title: `${X.news} | ${S.shop}`, noindex: true }));
-for (const f of ["krepselis", "megstami", "paskyra", "admin", "testas", "rinkinys"])
+// v36: „Atrasti“ be kvepalų - kvapo rinkiniai (bendras kvapas, bent 2 formos), pagal originalą, kambarių gidas
+if (!PERF) {
+  const by = new Map();
+  for (const p of products) if (p.scent && typeOf(p) !== "kvepalai") (by.get(p.scent) || by.set(p.scent, []).get(p.scent)).push(p);
+  const sets = [...by].filter(([, l]) => l.length > 1);
+  page("rinkiniai.html", (lang, C, X) => ({ route: "rinkiniai", title: `${X.sets} | ${S.shop}`, desc: X.setsDesc(sets.length) }));
+  for (const [id, list] of sets)
+    page(`rinkiniai/${id}.html`, (lang, C, X) => {
+      const l = listOf(lang, ids(list));
+      const name = (catalog.scents || []).find(s => s.id === id)?.name || id.toUpperCase();
+      const insp = l[0]?.inspired || "";
+      return { route: `rinkiniai/${id}`, title: `${X.set(name, insp)} | ${S.shop}`, desc: X.setDesc(name, l.map(p => p.name).join(", ")), noscript: `<h1>${esc(X.set(name, insp))}</h1><ul>${l.map(p => `<li>${esc(p.name)}</li>`).join("")}</ul>` };
+    });
+  const brands = [...new Set(products.map(p => String(p.inspired || "").split(" - ")[0].trim()).filter(Boolean))].sort();
+  page("originalai.html", (lang, C, X) => ({ route: "originalai", title: `${X.orig} | ${S.shop}`, desc: X.origDesc(brands.slice(0, 12).join(", ")) }));
+  page("kambariu-gidas.html", (lang, C, X) => ({ route: "kambariu-gidas", title: `${X.rooms} | ${S.shop}`, desc: X.roomsDesc }));
+}
+for (const f of ["krepselis", "megstami", "paskyra", "admin", ...(PERF ? ["testas", "rinkinys"] : [])])
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
 page("404.html", { route: null, title: `${TX.lt.nf} | ${S.shop}`, noindex: true });
 

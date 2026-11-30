@@ -2,6 +2,12 @@
 // (iš duomenų bazės arba src/data/catalog.json), vėliau setCatalog() pakeičia jį šviežiais duomenimis iš Supabase (20-supabase.js).
 // Visi kintamieji - let: po atnaujinimo perskaičiuojami (BY_ID, paieškos indeksas…).
 let CAT, SET, PRODUCTS, ALL_PRODUCTS, BY_ID, FAMILY, CATEGORY, SEARCH_IX, DISC, NOTE_IMG, SCENT_INFO;
+// v36: kvepalai parduotuvėje - tik jei yra bent vienas matomas kvepalų produktas (administravime visus kvepalus paslėpus -
+// dingsta ir visa kvepalų sąsaja: „Kvepalai ▾“, mėginukai, atradimų rinkinys, kvapo testas; meniu - „Kvapai“ pagal lytį)
+let PERF = true;
+// Bendras sąrašo puslapis (paieška, „Naujienos“, kvapo šeimos): su kvepalais - kvepalai, be jų - visos prekės
+const shopHome = () => (PERF ? "kvepalai" : "visos-prekes");
+const shopHomeName = () => (PERF ? t("type.kvepalai.title") : t("shop.all.title"));
 const SAMPLE_ML = 2;
 // Buteliukų talpos - tik 33 ml ir 100 ml (+ 2 ml mėginukas). Kitos (seni 30 / 50 ml įrašai) parduotuvėje nerodomos.
 const BOTTLE_ML = [33, 100];
@@ -21,7 +27,7 @@ const TYPES = [
   { id: "aromalempos", scented: false }
 ].map(x => ({ ...x, name: t(`type.${x.id}.name`), one: t(`type.${x.id}.single`), title: t(`type.${x.id}.title`) }));
 // Kiek prekių: „3 kvapai“ / „3 fragrances“ (v33: žodyne type.<id>.count)
-const typeCount = (id, n) => tn(`type.${TYPE.has(id) ? id : "kvepalai"}.count`, n);
+const typeCount = (id, n) => (!id && !PERF ? tn("shop.count.items", n) : tn(`type.${TYPE.has(id) ? id : "kvepalai"}.count`, n));
 const TYPE = new Map(TYPES.map(tx => [tx.id, tx]));
 const typeOf = p => (TYPE.has(p?.type) ? p.type : "kvepalai");
 const isPerfume = p => typeOf(p) === "kvepalai";
@@ -38,7 +44,8 @@ const kindName = p => (isPerfume(p) ? CONC_NAME[p.conc] || p.conc : TYPE.get(typ
 const GENDER_NAME = { moterims: t("gender.moterims"), vyrams: t("gender.vyrams"), unisex: t("gender.unisex") };
 // Unisex kvapai rodomi ir „Moterims“, ir „Vyrams“ (puslapiai, skyriai, plytelės); „Unisex“ - tik unisex (v20)
 const forGender = (p, g) => !g || g === "all" || p.gender === g || (p.gender === "unisex" && (g === "moterims" || g === "vyrams"));
-const GENDER_TITLE = { moterims: t("gender.title.moterims"), vyrams: t("gender.title.vyrams"), unisex: t("gender.title.unisex") };
+// Lyties puslapio pavadinimas: su kvepalais - „Kvepalai moterims“, be jų (v36) - „Kvapai moterims“ (visos prekės pagal originalo lytį)
+const genderTitle = g => t(PERF ? `gender.title.${g}` : `gender.scents.${g}`);
 const CONC_NAME = { EDT: "Eau de Toilette", EDP: "Eau de Parfum", Parfum: "Parfum", Extrait: "Extrait de Parfum" };
 // Tipo savybės (products.attrs) - tos pačios kaip administravime (13-autofill.js)
 const ATTR_DEFS = {
@@ -163,7 +170,8 @@ function setCatalog(c) {
   BY_ID = new Map(c.products.map(p => [p.id, p]));
   FAMILY = new Map(c.families.map(f => [f.id, f]));
   CATEGORY = new Map((c.categories || []).map(x => [x.id, x]));
-  DISC = SET.discovery || null;
+  PERF = PRODUCTS.some(isPerfume);
+  DISC = PERF ? SET.discovery || null : null;
   SEARCH_IX = new Map(
     c.products.map(p => [
       p.id,

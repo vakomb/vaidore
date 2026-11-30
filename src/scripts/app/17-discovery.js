@@ -50,6 +50,7 @@ function openDiscovery({ preset = [], replaceKey = null } = {}) {
 }
 // Mėginukų kainos grąžinimas (settings.sampleCredit): po apmokėjimo Stripe sukuria vienkartinį nuolaidos kodą (shop.js - ensureCredit)
 function creditText() {
+  if (!PERF) return ""; // v36: be kvepalų - mėginukų nėra
   const c = SET.sampleCredit;
   return c ? nb(t("disc.credit", { n: c.days })) : t("disc.noCredit");
 }

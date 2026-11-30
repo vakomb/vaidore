@@ -108,6 +108,7 @@ const STAGE_CYCLE = ["unisex", "women", "fresh", "men"];
 // Katalogo puslapio scena (08-shop): lytis / mėginukai / kategorija
 function shopStageName() {
   if (shop.samples) return "vials";
+  if (shop.gender !== "all" && !PERF) return ""; // v36: be kvepalų - lyties puslapiai be buteliukų scenos
   if (shop.gender === "moterims") return "women";
   if (shop.gender === "vyrams") return "men";
   if (shop.gender === "unisex") return "unisex";

@@ -1183,6 +1183,105 @@ await run({ width: 1440, height: 900 });
   await hp.context().close();
   serverH.close();
 }
+// ── v36: parduotuvė be kvepalų (visi kvepalai paslėpti) - „Kvapai“ pagal lytį, be mėginukų / rinkinio / testo,
+// „Atrasti“: kvapo rinkiniai, pagal originalą, kambarių gidas ──
+{
+  const fam = cat.families[0].id;
+  const base = cat.products.find(p => p.id === "vanor");
+  const mk = o => ({ ...structuredClone(base), images: [], sample: 0, badge: null, reviews: [], family: fam, ...o });
+  const noCat = structuredClone(cat);
+  noCat.products.forEach(p => (p.visible = false));
+  noCat.scents = [
+    { id: "testore", name: "TESTORE" },
+    { id: "unore", name: "UNORE" }
+  ];
+  const her = { scent: "testore", inspired: "Chanel - Coco Test", gender: "moterims" };
+  const him = { scent: "unore", inspired: "Dior - Homme Test", gender: "vyrams" };
+  noCat.products.push(
+    mk({ id: "zvake-testore", name: "TESTORE", type: "zvakes", sizes: [{ ml: 180, price: 14.99, unit: "g" }], rank: 400, ...her }),
+    mk({ id: "difuzorius-testore", name: "Difuzorius TESTORE", type: "difuzoriai", sizes: [{ ml: 100, price: 16.99 }], rank: 401, ...her }),
+    mk({ id: "purskiklis-testore", name: "Namų purškiklis TESTORE", type: "purskikliai", sizes: [{ ml: 250, price: 12.99 }], rank: 402, ...her }),
+    mk({ id: "purskiklis-unore", name: "Namų purškiklis UNORE", type: "purskikliai", sizes: [{ ml: 250, price: 12.99 }], rank: 403, ...him }),
+    mk({ id: "aliejus-unore", name: "Aromatinis aliejus UNORE", type: "aliejai", sizes: [{ ml: 10, price: 6.99 }], rank: 404, ...him })
+  );
+  const noFile = path.join(verify, "catalog-noperf.json");
+  fs.writeFileSync(noFile, JSON.stringify(noCat));
+  const siteN = path.join(verify, "site-noperf");
+  build(siteN, { CATALOG: noFile });
+  const serverN = await startServer(siteN, 4185);
+  const { page: np } = await newPage(siteN, { width: 430, height: 932 }, noCat);
+  const N = "http://localhost:4185/";
+  const noHScroll = () => np.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await open(np, N);
+  await np.waitForSelector("#homeDiscover .dcHomeCard");
+  check(
+    (await np.locator("#homeDiscover .dcHomeCard").count()) === 3 &&
+      !(await np.locator("#homeDiscover").isHidden()) &&
+      (await np.locator('#hdrNav a[href="meginukai"], #hdrNav [data-quiz], footer a[href="meginukai"]').count()) === 0,
+    "v36 pradžia: „Atrasti“ - 3 kortelės; be mėginukų ir kvapo testo nuorodų"
+  );
+  await np.click("#menuBtn");
+  await np.waitForSelector("#drawer .navTiles");
+  check(
+    (await np.locator("#drawer .navTiles a").evaluateAll(a => a.map(x => x.getAttribute("href")))).join() === "rinkiniai,originalai,kambariu-gidas" &&
+      (await np.locator("#drawer [data-quiz], #drawer [data-disc], #drawer a[href='meginukai']").count()) === 0 &&
+      (await np.locator("#drawer .mHead").allTextContents()).includes("Kvapai"),
+    "v36 meniu: „Kvapai“ (lytis), „Atrasti“ - kvapo rinkiniai, pagal originalą, kambarių gidas"
+  );
+  await open(np, N + "kvepalai?q=test");
+  await np.waitForSelector("#shopGrid");
+  check(new URL(np.url()).pathname === "/visos-prekes" && new URL(np.url()).searchParams.get("q") === "test", "v36: /kvepalai nukreipiama į „Visos prekės“ (paieška išlieka)");
+  await open(np, N + "moterims");
+  await np.waitForSelector("#shopGrid .card");
+  check(
+    (await np.locator("#shopTitle").textContent()) === "Kvapai moterims" &&
+      (await np.locator("#shopGrid .card").count()) === 3 &&
+      (await np.locator('#shopGrid a[href^="kvepalai/"]').count()) === 0,
+    "v36 „Kvapai moterims“: namų kvapai pagal originalo lytį, be kvepalų"
+  );
+  await open(np, N + "rinkiniai");
+  await np.waitForSelector("#dcSets .dcCard");
+  const allSets = await np.locator("#dcSets .dcCard").count();
+  await np.click('[data-dc-gender="vyrams"]');
+  check(
+    allSets === 2 && (await np.locator("#dcSets .dcCard:not([hidden])").count()) === 1 && (await np.locator("#dcSets .dcCard:not([hidden]) b").textContent()) === "UNORE" && (await noHScroll()),
+    "v36 kvapo rinkiniai: du rinkiniai, „Vyrams“ - tik UNORE, be horizontalaus slinkimo"
+  );
+  await open(np, N + "rinkiniai/testore");
+  await np.waitForSelector(".dcSet [data-set-add]");
+  const picks = await np.locator("[data-set-pick]:checked").count();
+  await np.locator(".dcFormPick").nth(1).click();
+  const cnt2 = await np.locator("[data-set-count]").textContent();
+  await np.click("[data-set-add]");
+  await np.waitForTimeout(300);
+  const cart = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").map(l => l.id).sort().join());
+  check(
+    picks === 3 && cnt2 === "Pasirinkta: 2" && cart === "difuzorius-testore,purskiklis-testore" && (await noHScroll()),
+    "v36 vieno kvapo rinkinys: 3 formos pažymėtos, atžymėjus - 2, „Į krepšelį“ įdeda pasirinktas"
+  );
+  await open(np, N + "originalai");
+  await np.waitForSelector(".dcOrigRow");
+  await np.fill("[data-dc-search] input", "coco");
+  check(
+    (await np.locator(".dcOrigList li:not([hidden])").count()) === 1 && (await np.locator(".dcOrigList li:not([hidden]) a").getAttribute("href")) === "rinkiniai/testore",
+    "v36 pagal originalą: paieška „coco“ - Chanel Coco Test → TESTORE rinkinys"
+  );
+  await open(np, N + "kambariu-gidas");
+  await np.waitForSelector("[data-dc-room]");
+  await np.click('[data-dc-room="miegamasis"]');
+  check(
+    new URL(np.url()).searchParams.get("kambarys") === "miegamasis" && (await np.locator("#dcRoom h2").first().textContent()) === "Miegamasis" && (await noHScroll()),
+    "v36 kambarių gidas: pasirinkus kambarį - patarimai ir adresas ?kambarys="
+  );
+  await open(np, N + "zvakes/zvake-testore");
+  await np.waitForSelector("#productRoot .dcSetLink");
+  check((await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore", "v36 prekės puslapyje - nuoroda į viso kvapo rinkinį");
+  await open(np, N + "en/scent-sets");
+  await np.waitForSelector("#dcSets .dcCard");
+  check((await np.locator(".dcHead h1").textContent()) === "Scent sets" && fs.existsSync(path.join(siteN, "rinkiniai", "testore.html")) && !fs.existsSync(path.join(siteN, "meginukai.html")), "v36 EN „Scent sets“; statiniai puslapiai - rinkiniai, be mėginukų");
+  await np.context().close();
+  serverN.close();
+}
 await browser.close();
 serverA.close();
 serverB.close();

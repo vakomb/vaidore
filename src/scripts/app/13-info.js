@@ -2,9 +2,18 @@
 // (istorija, kaip renkamės, rekvizitai), /atsiliepimai (visi TIKRI atsiliepimai), /verslui (dovanos įmonėms, didesni
 // kiekiai) ir /naujienlaiskis (atsisakymas: ?atsisakyti=<raktas>). Tekstai - iš settings (administravimo „Nustatymai“).
 const FAQ = () => [
-  [t("faq.lasts.q"), nb(t("faq.lasts.a"))],
-  [t("faq.choose.q"), nb(`${t("faq.choose.a")} ${creditText()}`)],
-  [t("faq.return.q"), nb(t("faq.return.a", { n: SET.returnDays || 14 }))],
+  // v36: be kvepalų - klausimai apie namų kvapus (be koncentracijų ir mėginukų)
+  ...(PERF
+    ? [
+        [t("faq.lasts.q"), nb(t("faq.lasts.a"))],
+        [t("faq.choose.q"), nb(`${t("faq.choose.a")} ${creditText()}`)],
+        [t("faq.return.q"), nb(t("faq.return.a", { n: SET.returnDays || 14 }))]
+      ]
+    : [
+        [t("faqH.lasts.q"), nb(t("faqH.lasts.a"))],
+        [t("faqH.choose.q"), nb(t("faqH.choose.a"))],
+        [t("faqH.return.q"), nb(t("faqH.return.a", { n: SET.returnDays || 14 }))]
+      ]),
   [t("faq.ship.q"), t("faq.ship.a", { d: nb(dispatchText()) })],
   [t("faq.account.q"), t("faq.account.a")],
   [t("faq.gift.q"), SET.gift ? t("faq.gift.a", { price: eur(SET.gift.price) }) : t("faq.gift.aNo")]
@@ -63,7 +72,7 @@ function infoAboutHTML() {
 </section>
 <section class="sec"><div class="secHead"><h2>${t("about.how")}</h2></div>
 <div class="aboutPts">
-<div><span class="prIco">${glyph("drop")}</span><b>${t("about.p1")}</b><p>${nb(t("about.p1Text"))} ${esc(creditText())}</p></div>
+<div><span class="prIco">${glyph("drop")}</span><b>${t(PERF ? "about.p1" : "aboutH.p1")}</b><p>${nb(t(PERF ? "about.p1Text" : "aboutH.p1Text"))} ${PERF ? esc(creditText()) : ""}</p></div>
 <div><span class="prIco">${glyph("spark")}</span><b>${t("about.p2")}</b><p>${t("about.p2Text")}</p></div>
 <div><span class="prIco">${glyph("truck")}</span><b>${t("about.p3")}</b><p>${t("about.p3Text", { d: esc(nb(dispatchText())) })}</p></div>
 </div></section>
@@ -80,7 +89,7 @@ function infoReviewsHTML() {
       : ""
   }<p class="pageSub">${t("reviews.sub")}</p></header>`;
   if (!all.length)
-    return `${head}<div class="empty"><h3>${t("reviews.none")}</h3><p>${t("reviews.noneText")}</p><a class="btn primary" href="kvepalai" data-nav>${t("type.kvepalai.title")}</a></div>`;
+    return `${head}<div class="empty"><h3>${t("reviews.none")}</h3><p>${t("reviews.noneText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${shopHomeName()}</a></div>`;
   return `${head}<div class="revGrid">${all
     .map(
       r =>
@@ -99,8 +108,8 @@ function infoBusinessHTML() {
   const b = SET.business || {};
   const mail = `mailto:${SET.company.email}?subject=${encodeURIComponent(t("biz.mailSubject"))}&body=${encodeURIComponent(t("biz.mailBody"))}`;
   const pts = [
-    ["box", t("biz.gifts"), t("biz.giftsText", { what: DISC ? esc(L(DISC, "name").toLowerCase()) : t("biz.sampleSets"), receipt: SET.gift ? t("biz.noReceipt") : "" })],
-    ["drop", t("biz.events"), nb(t("biz.eventsText"))],
+    ["box", t("biz.gifts"), t("biz.giftsText", { what: DISC ? esc(L(DISC, "name").toLowerCase()) : PERF ? t("biz.sampleSets") : t("biz.scentSets"), receipt: SET.gift ? t("biz.noReceipt") : "" })],
+    ["drop", t("biz.events"), nb(t(PERF ? "biz.eventsText" : "biz.eventsTextH"))],
     ["truck", t("biz.bulk"), t("biz.bulkText", { d: esc(nb(dispatchText())) })]
   ];
   return `<header class="pageHead"><h1>${t("biz.title")}</h1><p class="pageSub">${esc(nb(L(b, "text") || t("biz.sub")))}</p></header>
@@ -113,7 +122,8 @@ function infoBusinessHTML() {
 </ol>
 <p class="bizCta"><a class="btn primary" href="${esc(mail)}">${glyph("mail")}${t("biz.cta")}</a><a class="linkBtn" href="mailto:${esc(SET.company.email)}">${esc(SET.company.email)}</a></p></section>`;
 }
-function renderInfo(kind, hash) {
+function renderInfo(kind, hash, id) {
+  if (DISCOVER[kind]) return renderDiscover(kind, id);
   const html = { "apie-mus": infoAboutHTML, atsiliepimai: infoReviewsHTML, verslui: infoBusinessHTML, naujienlaiskis: infoNewsletterHTML }[kind] || infoHelpHTML;
   $("#infoRoot").innerHTML = html();
   document.title = `${{ "apie-mus": t("about.title"), atsiliepimai: t("pd.reviewsTitle"), verslui: t("biz.title"), naujienlaiskis: t("news.title") }[kind] || t("help.title")} | ${SET.shop}`;

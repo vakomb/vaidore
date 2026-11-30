@@ -8,6 +8,8 @@ const ACC_TABS = [
   ["kodai", t("acc.codes"), "tag"],
   ["nustatymai", t("acc.settings"), "gear"]
 ];
+// v36: be kvepalų - be „Kodai“ (mėginukų kainos grąžinimo kodai)
+const accTabs = () => ACC_TABS.filter(tx => PERF || tx[0] !== "kodai");
 const ORDER_STATUS = {
   paid: [t("status.paid"), "blue"],
   packed: [t("status.packed"), "blue"],
@@ -22,7 +24,7 @@ const statusPill = s => `<span class="pill ${ORDER_STATUS[s]?.[1] || ""}">${esc(
 function renderAccount(sub = "") {
   const root = $("#accRoot");
   if (!SB) {
-    root.innerHTML = `<header class="pageHead"><h1 id="accTitle">${t("acc.title")}</h1></header><div class="empty"><h3>${t("acc.off")}</h3><p>${t("acc.offText")}</p><a class="btn primary" href="kvepalai" data-nav>${t("fav.toCatalog")}</a></div>`;
+    root.innerHTML = `<header class="pageHead"><h1 id="accTitle">${t("acc.title")}</h1></header><div class="empty"><h3>${t("acc.off")}</h3><p>${t("acc.offText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("fav.toCatalog")}</a></div>`;
     return;
   }
   if (auth.recovery && auth.session) return renderNewPassword(root);
@@ -32,11 +34,11 @@ function renderAccount(sub = "") {
     loadMe().then(() => ui.view === "account" && renderAccount(sub));
     return;
   }
-  accState.tab = ACC_TABS.some(tx => tx[0] === sub) ? sub : "uzsakymai";
+  accState.tab = accTabs().some(tx => tx[0] === sub) ? sub : "uzsakymai";
   const name = auth.profile?.name || auth.user.user_metadata?.name || "";
   root.innerHTML = `<header class="pageHead accHead"><h1 id="accTitle">${name ? t("acc.hello", { name: esc(name.split(" ")[0]) }) : t("nav.myAccount")}</h1><p class="pageSub">${esc(auth.user.email)}</p></header>
 <div class="accLayout">
-<nav class="accNav" aria-label="${t("acc.title")}">${ACC_TABS.map(
+<nav class="accNav" aria-label="${t("acc.title")}">${accTabs().map(
     ([id, label, ico]) => `<a href="paskyra/${id}" data-nav${accState.tab === id ? ' aria-current="page"' : ""}>${glyph(ico)}<span>${label}</span></a>`
   ).join("")}${auth.isAdmin ? `<a href="admin" data-nav class="accAdmin">${glyph("gear")}<span>${t("acc.admin")}</span></a>` : ""}<button type="button" data-logout>${glyph("logout")}<span>${t("acc.logout")}</span></button></nav>
 <div class="accBody" id="accBody"></div>
@@ -74,7 +76,7 @@ ${
         ? `<button class="linkBtn" type="button" data-auth-mode="login">${t("auth.backToLogin")}</button>`
         : `<span>${t("auth.agree", { terms: `<a href="salygos">${t("auth.agreeTerms")}</a>`, privacy: `<a href="privatumas">${t("auth.agreePrivacy")}</a>` })}</span>`
   }</div>
-<p class="authGuest">${glyph("bag")}${t("auth.guest", { link: `<a href="kvepalai" data-nav>${t("auth.guestLink")}</a>` })}</p>
+<p class="authGuest">${glyph("bag")}${t("auth.guest", { link: `<a href="${shopHome()}" data-nav>${t("auth.guestLink")}</a>` })}</p>
 </div>`;
   const form = $(".authForm", root);
   root.onclick = e => {
@@ -168,7 +170,7 @@ async function accOrders(body) {
     return;
   }
   if (!list.length) {
-    body.innerHTML = `<div class="empty">${emptyBagSVG()}<h3>${t("acc.noOrders")}</h3><p>${t("acc.noOrdersText")}</p><a class="btn primary" href="kvepalai" data-nav>${t("fav.toCatalog")}</a></div>`;
+    body.innerHTML = `<div class="empty">${emptyBagSVG()}<h3>${t("acc.noOrders")}</h3><p>${t("acc.noOrdersText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("fav.toCatalog")}</a></div>`;
     return;
   }
   body.innerHTML = `<div class="orders">${list
@@ -276,7 +278,7 @@ async function accCodes(body) {
             }</div>`;
           })
           .join("")}</div>`
-      : `<div class="empty"><h3>${t("acc.noCodes")}</h3><p>${t("acc.noCodesText")}</p><a class="btn primary" href="meginukai" data-nav>${t("nav.samples")}</a></div>`
+      : `<div class="empty"><h3>${t("acc.noCodes")}</h3><p>${t("acc.noCodesText")}</p><a class="btn primary" href="${PERF ? "meginukai" : "rinkiniai"}" data-nav>${PERF ? t("nav.samples") : t("dc.sets.name")}</a></div>`
   }`;
 }
 function accSettings(body) {

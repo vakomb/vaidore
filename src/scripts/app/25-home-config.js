@@ -144,8 +144,8 @@ const SLIDE_PRESETS = {
           t("nav.freeFrom", { price: eurShort(freeFrom()) }),
           nb(t("pd.returns", { n: SET.returnDays || 14 }))
         ].join("\n"),
-        cta: t("type.kvepalai.title"),
-        href: "kvepalai"
+        cta: shopHomeName(),
+        href: shopHome()
       };
     }
   },
@@ -167,13 +167,13 @@ const SLIDE_PRESETS = {
     make() {
       return DISC
         ? { scene: "gift", eyebrow: t("slide.gEyebrow"), title: L(DISC, "name"), text: nb(t("slide.gDisc", { n: DISC.count, price: eurShort(DISC.price) })), cta: t("slide.gDiscCta"), href: "rinkinys" }
-        : { scene: "gift", eyebrow: t("slide.gEyebrow"), title: t("slide.gTitle"), text: t("slide.gText"), cta: t("slide.gCta"), href: "kvepalai" };
+        : { scene: "gift", eyebrow: t("slide.gEyebrow"), title: t("slide.gTitle"), text: t("slide.gText"), cta: t("slide.gCta"), href: shopHome() };
     }
   },
   custom: {
     name: "Sava skaidrė",
     make(p) {
-      return { scene: "collection", eyebrow: "", title: L(p, "name"), text: "", cta: t("slide.view"), href: "kvepalai" };
+      return { scene: "collection", eyebrow: "", title: L(p, "name"), text: "", cta: t("slide.view"), href: shopHome() };
     }
   }
 };
@@ -241,11 +241,12 @@ function tilePreset(key) {
     const st = { moterims: "women", vyrams: "men", unisex: "unisex" }[key];
     return { name: GENDER_NAME[key], href: key, stage: st, list: of(key) };
   }
+  if ((key === "meginukai" || key === "rinkinys") && !PERF) return null; // v36: be kvepalų
   if (key === "meginukai") return { name: t("nav.samples"), href: "meginukai", stage: "vials", list: byRank.slice(3) };
   if (key === "rinkinys") return DISC ? { name: t("nav.sets"), href: "rinkinys", stage: "set", list: byRank.slice(6) } : null;
   if (key === "naujienos") {
     const fresh = [...PRODUCTS].sort((a, b) => String(b.added).localeCompare(String(a.added)));
-    return { name: t("nav.new"), href: "kvepalai?rikiuoti=new", stage: "fresh", list: fresh };
+    return { name: t("nav.new"), href: `${shopHome()}?rikiuoti=new`, stage: "fresh", list: fresh };
   }
   if (key.startsWith("kat-")) {
     const c = CATEGORY.get(key.slice(4));
