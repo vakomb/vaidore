@@ -339,15 +339,15 @@ async function run(viewport) {
     const nav = page.locator("#homeRails .railNav:not([hidden])").first();
     const wrap = page.locator("#homeRails .railWrap:has(.railNav:not([hidden]))").first();
     const before = await nav.locator(".railPage").textContent();
-    // v37b: kompiuteryje rodyklės - šalia eilės (neuždengia kortelių), pradžioje kairė išjungta; visos kortelės matomos
-    // be nukirptos dalies; apačioje - tik „1/N“
+    // v37c: kompiuteryje rodyklės - tuščiame krašte šalia eilės (1440 px - neuždengia kortelių), kortelių dydžiai
+    // nekeisti (matosi kitos kortelės dalis), pradžioje kairė išjungta; apačioje - tik „1/N“
     const eg = await wrap.evaluate(w => {
       const r = w.querySelector(".rail").getBoundingClientRect();
       const [pv, nx] = [w.querySelector(".edgePrev"), w.querySelector(".edgeNext")];
-      const cut = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
-      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left && nx.getBoundingClientRect().left >= r.right, cut };
+      const peek = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
+      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left + 1 && nx.getBoundingClientRect().left >= r.right - 1, peek };
     });
-    check(eg.prevOff && eg.next && eg.outside && eg.cut === 0 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės šalia eilės, kairė pradžioje išjungta, kortelės nenukirptos, apačioje - „1/N“ (${JSON.stringify(eg)})`);
+    check(eg.prevOff && eg.next && eg.outside && eg.peek === 1 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės krašte šalia eilės, kortelių dydžiai nekeisti, kairė pradžioje išjungta, apačioje - „1/N“ (${JSON.stringify(eg)})`);
     check((await wrap.locator(".edgeNext").getAttribute("aria-label")) === "Pirmyn", "karuselė: rodyklės aria-label");
     await wrap.locator(".edgeNext").focus();
     await page.keyboard.press("Enter");
