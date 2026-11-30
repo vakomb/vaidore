@@ -7,7 +7,7 @@ src/index.html ──tools/build.mjs──► vienas HTML (CSS + katalogas + JS 
                └─tools/build-site.mjs─► site/ ──► Vercel (vercel.json) arba GitHub Pages (.github/workflows/pages.yml)
                     puslapis kiekvienam adresui (SEO), kvepalai/<id>.html, 404.html, sitemap.xml, robots.txt,
                     data/omniva.json (paštomatai), assets/admin.js + admin.css (administravimas – tik /admin)
-Supabase (ubtytpfsqbofqizgkxtc)
+Supabase (qfpiepfallqdigejkefn)
   ├─ Postgres + RLS ── kvapai, šeimos, kategorijos, nustatymai, profiliai, užsakymai, atsiliepimai, užklausos, žurnalas
   ├─ Auth ─────────── pirkėjų ir administratoriaus paskyros (el. paštas + slaptažodis, patvirtinimas laišku)
   ├─ Storage ──────── „products“ – nuotraukos (įkelia tik administratorius)

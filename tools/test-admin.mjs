@@ -788,7 +788,7 @@ if (candle) {
   const fr = await newPage({ width: 430, height: 932 });
   await fr.goto(`${BASE}zvakes/${candle.id}`);
   check(
-    await until(async () => (await fr.locator("#productRoot .pbSteps .pbT").textContent().catch(() => "")) === "Kaip prižiūrėti" && (await fr.locator("#productRoot .pdNotice").count()) === 0, 6000),
+    await until(async () => (await fr.locator("#productRoot .pbDemo .pbT").textContent().catch(() => "")) === "Kaip prižiūrėti" && (await fr.locator("#productRoot .pdNotice").count()) === 0, 6000),
     "parduotuvėje: žvakės puslapyje - nauja žingsnių antraštė, pastaba nerodoma"
   );
   await fr.context().close();

@@ -10,7 +10,7 @@ Prekes, kainas, likučius, užsakymus ir nustatymus valdote administravimo skyde
 
 
 1. SUPABASE: DUOMENŲ BAZĖ (vieną kartą)
-   - supabase.com → projektas „ubtytpfsqbofqizgkxtc“ (adresas ir viešas raktas jau įrašyti src/data/supabase.json).
+   - supabase.com → projektas „qfpiepfallqdigejkefn“ (adresas ir viešas raktas jau įrašyti src/data/supabase.json).
    - SQL Editor → New query → įklijuokite ir paleiskite (Run) EILĖS TVARKA:
        supabase/migrations/20261115000000_shop.sql
        supabase/migrations/20261115000100_hardening.sql
@@ -44,7 +44,7 @@ Prekes, kainas, likučius, užsakymus ir nustatymus valdote administravimo skyde
 3. SUPABASE: SERVERIO FUNKCIJA „shop“ IR PASLAPTYS
    Kompiuteryje (reikia Node.js), repozitorijos aplanke:
        npx supabase login
-       npx supabase functions deploy shop --project-ref ubtytpfsqbofqizgkxtc --no-verify-jwt
+       npx supabase functions deploy shop --project-ref qfpiepfallqdigejkefn --no-verify-jwt
    Paslaptys (Supabase → Edge Functions → Secrets → Add, arba npx supabase secrets set VARDAS=reikšmė):
        STRIPE_SECRET_KEY      Stripe → Developers → API keys (bandymams sk_test_…, tikriems mokėjimams sk_live_…)
        STRIPE_WEBHOOK_SECRET  žr. 4 punktą (whsec_…)
@@ -61,7 +61,7 @@ Prekes, kainas, likučius, užsakymus ir nustatymus valdote administravimo skyde
 
 4. STRIPE
    - Developers → Webhooks → Add endpoint:
-       https://ubtytpfsqbofqizgkxtc.supabase.co/functions/v1/shop/stripe-webhook
+       https://qfpiepfallqdigejkefn.supabase.co/functions/v1/shop/stripe-webhook
      įvykiai: checkout.session.completed, checkout.session.async_payment_succeeded
      → „Signing secret“ (whsec_…) → Supabase paslaptis STRIPE_WEBHOOK_SECRET.
    - Settings → Customer emails → „Successful payments“ – kvitas pirkėjui.

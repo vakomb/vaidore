@@ -516,8 +516,8 @@ async function run(viewport) {
   check(
     (await page.locator("#productRoot .pbNotes .nt").count()) >= 3 &&
       (await page.locator("#productRoot .pbNotes .nt .ntArt img").count()) >= 2 &&
-      (await page.locator("#productRoot .pbSteps .pbT").textContent()) === "Pirmasis uždegimas ir priežiūra" &&
-      (await page.locator("#productRoot .pbSteps .useStep").count()) === 3 &&
+      (await page.locator("#productRoot .pbDemo .pbT").textContent()) === "Pirmasis uždegimas ir priežiūra" &&
+      (await page.locator('#productRoot .pbDemo [data-kind="zvakes"] .demoStep').count()) === 3 &&
       (await page.locator("#productRoot .pbWhere").count()) === 0 &&
       /be priežiūros/.test(await page.locator("#productRoot .pdNotice").textContent()) &&
       (await page.locator("#productRoot .pdMood.isLine .mlItem").count()) === 3 &&
@@ -546,7 +546,7 @@ async function run(viewport) {
   check(
     (await page.locator("#productRoot .pdSub").textContent()) === "Aromato difuzorius namams" &&
       (await page.locator("#productRoot .pbNotes, #productRoot .pdMood").count()) === 0 &&
-      (await page.locator("#productRoot .pbSteps .pbT").textContent()) === "Kaip veikia" &&
+      (await page.locator("#productRoot .pbDemo .pbT").textContent()) === "Kaip veikia" &&
       (await page.locator("#productRoot .pbWhere .icoL").allTextContents()).join() === "Svetainė,Miegamasis,Darbo kambarys,Biuras" &&
       (await page.locator("#productRoot .pdNotice b").textContent()) === "Priežiūra.",
     "elektrinio difuzoriaus puslapis: „Kaip veikia“, „Kur naudoti“, priežiūra; be natų ir kvapo linijos (v29b)"
@@ -665,7 +665,7 @@ async function run(viewport) {
       (await page.locator("#productRoot .pbTraits .trBar").first().locator("i.on").count()) === vanor.longevity &&
       (await page.locator("#productRoot .pbWhere .pbT").textContent()) === "Kur purkšti" &&
       (await page.locator("#productRoot .pbWhere .icoL").allTextContents()).join() === "Riešai,Kaklas,Už ausų,Drabužiai" &&
-      (await page.locator("#productRoot .pbSteps").count()) === 0 &&
+      (await page.locator("#productRoot .pbSteps, #productRoot .pbDemo").count()) === 0 &&
       (await page.locator("#productRoot .pdNotice").count()) === 1 &&
       (await page.evaluate(() => document.querySelector("#productRoot .pdStory").getBoundingClientRect().top > document.querySelector("#productRoot .pdBuy").getBoundingClientRect().bottom)),
     "kvapo puslapis: natos, charakteris, „Kur purkšti“, pastaba - po pirkimu; be „Kaip naudoti“ (v29)"
@@ -916,7 +916,7 @@ async function run(viewport) {
   );
   check(
     (await v.page.locator("#productRoot .pdSub").textContent()) === "Aromatinis aliejus difuzoriui" &&
-      (await v.page.locator("#productRoot .pbSteps .useT").first().textContent()).includes("Įpilkite vandens") &&
+      (await v.page.locator('#productRoot .pbDemo [data-kind="aliejai"] .demoStep span').first().textContent()).includes("Įpilkite vandens") &&
       (await v.page.locator("#productRoot .pbNotes .pbT").textContent()) === "Kvapo natos" &&
       /nevartokite viduje/.test(await v.page.locator("#productRoot .pdNotice").textContent()),
     "aliejaus puslapis: natos, „Kaip naudoti“ su difuzoriumi, saugos pastaba (v29b)"
@@ -1176,7 +1176,7 @@ await run({ width: 1440, height: 900 });
   await hp.waitForSelector("#productRoot [data-add]");
   check(
     (await hp.locator("#productRoot .pdFit").textContent()).includes("Tinka užuolaidoms") &&
-      (await hp.locator("#productRoot .pbSteps .useStep").count()) === 3 &&
+      (await hp.locator('#productRoot .pbDemo [data-kind="purskikliai"] .demoStep').count()) === 3 &&
       /antžeminiu/.test(await hp.locator("#productRoot .accs").textContent()),
     "v34 purškiklis: tekstilė, 3 žingsniai, siunčiamas tik antžeminiu transportu"
   );
