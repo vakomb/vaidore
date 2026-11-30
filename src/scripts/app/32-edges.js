@@ -22,12 +22,15 @@ function syncEdges(el) {
   const art = $(EDGE_ART, el);
   const ar = art && art.offsetHeight ? art.getBoundingClientRect() : er;
   host.style.setProperty("--edgeY", `${Math.round(ar.top + ar.height / 2 - hr.top)}px`);
-  // v37c: rodyklės centras - tuščio krašto (nuo ekrano krašto iki eilės) viduryje; jei kraštas siauresnis už rodyklę,
-  // ji prispaudžiama prie ekrano krašto (4 px) ir tik tiek užeina ant eilės krašto. Kortelių dydžiai nekeičiami.
-  const half = parseFloat(getComputedStyle(btns[0]).width) / 2 || 24;
+  // v37d: rodyklė - tik tuščiame krašte (nuo ekrano krašto iki eilės), niekada ant kortelių: dydis pagal krašto plotį
+  // (48 px, siaurame krašte - mažesnė, ne mažiau 32 px), centras - krašto viduryje. Kortelių dydžiai nekeičiami.
   const vw = document.documentElement.clientWidth;
-  const px = Math.max(half + 4, er.left / 2);
-  const nx = Math.min(vw - half - 4, er.right + (vw - er.right) / 2);
+  const gut = Math.min(er.left, vw - er.right);
+  const size = Math.max(32, Math.min(48, Math.floor(gut - 8)));
+  host.style.setProperty("--edgeSz", `${size}px`);
+  const half = size / 2;
+  const px = Math.max(half + 2, er.left / 2);
+  const nx = Math.min(vw - half - 2, er.right + (vw - er.right) / 2);
   host.style.setProperty("--edgePX", `${Math.round(px - hr.left)}px`);
   host.style.setProperty("--edgeNX", `${Math.round(nx - hr.left)}px`);
 }
