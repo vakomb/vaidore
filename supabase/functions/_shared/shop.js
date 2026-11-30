@@ -208,7 +208,7 @@ export function shipZones(S) {
     }
   ];
 }
-// v38: apmokėjimo nustatymai (settings.payments, administravime Nustatymai → Apmokėjimas)
+// v39: apmokėjimo nustatymai (settings.payments, administravime Nustatymai → Apmokėjimas)
 //   autoTax - Stripe Tax (PVM pagal pirkėjo šalį; kainos su PVM), invoice - PDF sąskaita faktūra po apmokėjimo,
 //   taxId - įmonės PVM kodo laukas, terms - privalomas sutikimo langelis (Stripe → Settings → Public details → Terms of service)
 export const payOpts = S => {
@@ -436,7 +436,7 @@ export function createShop(env) {
     });
     const site = pickSite(body?.site);
     const P = payOpts(S);
-    // v38: kainos su PVM (tax_behavior: inclusive) - Stripe Tax įjungus suma nesikeičia, PVM išskiriamas kvite
+    // v39: kainos su PVM (tax_behavior: inclusive) - Stripe Tax įjungus suma nesikeičia, PVM išskiriamas kvite
     if (P.autoTax) lines.forEach(l => (l.price_data.tax_behavior = "inclusive"));
     const params = {
       mode: "payment",
@@ -448,7 +448,7 @@ export function createShop(env) {
       // Stripe Tax ir paštomatas (be pristatymo adreso) - PVM šaliai nustatyti reikia mokėtojo adreso
       billing_address_collection: P.autoTax && locker ? "required" : "auto",
       allow_promotion_codes: true,
-      // v38: apmokėjimo langas galioja 35 min. - likučiai tikrinami kuriant sesiją, todėl senas langas neperparduoda
+      // v39: apmokėjimo langas galioja 35 min. - likučiai tikrinami kuriant sesiją, todėl senas langas neperparduoda
       expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
       success_url: `${site}/${pathFor(lang, "aciu")}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/${pathFor(lang, "krepselis")}`,
@@ -635,7 +635,7 @@ ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${eurT
 <p><a href="${siteUrl()}/admin/uzsakymai">Atidaryti administravimo skydelyje</a></p>`);
   }
 
-  // v38: patvirtinimo laiškas pirkėjui jo kalba - prekės (su pakavimu), pristatymas, PVM, mėginukų kodas, rekvizitai
+  // v39: patvirtinimo laiškas pirkėjui jo kalba - prekės (su pakavimu), pristatymas, PVM, mėginukų kodas, rekvizitai
   const btn = (href, label) => `<p style="margin:22px 0"><a href="${href}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${label}</a></p>`;
   function mailFoot(S, lang) {
     const co = companyLine(S);
@@ -811,7 +811,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
       if (!o) return json(404, { error: "Užsakymas nerastas" });
       if (o.status === "refunded") return json(409, { error: "Pinigai jau grąžinti" });
       if (!o.payment_intent) return json(409, { error: "Nėra mokėjimo" });
-      // v38: dalinis grąžinimas - amount (centais); be jo ar visa likusi suma - visas grąžinimas + likučiai atgal.
+      // v39: dalinis grąžinimas - amount (centais); be jo ar visa likusi suma - visas grąžinimas + likučiai atgal.
       // Laišką pirkėjui ir orders.amount_refunded tvarko webhook „charge.refunded“ (tas pats ir grąžinus Stripe skydelyje).
       const left = o.amount_total - (Number(o.amount_refunded) || 0);
       const amount = body.amount == null ? left : Math.round(Number(body.amount));

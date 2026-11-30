@@ -175,7 +175,7 @@ ${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" }
           ...(S.company || {}),
           name: v("coName") || "[Įmonės pavadinimas]",
           code: v("coCode") || "[Įmonės kodas]",
-          vat: v("coVat"), // v38: tuščia - ne PVM mokėtojas (sąlygose „ne PVM mokėtojas“)
+          vat: v("coVat"), // v39: tuščia - ne PVM mokėtojas (sąlygose „ne PVM mokėtojas“)
           address: v("coAddress") || "[Buveinės adresas]",
           phone: v("coPhone") || "[Telefonas]",
           email: v("coEmail")
@@ -185,7 +185,7 @@ ${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" }
     },
     sum: S => (Object.values(S.company || {}).some(v => /^\[.*\]$/.test(String(v))) ? `<span class="axWarn">Neužpildyta</span>` : esc(S.company?.name || ""))
   },
-  // v38: Stripe Checkout parinktys (settings.payments) - serveris: payOpts (supabase/functions/_shared/shop.js)
+  // v39: Stripe Checkout parinktys (settings.payments) - serveris: payOpts (supabase/functions/_shared/shop.js)
   apmokejimas: {
     title: "Apmokėjimas ir PVM",
     html: S => {

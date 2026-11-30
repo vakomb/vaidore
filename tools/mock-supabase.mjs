@@ -189,7 +189,7 @@ export function mockSupabase({ url, catalog, fail = {} }) {
         if (b.action === "refund") {
           if (!o) return route.fulfill(json(404, { error: "Užsakymas nerastas" }));
           if (o.status === "refunded") return route.fulfill(json(409, { error: "Pinigai jau grąžinti" }));
-          // v38: dalinis grąžinimas (amount < sumos) - būsena nekeičiama
+          // v39: dalinis grąžinimas (amount < sumos) - būsena nekeičiama
           const partial = b.amount != null && b.amount < o.amount_total - (o.amount_refunded || 0);
           o.amount_refunded = (o.amount_refunded || 0) + (b.amount ?? o.amount_total);
           if (partial) return route.fulfill(json(200, { ok: true, partial: true, amount: b.amount }));

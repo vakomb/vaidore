@@ -122,3 +122,18 @@ svg {
   text-transform: uppercase;
   letter-spacing: var(--caps);
 }
+/* v38 (SEO): statinis puslapio turinys #ssr (tools/build-site.mjs) - paieškos sistemoms, AI robotams ir naršyklėms be
+   JavaScript. Su JavaScript paslepiamas iškart (<html class="js">, index.html), programėlė jį pašalina (99-boot.js). */
+.js .ssr {
+  display: none;
+}
+.ssr {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.ssr img {
+  width: 160px;
+  height: auto;
+  vertical-align: middle;
+}

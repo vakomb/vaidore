@@ -191,7 +191,8 @@ check(
   sitemap.includes(`/difuzoriai/${DIF.id}<`) && sitemap.includes("/difuzoriai<") && !sitemap.includes("/aliejai<") && fs.existsSync(path.join(siteA, `difuzoriai/${DIF.id}.html`)),
   "SEO: difuzorius - /difuzoriai/<id>, sąrašas /difuzoriai (aliejų be prekių - nėra)"
 );
-check(fs.readFileSync(path.join(siteA, `difuzoriai/${DIF.id}.html`), "utf8").includes("<title>Difuzorius TEST - Namų kvapų difuzorius | Vaidore</title>"), "SEO: difuzoriaus <title> - be „Eau de Parfum“");
+// v38: vienos talpos prekės pavadinime - talpa („Difuzorius TEST - Namų kvapų difuzorius 200 ml | Vaidore“)
+check(/<title>Difuzorius TEST - Namų kvapų difuzorius( \d+ ml)? \| Vaidore<\/title>/.test(fs.readFileSync(path.join(siteA, `difuzoriai/${DIF.id}.html`), "utf8")), "SEO: difuzoriaus <title> - be „Eau de Parfum“");
 check(fs.readFileSync(path.join(siteA, "robots.txt"), "utf8").includes("Disallow: /admin"), "robots.txt: /admin neindeksuojamas");
 check(fs.existsSync(path.join(siteA, "assets/admin.js")) && fs.statSync(path.join(siteA, "assets/admin.js")).size > 20000, "administravimo skydelis - atskiras failas");
 const appHtml = fs.readFileSync(path.join(siteA, "index.html"), "utf8");
@@ -344,7 +345,7 @@ async function run(viewport) {
       const r = w.querySelector(".rail").getBoundingClientRect();
       const [pv, nx] = [w.querySelector(".edgePrev"), w.querySelector(".edgeNext")];
       const peek = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
-      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left + 1 && nx.getBoundingClientRect().left >= r.right - 1, peek };
+      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left && nx.getBoundingClientRect().left >= r.right && pv.getBoundingClientRect().left >= 0 && nx.getBoundingClientRect().right <= document.documentElement.clientWidth, peek };
     });
     check(eg.prevOff && eg.next && eg.outside && eg.peek === 1 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės krašte šalia eilės, kortelių dydžiai nekeisti, kairė pradžioje išjungta, apačioje - „1/N“ (${JSON.stringify(eg)})`);
     check((await wrap.locator(".edgeNext").getAttribute("aria-label")) === "Pirmyn", "karuselė: rodyklės aria-label");
@@ -1043,8 +1044,8 @@ await run({ width: 1440, height: 900 });
   );
   check(/href="en\/account\/orders"/.test(thanks) && /Thank you for your order/.test(thanks) && /noindex/.test(thanks), "EN: padėkos puslapis (en/thank-you) - angliškai, noindex");
   check(
-    /<title>Vanor - Eau de Parfum \| /.test(pe) && /<meta name="description" content="Inspired by Tom Ford/.test(pe) && /<noscript><h1>[^<]*<\/h1><p>Inspired by/.test(pe) && /"inLanguage":"en"/.test(pe) && /manifest\.en\.webmanifest/.test(pe),
-    "EN prekės SEO puslapis: aprašas, noscript tekstas, JSON-LD inLanguage, manifestas - angliškai"
+    /<title>Vanor - Eau de Parfum \| /.test(pe) && /<meta name="description" content="Inspired by Tom Ford/.test(pe) && /<div class="ssr" id="ssr">[\s\S]*?<h1>[^<]*<\/h1><p>Inspired by/.test(pe) && /"inLanguage":"en"/.test(pe) && /manifest\.en\.webmanifest/.test(pe),
+    "EN prekės SEO puslapis: aprašas, statinis turinys (#ssr), JSON-LD inLanguage, manifestas - angliškai"
   );
   check(alts(pl) && alts(pe) && !pe.includes('content="noindex"') && fs.readFileSync(path.join(siteP, "sitemap.xml"), "utf8").includes("/en/perfumes/vanor<"), "EN paskelbus: hreflang (lt, en, x-default), indeksuojama, sitemap");
   const serverP = await startServer(siteP, 4183);

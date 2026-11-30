@@ -233,7 +233,7 @@ function openShipSheet(o) {
     });
   });
 }
-// v38: grąžinimas - visa likusi suma (likučiai atgal, būsena „Grąžinta“) arba dalis (pvz. sudužusi prekė).
+// v39: grąžinimas - visa likusi suma (likučiai atgal, būsena „Grąžinta“) arba dalis (pvz. sudužusi prekė).
 // Pirkėjo laišką ir „Grąžinta“ sumą įrašo serveris, kai Stripe patvirtina (webhook charge.refunded).
 function openRefundSheet(o) {
   const left = (Number(o.amount_total) || 0) - (Number(o.amount_refunded) || 0);

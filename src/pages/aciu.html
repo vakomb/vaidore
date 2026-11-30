@@ -18,7 +18,7 @@
   var SB = {{supabase}};
   (function () {
     var s = null;
-    // v38: krepšelis išvalomas, kai apmokėta (ar patikrinti nepavyko); kol bankas tvirtina - lieka (nepavykus - pirks dar kartą)
+    // v39: krepšelis išvalomas, kai apmokėta (ar patikrinti nepavyko); kol bankas tvirtina - lieka (nepavykus - pirks dar kartą)
     function clearCart() {
       try {
         localStorage.removeItem("vaidore_cart_v1");

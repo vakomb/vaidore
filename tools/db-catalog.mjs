@@ -90,6 +90,8 @@ export async function dbCatalog(sb, fallback) {
         visible: p.visible,
         categories: catsOf.get(p.id) || [],
         reviews: revOf.get(p.id) || [],
+        // v38: paskutinio pakeitimo data - sitemap.xml lastmod (tools/build-site.mjs)
+        ...(p.updated_at ? { updated: String(p.updated_at).slice(0, 10) } : {}),
         ...dbI18n(p.i18n)
       }))
     };

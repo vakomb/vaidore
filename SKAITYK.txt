@@ -68,7 +68,7 @@ Prekes, kainas, likučius, užsakymus ir nustatymus valdote administravimo skyde
    - Settings → Customer emails → „Successful payments“ ir „Refunds“ – kvitas pirkėjui (patvirtinimo laišką siunčiame patys, per Resend).
    - Settings → Payment methods: kortelės, Apple Pay, Google Pay, Link (Stripe Checkout - domeno patvirtinti nereikia).
    - Settings → Branding: logotipas, juoda spalva; Settings → Public details: sąlygų adresas https://vaidore.com/salygos.
-   - Nustatymai skydelyje → „Apmokėjimas ir PVM“: Stripe Tax, sąskaitos faktūros, privalomas sutikimas su sąlygomis (v38).
+   - Nustatymai skydelyje → „Apmokėjimas ir PVM“: Stripe Tax, sąskaitos faktūros, privalomas sutikimas su sąlygomis (v39).
    - Pirma išbandykite su sk_test_ raktu ir kortele 4242 4242 4242 4242, tada pakeiskite į sk_live_.
      Visas perjungimo į tikrus mokėjimus sąrašas – docs/STRIPE.md.
 

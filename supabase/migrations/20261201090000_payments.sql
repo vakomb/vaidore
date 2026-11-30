@@ -1,4 +1,4 @@
--- v38: Stripe mokėjimai iki galo - PVM suma, įmonės PVM kodas, grąžinta suma (ir dalinai), ginčai (chargeback).
+-- v39: Stripe mokėjimai iki galo - PVM suma, įmonės PVM kodas, grąžinta suma (ir dalinai), ginčai (chargeback).
 -- Įrašo tik serveris (Edge Function „shop“, service_role): vd_record_order ir webhook „charge.refunded“ / „charge.dispute.created“.
 -- RLS: stulpelių pridėjimas politikų nekeičia (pirkėjas mato savo užsakymą, administratorius - visus).
 alter table public.orders add column if not exists amount_tax int not null default 0;        -- PVM centais (Stripe Tax)

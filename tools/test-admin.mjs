@@ -104,7 +104,7 @@ await page.waitForSelector(".admKpi");
 check(!(await page.locator(".hdr").isVisible()) && (await page.locator(".axSide").isVisible()) && !(await page.locator(".axTabs").isVisible()), "administravime - be parduotuvės header'io; kompiuteryje - šoninis meniu");
 check((await page.locator(".admKpi").count()) === 4, "Šiandien: 4 rodikliai");
 check(await until(async () => (await page.locator('.axNav [data-adm-count="orders"]').textContent()) === "2"), "meniu: 2 užsakymai laukia");
-// priminimas - tik jei kataloge liko šablonų „[…]“ (v38: rekvizitai užpildyti)
+// priminimas - tik jei kataloge liko šablonų „[…]“ (v39: rekvizitai užpildyti)
 const coTodo = Object.values(cat.settings.company).some(v => /^\[.*\]$/.test(String(v)));
 check((await page.locator("#admMain").textContent()).includes("Užpildykite įmonės rekvizitus") === coTodo, `Šiandien: priminimas užpildyti rekvizitus - ${coTodo ? "rodomas" : "nerodomas (užpildyta)"}`);
 check(await page.locator("#admMain .pill.red", { hasText: "išparduota" }).first().isVisible(), "Šiandien: maži likučiai (išparduota)");
@@ -144,7 +144,7 @@ const csvText = fs.readFileSync(await dl.path(), "utf8");
 check(csvText.startsWith("﻿") && csvText.includes("AB12CD01") && csvText.split("\r\n").length === 5 && csvText.includes(";"), "CSV buhalterijai: 4 užsakymai, Excel formatas");
 await page.click('.axCell[data-order="AB12CD03"] .axRow');
 await page.waitForSelector('#admDetail .axOrder[data-order="AB12CD03"]');
-// v38: grąžinimas - langas su suma (dalinis arba visas)
+// v39: grąžinimas - langas su suma (dalinis arba visas)
 await page.click('#admDetail [data-oa="refund"]');
 const fullAmt = await page.inputValue("#sheetBody input[name=amount]");
 await page.fill("#sheetBody input[name=amount]", "2,50");
@@ -808,7 +808,7 @@ if (candle) {
 // Nustatymai - grupėmis (kaip iOS)
 await go(page, "admin/daugiau");
 check((await page.locator('#admMain a.axRow[href^="admin/nustatymai/"]').count()) === 7 && (await page.locator('#admMain [data-logout]').count()) === 1, "Daugiau: 7 nustatymų grupės (su „Anglų kalba (EN)“ ir „Apmokėjimas ir PVM“), atsijungimas");
-// v38: Apmokėjimas ir PVM - settings.payments
+// v39: Apmokėjimas ir PVM - settings.payments
 await go(page, "admin/nustatymai/apmokejimas");
 await page.locator("#setForm label", { hasText: "Stripe Tax" }).click();
 await page.click('.axSave[form="setForm"]');

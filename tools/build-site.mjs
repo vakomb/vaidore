@@ -1,6 +1,7 @@
 // Svetainės surinkimas: node tools/build-site.mjs → aplankas site/ (Vercel: outputDirectory "site", cleanUrls; GitHub Pages - tas pats).
 // Kiekvienam adresui - statinis HTML su savo title, description, kanoniniu adresu ir Open Graph (paieškos sistemoms
-// ir dalinimuisi); viduje - ta pati programėlė, kuri pagal adresą parodo puslapį:
+// ir dalinimuisi), statiniu turiniu #ssr ir schema.org duomenimis (v38, docs/SEO.md); viduje - ta pati programėlė,
+// kuri pagal adresą parodo puslapį:
 //   index.html, kvepalai/index.html, moterims.html, vyrams.html, unisex.html, meginukai.html,
 //   kategorija/<id>.html, kvepalai/<id>.html (+ Product JSON-LD), pagalba.html, apie-mus.html,
 //   krepselis.html, megstami.html, paskyra.html, admin.html (noindex), 404.html (nežinomi adresai - programėlė nusprendžia)
@@ -167,11 +168,17 @@ function page(file, mk) {
   if (ef) pageLang(ef, opts("en"), "en");
   return html;
 }
-function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, type = "website", noindex = false, extra = [], noscript = "" }, lang) {
+// v38 (SEO): ssr - puslapio turinys statiniame HTML (antraštė, tekstas, prekės, nuorodos), kad jį matytų ir paieškos
+// sistemos bei AI robotai, nevykdantys JavaScript (Bing, ChatGPT, Perplexity, socialiniai tinklai). Programėlė jį paslepia
+// iškart (<html class="js">, 02-base.css) ir pašalina paleidimo metu (99-boot.js) - lankytojas mato tą patį turinį, nupieštą
+// programėlės. crumbs - [[pavadinimas, maršrutas], …] → naršymo kelias ir BreadcrumbList; images, lastmod - sitemap.xml.
+function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, type = "website", noindex = false, extra = [], ssr = null, crumbs = null, images = [], lastmod = "" }, lang) {
   const lr = route != null ? routeFor(lang, route) : null;
   const canonical = lr != null ? urlOf(lr) : null;
   const hidden = lang === "en" && !EN_PUBLIC;
   const alt = route != null && EN_PUBLIC && routeFor("en", route) !== route;
+  // og:image 1200×630 - tik paruoštos OG nuotraukos (og/*.jpg); prekės nuotraukai matmenų nenurodome (ji ne 1200×630)
+  const ogSized = image.startsWith(`${SITE}/og/`);
   const head = [
     lr != null ? `<link rel="canonical" href="${esc(canonical)}" />` : "",
     lr != null ? `<meta property="og:url" content="${esc(canonical)}" />` : "",
@@ -179,14 +186,16 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
     alt ? `<link rel="alternate" hreflang="en" href="${esc(urlOf(routeFor("en", route)))}" />` : "",
     alt ? `<link rel="alternate" hreflang="x-default" href="${esc(urlOf(routeFor("en", route)))}" />` : "",
     `<meta property="og:image" content="${esc(image)}" />`,
-    `<meta property="og:image:width" content="1200" />`,
-    `<meta property="og:image:height" content="630" />`,
+    ogSized ? `<meta property="og:image:width" content="1200" />` : "",
+    ogSized ? `<meta property="og:image:height" content="630" />` : "",
+    title ? `<meta property="og:image:alt" content="${esc(title)}" />` : "",
     `<meta property="og:site_name" content="${esc(S.shop)}" />`,
     `<meta property="og:locale" content="${OG_LOCALE[lang]}" />`,
     alt ? `<meta property="og:locale:alternate" content="${OG_LOCALE[lang === "lt" ? "en" : "lt"]}" />` : "",
     `<meta name="twitter:card" content="summary_large_image" />`,
     (noindex || hidden) && !NOINDEX ? `<meta name="robots" content="noindex" />` : robotsMeta,
     analyticsHead,
+    crumbs && crumbs.length > 1 ? ld(crumbsLd(lang, crumbs)) : "",
     ...extra
   ]
     .filter(Boolean)
@@ -201,11 +210,11 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
       .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(desc)}" />`)
       .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(desc)}" />`);
   html = html.replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${type}" />`);
-  if (noscript) html = html.replace("<body>", `<body>\n    <noscript>${noscript}</noscript>`);
+  if (ssr && route != null) html = html.replace('<main class="main" id="main" tabindex="-1">', m => `${m}\n      ${ssrHTML(lang, route, { ...ssr, crumbs })}`);
   const out = path.join(site, file);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
-  if (!noindex && !hidden && lr != null) sitemap.push(canonical);
+  if (!noindex && !hidden && lr != null) sitemap.push({ loc: canonical, alt: alt ? { lt: urlOf(route), en: urlOf(routeFor("en", route)) } : null, images, lastmod });
   return html;
 }
 // SEO tekstai kalba (v36: be kvepalų - HOME_TX perrašo tekstus apie kvepalus ir mėginukus)
@@ -220,7 +229,6 @@ const TX = {
     samplesTitle: "Kvepalų mėginukai 2 ml",
     samplesDesc: n => `Išbandykite kvapą prieš pirkdami: ${n} kvapų mėginukai po 2 ml.`,
     insp: x => `Įkvėpti ${x}. `,
-    scent: (fam, notes) => `${fam} kvapas: ${notes}. `,
     from: "nuo",
     sample: x => `, mėginukas 2 ml - ${x}`,
     home1: "Pradžia",
@@ -263,7 +271,6 @@ const TX = {
     samplesTitle: "Perfume samples 2 ml",
     samplesDesc: n => `Try a fragrance before you buy: ${n} fragrances as 2 ml samples.`,
     insp: x => `Inspired by ${x}. `,
-    scent: (fam, notes) => `${fam} fragrance: ${notes}. `,
     from: "from",
     sample: x => `, 2 ml sample - ${x}`,
     home1: "Home",
@@ -341,82 +348,375 @@ if (!PERF) for (const l of ["lt", "en"]) Object.assign(TX[l], HOME_TX[l]);
 const CAT = { lt: catalog, en: localizeCatalog(catalog, "en") };
 const famOf = (lang, id) => CAT[lang].families.find(f => f.id === id)?.name || "";
 const listOf = (lang, ids) => ids.map(id => CAT[lang].products.find(p => p.id === id)).filter(Boolean);
-const app = page("index.html", (lang, C) => ({
-  route: "",
-  title: TX[lang].home(S.shop),
-  desc: C.settings.tagline,
-  extra: [ld({ "@context": "https://schema.org", "@type": "OnlineStore", name: S.shop, url: `${SITE}/${routeFor(lang, "")}`, description: C.settings.tagline, email: S.company.email, inLanguage: lang })]
-}));
-const listDesc = (lang, list) =>
-  `${list.length} ${TX[lang].fragrances}: ${list
-    .slice(0, 5)
-    .map(p => p.name)
-    .join(", ")}${list.length > 5 ? TX[lang].andMore : ""}. ${TX[lang].listTail()}`;
+// v38 (SEO): statinio turinio tekstai, sąrašų pavadinimai ir įžangos (be originalų prekių ženklų - jie tik ten, kur buvo)
+const SEO_TX = {
+  lt: {
+    crumbs: "Naršymo kelias",
+    nav: "Parduotuvė",
+    price: "Kaina",
+    inStock: "Yra sandėlyje",
+    outStock: "Šiuo metu išparduota",
+    sameScent: "Tas pats kvapas kitomis formomis",
+    more: x => `Daugiau: ${x}`,
+    faq: "Dažni klausimai",
+    sets: "Kvapo rinkiniai",
+    collections: "Kolekcijos",
+    freeShip: () => `Nemokamas pristatymas Lietuvoje nuo ${S.freeShippingFrom} €.`,
+    links: {
+      "visos-prekes": "Visos prekės",
+      bestselleriai: "Bestselleriai",
+      nuolaidos: "Nuolaidos",
+      rinkiniai: "Kvapo rinkiniai",
+      originalai: "Pagal mėgstamą kvepalą",
+      "kambariu-gidas": "Kambarių gidas",
+      pagalba: "Pagalba: pristatymas ir grąžinimas",
+      "apie-mus": "Apie mus",
+      atsiliepimai: "Atsiliepimai",
+      verslui: "Verslui",
+      salygos: "Pirkimo sąlygos",
+      privatumas: "Privatumo politika"
+    },
+    typeTitle: {
+      kvepalai: "Kvepalai",
+      difuzoriai: "Namų kvapų difuzoriai su lazdelėmis",
+      zvakes: "Kvapnios žvakės, įkvėptos prabangių kvepalų",
+      aliejai: "Aromatiniai aliejai difuzoriams ir drėkintuvams",
+      "elektriniai-difuzoriai": "Elektriniai aromatų difuzoriai",
+      purskikliai: "Namų kvapų purškikliai",
+      vaskai: "Kaitinami kvapnūs vaškai aromalempoms",
+      aromalempos: "Aromalempos kvapniems vaškams"
+    },
+    typeIntro: {
+      kvepalai: "Kvepalai, įkvėpti garsiausių pasaulio aromatų.",
+      difuzoriai: "Namų kvapų difuzoriai su lazdelėmis - tylus, nuolatinis kvapas be ugnies ir elektros.",
+      zvakes: "Kvapnios žvakės su medine dagtimi - prabangių kvepalų įkvėpti aromatai jaukiems namų vakarams.",
+      aliejai: "Aromatiniai aliejai elektriniams difuzoriams ir drėkintuvams - užtenka kelių lašų, kad kambarys prisipildytų kvapo.",
+      "elektriniai-difuzoriai": "Elektriniai difuzoriai aromatiniams aliejams - švelni kvapni migla be ugnies.",
+      purskikliai: "Namų kvapų purškikliai - mėgstamas kvapas kambaryje akimirksniu.",
+      vaskai: "Kvapnūs sojų vaško gabalėliai aromalempoms - ištirpę jie pripildo kambarį kvapo.",
+      aromalempos: "Aromalempos kvapniems vaškams ir aromatiniams aliejams."
+    }
+  },
+  en: {
+    crumbs: "Breadcrumbs",
+    nav: "Shop",
+    price: "Price",
+    inStock: "In stock",
+    outStock: "Currently sold out",
+    sameScent: "The same scent in other formats",
+    more: x => `More ${x.toLowerCase()}`,
+    faq: "Frequently asked questions",
+    sets: "Scent sets",
+    collections: "Collections",
+    freeShip: () => "Delivery across the EU and the UK.",
+    links: {
+      "visos-prekes": "All products",
+      bestselleriai: "Bestsellers",
+      nuolaidos: "Sale",
+      rinkiniai: "Scent sets",
+      originalai: "By your favourite perfume",
+      "kambariu-gidas": "Room guide",
+      pagalba: "Help: delivery and returns",
+      "apie-mus": "About us",
+      atsiliepimai: "Reviews",
+      verslui: "Business",
+      salygos: "Terms of sale",
+      privatumas: "Privacy policy"
+    },
+    typeTitle: {
+      kvepalai: "Perfume",
+      difuzoriai: "Reed diffusers for the home",
+      zvakes: "Scented candles inspired by luxury perfumes",
+      aliejai: "Fragrance oils for diffusers and humidifiers",
+      "elektriniai-difuzoriai": "Electric aroma diffusers",
+      purskikliai: "Room sprays",
+      vaskai: "Scented wax melts for wax burners",
+      aromalempos: "Wax burners for scented wax melts"
+    },
+    typeIntro: {
+      kvepalai: "Perfume inspired by the world's best-known fragrances.",
+      difuzoriai: "Reed diffusers - a quiet, constant scent with no flame and no electricity.",
+      zvakes: "Scented candles with a wooden wick - luxury-perfume-inspired scents for cosy evenings at home.",
+      aliejai: "Fragrance oils for electric diffusers and humidifiers - a few drops are enough to scent a room.",
+      "elektriniai-difuzoriai": "Electric diffusers for fragrance oils - a soft scented mist with no flame.",
+      purskikliai: "Room sprays - your favourite scent in the room in an instant.",
+      vaskai: "Scented soy wax melts for wax burners - as they melt, they fill the room with scent.",
+      aromalempos: "Wax burners for scented wax melts and fragrance oils."
+    }
+  }
+};
 // Prekių tipai (v13, v15 - 5 tipai; tie patys kaip TYPES, 03-catalog.js) - sąrašo puslapis tik tipui, kuriame yra prekių
 const TYPE_PAGE = TX.lt.type;
 const typeOf = p => (TYPE_PAGE[p.type] ? p.type : "kvepalai");
 const perfumes = products.filter(p => typeOf(p) === "kvepalai");
 const ids = list => list.map(p => p.id);
-const productList = (lang, list, what) =>
-  `${list.length} ${what}: ${list
+const ranked = [...products].sort((a, b) => a.rank - b.rank);
+const onSaleList = ranked.filter(p => p.sizes.some(sz => sz.was > sz.price));
+const typesInUse = Object.keys(TYPE_PAGE).filter(tp => products.some(p => typeOf(p) === tp));
+const newest = list => list.reduce((m, p) => (p.updated && p.updated > m ? p.updated : m), "");
+const sizeTxt = s => (s.unit === "vnt" ? "" : `${s.ml} ${s.unit || "ml"}`);
+const priced = p => (p.sizes || []).filter(s => Number(s.price) > 0);
+// Meta aprašymas - iki ~160 ženklų (tiek rodo Google), nukerpama ties žodžiu
+const clip = (s, n = 160) => {
+  s = String(s || "").replace(/\s+/g, " ").trim();
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n);
+  const i = cut.lastIndexOf(" ");
+  return `${cut.slice(0, i > n * 0.6 ? i : n).replace(/[\s,.;:-]+$/, "")}…`;
+};
+const paras = s =>
+  String(s || "")
+    .split(/\n\s*\n|\n/)
+    .map(x => x.trim())
+    .filter(Boolean)
+    .map(x => `<p>${esc(x)}</p>`)
+    .join("");
+const hrefOf = (lang, r) => routeFor(lang, r) || "./";
+const prodRoute = p => `${typeOf(p)}/${p.id}`;
+const priceLine = (lang, p) => {
+  const ps = priced(p).map(s => Number(s.price));
+  return ps.length ? `${ps.length > 1 ? `${TX[lang].from} ` : ""}${TX[lang].money(Math.min(...ps))}` : "";
+};
+// Struktūriniai duomenys (schema.org): parduotuvė, svetainė, naršymo kelias, prekių sąrašas, pristatymas, grąžinimas
+const CUR = (S.currency || "eur").toUpperCase();
+const CO = S.company || {};
+const real = v => v && !/^\[.*\]$/.test(String(v).trim());
+const ORG_ID = `${SITE}/#organization`;
+const siteId = lang => `${urlOf(routeFor(lang, ""))}#website`;
+const RETURN_LD = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: S.countries?.length ? S.countries : ["LT"],
+  returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+  merchantReturnDays: Number(S.returnDays) || 14,
+  returnMethod: "https://schema.org/ReturnByMail"
+};
+const orgLd = C => ({
+  "@context": "https://schema.org",
+  "@type": "OnlineStore",
+  "@id": ORG_ID,
+  name: S.shop,
+  url: `${SITE}/`,
+  logo: `${SITE}/icons/icon-512.png`,
+  image: `${SITE}/og/home.jpg`,
+  description: C.settings.tagline,
+  ...(real(CO.name) ? { legalName: CO.name } : {}),
+  ...(real(CO.vat) ? { vatID: CO.vat } : {}),
+  ...(real(CO.address) ? { address: CO.address } : {}),
+  ...(real(CO.phone) ? { telephone: CO.phone } : {}),
+  ...(real(CO.email) ? { email: CO.email, contactPoint: { "@type": "ContactPoint", contactType: "customer service", email: CO.email, availableLanguage: ["lt", "en"] } } : {}),
+  areaServed: S.countries || ["LT"],
+  currenciesAccepted: CUR,
+  hasMerchantReturnPolicy: RETURN_LD
+});
+const websiteLd = (lang, C) => ({ "@context": "https://schema.org", "@type": "WebSite", "@id": siteId(lang), url: urlOf(routeFor(lang, "")), name: S.shop, description: C.settings.tagline, inLanguage: lang, publisher: { "@id": ORG_ID } });
+function crumbsLd(lang, crumbs) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, r], i) => ({ "@type": "ListItem", position: i + 1, name, item: urlOf(routeFor(lang, r)) }))
+  };
+}
+const itemListLd = (lang, list) => ({
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  numberOfItems: list.length,
+  itemListElement: list.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: urlOf(routeFor(lang, prodRoute(p))), name: p.name }))
+});
+const pageLd = (lang, route, type, name, description) => ({
+  "@context": "https://schema.org",
+  "@type": type,
+  "@id": `${urlOf(routeFor(lang, route))}#webpage`,
+  url: urlOf(routeFor(lang, route)),
+  name,
+  ...(description ? { description } : {}),
+  inLanguage: lang,
+  isPartOf: { "@id": siteId(lang) }
+});
+// Pristatymas pagal zonas (settings.zones): pigiausias būdas zonoje (alkoholio turinčioms prekėms - tik leidžiami),
+// nemokamai nuo zonos ribos; paruošimas - settings.dispatch, kelionė - būdo dienos
+const dayRange = v => {
+  const m = String(v || "").match(/(\d+)(?:\D+(\d+))?/);
+  return m ? [Number(m[1]), Number(m[2] || m[1])] : null;
+};
+const qDays = ([a, b]) => ({ "@type": "QuantitativeValue", minValue: a, maxValue: b, unitCode: "DAY" });
+const HANDLING = dayRange(S.dispatch) || [1, 2];
+function shippingLd(alcohol, price) {
+  return (Array.isArray(S.zones) ? S.zones : [])
+    .filter(z => z.on !== false && z.countries?.length)
+    .map(z => {
+      const ms = (z.methods || []).filter(m => m.on !== false && Number.isFinite(Number(m.price)) && (!alcohol || m.perfume !== false));
+      if (!ms.length) return null;
+      const m = ms.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a));
+      const free = Number(z.freeFrom ?? S.freeShippingFrom);
+      const transit = dayRange(m.days);
+      return {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: free > 0 && price >= free ? 0 : Number(m.price), currency: CUR },
+        shippingDestination: z.countries.map(cc => ({ "@type": "DefinedRegion", addressCountry: cc })),
+        deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: qDays(HANDLING), ...(transit ? { transitTime: qDays(transit) } : {}) }
+      };
+    })
+    .filter(Boolean);
+}
+// Statinis turinys: prekių sąrašas (nuoroda, nuotrauka su alt, kaina) ir visų parduotuvės skyrių nuorodos
+const ssrList = (lang, list) =>
+  list.length
+    ? `<ul>${list
+        .map(
+          p =>
+            `<li><a href="${esc(hrefOf(lang, prodRoute(p)))}">${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" /> ` : ""}${esc(p.name)}</a>${priceLine(lang, p) ? ` - ${esc(priceLine(lang, p))}` : ""}</li>`
+        )
+        .join("")}</ul>`
+    : "";
+function siteNav(lang) {
+  const X = TX[lang];
+  const Z = SEO_TX[lang];
+  const C = CAT[lang];
+  const links = [
+    ...typesInUse.map(tp => [X.type[tp].name, tp]),
+    ...["moterims", "vyrams", "unisex"].map(g => [X.gender[g], g]),
+    ...["visos-prekes", "bestselleriai", ...(onSaleList.length ? ["nuolaidos"] : []), ...(PERF ? [] : ["rinkiniai", "originalai", "kambariu-gidas"])].map(r => [Z.links[r], r]),
+    ...categories.map(c => [(C.categories.find(x => x.id === c.id) || c).name, `kategorija/${c.id}`]),
+    ...["pagalba", "apie-mus", "atsiliepimai", "verslui", "salygos", "privatumas"].map(r => [Z.links[r], r])
+  ];
+  return `<nav aria-label="${esc(Z.nav)}"><h2>${esc(Z.nav)}</h2><ul>${links.map(([n, r]) => `<li><a href="${esc(hrefOf(lang, r))}">${esc(n)}</a></li>`).join("")}</ul></nav>`;
+}
+function ssrHTML(lang, route, { h1, intro = "", body = "", crumbs }) {
+  const Z = SEO_TX[lang];
+  const trail =
+    crumbs && crumbs.length > 1
+      ? `<nav aria-label="${esc(Z.crumbs)}"><ol>${crumbs.map(([n, r], i) => `<li>${i < crumbs.length - 1 ? `<a href="${esc(hrefOf(lang, r))}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join("")}</ol></nav>`
+      : "";
+  const other = lang === "lt" ? "en" : "lt";
+  const swap = EN_PUBLIC && routeFor("en", route) !== route ? `<p><a href="${esc(hrefOf(other, route))}" hreflang="${other}" lang="${other}">${other === "en" ? "English" : "Lietuvių"}</a></p>` : "";
+  return `<div class="ssr" id="ssr">${trail}<h1>${esc(h1)}</h1>${intro ? `<p>${esc(intro)}</p>` : ""}${body}${siteNav(lang)}${swap}</div>`;
+}
+// Sąrašo puslapis: pavadinimas, aprašas, H1, įžanga, visos prekės, naršymo kelias, CollectionPage + ItemList
+function listPage(file, route, list, mk) {
+  page(file, (lang, C, X) => {
+    const l = listOf(lang, ids(list));
+    const o = mk(lang, C, X, l);
+    return {
+      route,
+      title: `${o.h1} | ${S.shop}`,
+      desc: clip(o.desc),
+      crumbs: [[X.home1, ""], [o.crumb || o.h1, route]],
+      lastmod: newest(list),
+      noindex: o.noindex,
+      extra: [ld(pageLd(lang, route, "CollectionPage", o.h1, clip(o.desc))), ...(l.length ? [ld(itemListLd(lang, l))] : [])],
+      ssr: { h1: o.h1, intro: o.intro, body: ssrList(lang, l) }
+    };
+  });
+}
+
+const app = page("index.html", (lang, C, X) => ({
+  route: "",
+  title: X.home(S.shop),
+  desc: clip(C.settings.tagline),
+  extra: [ld(orgLd(C)), ld(websiteLd(lang, C)), ld(pageLd(lang, "", "WebPage", X.home(S.shop), C.settings.tagline))],
+  lastmod: newest(products),
+  ssr: {
+    h1: X.home(S.shop),
+    intro: C.settings.tagline,
+    body: typesInUse
+      .map(tp => {
+        const l = listOf(lang, ids(ranked.filter(p => typeOf(p) === tp).slice(0, 8)));
+        return `<h2><a href="${esc(hrefOf(lang, tp))}">${esc(X.type[tp].name)}</a></h2>${ssrList(lang, l)}`;
+      })
+      .join("")
+  }
+}));
+// „21 kvapas“, „5 kvapai“, „12 kvapų“ (LT skaitvardžio derinimas)
+const nFragrances = (lang, n) =>
+  lang === "lt" ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kvapas" : n % 10 >= 2 && (n % 100 < 10 || n % 100 > 20) ? "kvapai" : "kvapų"}` : `${n} ${n === 1 ? "fragrance" : TX[lang].fragrances}`;
+const listDesc = (lang, list) =>
+  `${nFragrances(lang, list.length)}: ${list
     .slice(0, 5)
     .map(p => p.name)
-    .join(", ")}${list.length > 5 ? TX[lang].andMore : ""}.`;
-if (PERF) page("kvepalai/index.html", (lang, C, X) => ({ route: "kvepalai", title: `${X.perfumes} | ${S.shop}`, desc: listDesc(lang, listOf(lang, ids(perfumes))) }));
-for (const tp of Object.keys(TYPE_PAGE).filter(tp => tp !== "kvepalai")) {
-  const list = products.filter(p => typeOf(p) === tp);
-  if (list.length) page(`${tp}/index.html`, (lang, C, X) => ({ route: tp, title: `${X.type[tp].name} | ${S.shop}`, desc: productList(lang, listOf(lang, ids(list)), X.type[tp].what) }));
-}
-for (const g of ["moterims", "vyrams", "unisex"])
-  page(`${g}.html`, (lang, C, X) => ({
-    route: g,
-    title: `${X.gender[g]} | ${S.shop}`,
-    desc: listDesc(lang, listOf(lang, ids((PERF ? perfumes : products).filter(p => p.gender === g || (p.gender === "unisex" && g !== "unisex")))))
-  }));
-if (PERF) page("meginukai.html", (lang, C, X) => ({ route: "meginukai", title: `${X.samplesTitle} | ${S.shop}`, desc: X.samplesDesc(perfumes.filter(p => Number(p.sample) > 0).length) }));
-for (const c of categories)
-  page(`kategorija/${c.id}.html`, (lang, C) => {
-    const cl = C.categories.find(x => x.id === c.id) || c;
-    return { route: `kategorija/${c.id}`, title: `${cl.name} | ${S.shop}`, desc: cl.description || listDesc(lang, listOf(lang, ids(products.filter(p => (p.categories || []).includes(c.id))))) };
+    .join(", ")}${list.length > 5 ? TX[lang].andMore : ""}. ${TX[lang].listTail()}`;
+for (const tp of typesInUse) {
+  const list = ranked.filter(p => typeOf(p) === tp);
+  listPage(`${tp}/index.html`, tp, list, (lang, C, X, l) => {
+    const Z = SEO_TX[lang];
+    return {
+      h1: Z.typeTitle[tp],
+      crumb: X.type[tp].name,
+      intro: Z.typeIntro[tp],
+      desc: tp === "kvepalai" ? listDesc(lang, l) : `${Z.typeIntro[tp]} ${Z.freeShip()}`
+    };
   });
+}
+for (const g of ["moterims", "vyrams", "unisex"]) {
+  const list = (PERF ? perfumes : ranked).filter(p => p.gender === g || (p.gender === "unisex" && g !== "unisex"));
+  listPage(`${g}.html`, g, list, (lang, C, X, l) => ({ h1: X.gender[g], desc: listDesc(lang, l), intro: listDesc(lang, l) }));
+}
+if (PERF) page("meginukai.html", (lang, C, X) => ({ route: "meginukai", title: `${X.samplesTitle} | ${S.shop}`, desc: X.samplesDesc(perfumes.filter(p => Number(p.sample) > 0).length), crumbs: [[X.home1, ""], [X.samplesTitle, "meginukai"]], ssr: { h1: X.samplesTitle, intro: X.samplesDesc(perfumes.filter(p => Number(p.sample) > 0).length), body: ssrList(lang, listOf(lang, ids(perfumes.filter(p => Number(p.sample) > 0)))) } }));
+for (const c of categories) {
+  const list = ranked.filter(p => (p.categories || []).includes(c.id));
+  listPage(`kategorija/${c.id}.html`, `kategorija/${c.id}`, list, (lang, C, X, l) => {
+    const cl = C.categories.find(x => x.id === c.id) || c;
+    return { h1: cl.name, desc: cl.description || listDesc(lang, l), intro: cl.description || "" };
+  });
+}
 for (const p0 of products)
   page(`${typeOf(p0)}/${p0.id}.html`, (lang, C, X) => {
+    const Z = SEO_TX[lang];
     const p = C.products.find(x => x.id === p0.id) || p0;
     const ty = typeOf(p);
     const perf = ty === "kvepalai";
     const kind = perf ? CONC[p.conc] || p.conc : X.type[ty].one;
-    const route = `${ty}/${p.id}`;
-    const url = `${SITE}/${routeFor(lang, route)}`;
-    const prices = p.sizes.map(s => s.price);
-    const notes = [...p.notes.top, ...p.notes.heart, ...p.notes.base].slice(0, 5).map(n => noteName(lang, n)).join(", ");
+    const route = prodRoute(p);
+    const url = urlOf(routeFor(lang, route));
+    const sizes = priced(p);
+    const low = sizes.length ? Math.min(...sizes.map(s => Number(s.price))) : 0;
+    const one = sizes.length === 1 && sizeTxt(sizes[0]);
+    // „Kvapni žvakė JADORE“ jau turi rūšį pavadinime - nekartojame („Kvapni žvakė JADORE - Kvapni žvakė“)
+    const named = foldKey(p.name).includes(foldKey(kind));
+    const h1 = `${p.name}${named ? "" : ` - ${kind}`}`;
+    const notes = [...p.notes.top, ...p.notes.heart, ...p.notes.base].slice(0, 3).map(n => noteName(lang, n)).join(", ");
     const insp = S.inspired?.show !== false && p.inspired ? X.insp(p.inspired) : "";
-    const sizeTxt = s => (s.unit === "vnt" ? "" : `${s.ml} ${s.unit || "ml"}`);
-    const scentTxt = notes ? X.scent(famOf(lang, p.family), notes) : "";
-    const desc = `${insp}${p.tagline ? `${p.tagline}. ` : ""}${scentTxt}${p.sizes.map(sizeTxt).filter(Boolean).join(" / ")}${p.sizes.some(sizeTxt) ? " " : ""}${X.from} ${X.money(Math.min(...prices))}${
-      perf && Number(p.sample) > 0 ? X.sample(X.money(Number(p.sample))) : ""
-    }.`.slice(0, 300);
+    const scentTxt = notes ? `${X.notes}: ${notes}. ` : "";
+    const priceRaw = `${one ? `${one} - ` : ""}${sizes.length > 1 ? `${X.from} ` : ""}${X.money(low)}${perf && Number(p.sample) > 0 ? X.sample(X.money(Number(p.sample))) : ""}.`;
+    const priceTxt = priceRaw.charAt(0).toUpperCase() + priceRaw.slice(1);
+    const desc = clip(`${insp}${p.tagline ? `${p.tagline.replace(/[.!]+$/, "")}. ` : ""}${scentTxt}${priceTxt}`);
     const image = p.images?.length ? p.images.map(i => new URL(i, `${SITE}/`).href) : [`${SITE}/${ogFile(p.id)}`];
     const reviews = (p.reviews || []).filter(r => r?.name && r?.text);
     const rated = reviews.filter(r => r.rating);
+    const alcohol = perf || ty === "purskikliai";
+    const avail = inStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+    const money2 = n => Math.round(Number(n) * 100) / 100;
+    const offers = sizes.map(s => ({
+      "@type": "Offer",
+      ...(sizes.length > 1 ? { name: sizeTxt(s) || kind, sku: `${p.id}-${s.ml}` } : { sku: p.id }),
+      url,
+      price: money2(s.price),
+      priceCurrency: CUR,
+      availability: avail,
+      itemCondition: "https://schema.org/NewCondition",
+      ...(s.was > s.price
+        ? {
+            priceSpecification: [
+              { "@type": "UnitPriceSpecification", price: money2(s.price), priceCurrency: CUR },
+              { "@type": "UnitPriceSpecification", priceType: "https://schema.org/StrikethroughPrice", price: money2(s.was), priceCurrency: CUR }
+            ]
+          }
+        : {}),
+      seller: { "@type": "Organization", "@id": ORG_ID, name: S.shop },
+      shippingDetails: shippingLd(alcohol, Number(s.price)),
+      hasMerchantReturnPolicy: RETURN_LD
+    }));
     const product = {
       "@context": "https://schema.org",
       "@type": "Product",
+      "@id": `${url}#product`,
       name: perf ? `${p.name} ${kind}` : p.name,
       description: p.desc,
       image,
       sku: p.id,
       category: X.type[ty].name,
       brand: { "@type": "Brand", name: S.shop },
-      inLanguage: lang,
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: (S.currency || "eur").toUpperCase(),
-        lowPrice: Math.min(...prices),
-        highPrice: Math.max(...prices),
-        offerCount: p.sizes.length,
-        availability: inStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        url
-      }
+      ...(one ? { size: one } : {}),
+      ...(offers.length ? { offers: offers.length === 1 ? offers[0] : offers } : {})
     };
     if (reviews.length)
       product.review = reviews.slice(0, 10).map(r => ({
@@ -432,59 +732,119 @@ for (const p0 of products)
         ratingValue: Math.round((rated.reduce((sum, r) => sum + r.rating, 0) / rated.length) * 10) / 10,
         reviewCount: rated.length
       };
-    const crumbs = {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: X.home1, item: `${SITE}/${routeFor(lang, "")}` },
-        { "@type": "ListItem", position: 2, name: X.type[ty].name, item: `${SITE}/${routeFor(lang, ty)}` },
-        { "@type": "ListItem", position: 3, name: p.name, item: url }
-      ]
-    };
+    const title = `${h1}${one ? ` ${one}` : ""} | ${S.shop}`;
+    const same = p.scent ? listOf(lang, ids(ranked.filter(x => x.scent === p.scent && x.id !== p.id))) : [];
+    const more = listOf(lang, ids(ranked.filter(x => typeOf(x) === ty && x.id !== p.id && !same.some(y => y.id === x.id)).slice(0, 8)));
+    const imgs = (p.images || [])
+      .slice(0, 4)
+      .map((src, i, a) => `<img src="${esc(src)}" alt="${esc(p.name)}${a.length > 1 ? ` - ${i + 1} / ${a.length}` : ""}" ${i ? 'loading="lazy" ' : ""}decoding="async" />`)
+      .join("");
+    const priceRows = sizes.map(s => `<li>${esc(sizeTxt(s) || kind)} - ${esc(X.money(Number(s.price)))}${s.was > s.price ? ` <s>${esc(X.money(Number(s.was)))}</s>` : ""}</li>`).join("");
     return {
       route,
-      title: `${p.name} - ${kind} | ${S.shop}`,
+      title,
       desc,
       image: fs.existsSync(path.join(src, "public", "og", `${p.id}.jpg`)) ? `${SITE}/og/${p.id}.jpg` : image[0],
       type: "product",
-      extra: [ld(product), ld(crumbs)],
-      noscript: `<h1>${esc(p.name)} - ${esc(kind)}</h1>${insp ? `<p>${esc(insp.trim())}</p>` : ""}<p>${esc(p.desc)}</p><p>${esc(desc)}</p>${storyText(p, ty, lang)}`
+      crumbs: [[X.home1, ""], [X.type[ty].name, ty], [p.name, route]],
+      images: image,
+      lastmod: p0.updated || "",
+      extra: [ld(product), ld({ ...pageLd(lang, route, "ItemPage", title.replace(` | ${S.shop}`, ""), desc), mainEntity: { "@id": `${url}#product` } })],
+      ssr: {
+        h1,
+        intro: insp.trim(),
+        body: `${imgs}${priceRows ? `<p><b>${esc(Z.price)}:</b></p><ul>${priceRows}</ul>` : ""}<p>${esc(inStock(p) ? Z.inStock : Z.outStock)}</p>${paras(p.desc)}${storyText(p, ty, lang)}${
+          same.length ? `<h2>${esc(Z.sameScent)}</h2>${ssrList(lang, same)}` : ""
+        }${more.length ? `<h2><a href="${esc(hrefOf(lang, ty))}">${esc(Z.more(X.type[ty].name))}</a></h2>${ssrList(lang, more)}` : ""}`
+      }
     };
   });
-page("pagalba.html", (lang, C, X) => {
+// Informaciniai puslapiai: H1, tekstas ir nuorodos statiniame HTML
+const infoPage = (file, route, mk) =>
+  page(file, (lang, C, X) => {
+    const o = mk(lang, C, X);
+    return {
+      route,
+      title: `${o.title} | ${S.shop}`,
+      desc: clip(o.desc),
+      noindex: o.noindex,
+      crumbs: [[X.home1, ""], [o.crumb || o.title, route]],
+      extra: [ld(pageLd(lang, route, o.ldType || "WebPage", o.title, clip(o.desc)))],
+      ssr: { h1: o.h1 || o.title, intro: o.intro ?? o.desc, body: o.body || "" }
+    };
+  });
+infoPage("pagalba.html", "pagalba", (lang, C, X) => {
   const [title, desc] = X.help();
-  return { route: "pagalba", title: `${title} | ${S.shop}`, desc };
+  const k = PERF ? "faq" : "faqH";
+  const qa = [
+    [`${k}.lasts.q`, `${k}.lasts.a`],
+    [`${k}.choose.q`, `${k}.choose.a`],
+    [`${k}.return.q`, `${k}.return.a`, { n: S.returnDays || 14 }],
+    ["faq.ship.q", "faq.ship.a", { d: nb(CAT[lang].settings.dispatch || (lang === "en" ? "1-2 business days" : "1-2 d. d.")) }],
+    ["faq.account.q", "faq.account.a"]
+  ];
+  return {
+    title,
+    crumb: SEO_TX[lang].links.pagalba.split(":")[0],
+    desc,
+    body: `<h2>${esc(SEO_TX[lang].faq)}</h2><dl>${qa.map(([q, a, v]) => `<dt>${esc(tr(lang, q))}</dt><dd>${esc(tr(lang, a, v))}</dd>`).join("")}</dl><p><a href="${esc(hrefOf(lang, "salygos"))}">${esc(SEO_TX[lang].links.salygos)}</a></p>`
+  };
 });
-page("apie-mus.html", (lang, C, X) => ({ route: "apie-mus", title: `${X.about} | ${S.shop}`, desc: C.settings.story?.text || C.settings.tagline }));
-const ranked = [...products].sort((a, b) => a.rank - b.rank);
-page("visos-prekes.html", (lang, C, X) => ({ route: "visos-prekes", title: `${X.all} | ${S.shop}`, desc: listDesc(lang, listOf(lang, ids(ranked.slice(0, 8)))) }));
-page("bestselleriai.html", (lang, C, X) => ({ route: "bestselleriai", title: `${X.best} | ${S.shop}`, desc: listDesc(lang, listOf(lang, ids(ranked.slice(0, 8)))) }));
-const onSaleList = products.filter(p => p.sizes.some(sz => sz.was > sz.price));
-page("nuolaidos.html", (lang, C, X) => ({
-  route: "nuolaidos",
-  title: `${X.sale} | ${S.shop}`,
-  desc: onSaleList.length ? listDesc(lang, listOf(lang, ids(onSaleList))) : X.saleNone(),
-  noindex: !onSaleList.length
-}));
-page("atsiliepimai.html", (lang, C, X) => ({ route: "atsiliepimai", title: `${X.reviews} | ${S.shop}`, desc: X.reviewsDesc() }));
-page("verslui.html", (lang, C, X) => ({ route: "verslui", title: `${X.biz} | ${S.shop}`, desc: C.settings.business?.text || X.bizDesc }));
+infoPage("apie-mus.html", "apie-mus", (lang, C, X) => ({ title: X.about, desc: C.settings.story?.text || C.settings.tagline, ldType: "AboutPage", intro: "", body: paras(C.settings.story?.text || C.settings.tagline) }));
+listPage("visos-prekes.html", "visos-prekes", ranked, (lang, C, X, l) => ({ h1: X.all, crumb: SEO_TX[lang].links["visos-prekes"], desc: listDesc(lang, l), intro: listDesc(lang, l) }));
+listPage("bestselleriai.html", "bestselleriai", ranked.slice(0, 8), (lang, C, X, l) => ({ h1: X.best, crumb: SEO_TX[lang].links.bestselleriai, desc: listDesc(lang, l), intro: "" }));
+listPage("nuolaidos.html", "nuolaidos", onSaleList, (lang, C, X, l) => ({ h1: X.sale, desc: l.length ? listDesc(lang, l) : X.saleNone(), intro: l.length ? "" : X.saleNone(), noindex: !l.length }));
+infoPage("atsiliepimai.html", "atsiliepimai", (lang, C, X) => {
+  // Tik tikri, patvirtinti atsiliepimai (rašo tik pirkę) - kaip programėlėje
+  const all = C.products.filter(visible).flatMap(p => (p.reviews || []).filter(r => r?.name && r?.text).map(r => ({ ...r, p })));
+  all.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  return {
+    title: X.reviews,
+    desc: X.reviewsDesc(),
+    body: all.length
+      ? `<ul>${all
+          .slice(0, 30)
+          .map(r => `<li><blockquote>${esc(r.text)}</blockquote><p>${esc(r.name)}${r.rating ? ` - ${r.rating}/5` : ""} · <a href="${esc(hrefOf(lang, prodRoute(r.p)))}">${esc(r.p.name)}</a></p></li>`)
+          .join("")}</ul>`
+      : ""
+  };
+});
+infoPage("verslui.html", "verslui", (lang, C, X) => ({ title: X.biz, crumb: SEO_TX[lang].links.verslui, desc: C.settings.business?.text || X.bizDesc }));
 page("naujienlaiskis.html", (lang, C, X) => ({ route: "naujienlaiskis", title: `${X.news} | ${S.shop}`, noindex: true }));
 // v36: „Atrasti“ be kvepalų - kvapo rinkiniai (bendras kvapas, bent 2 formos), pagal originalą, kambarių gidas
 if (!PERF) {
   const by = new Map();
-  for (const p of products) if (p.scent && typeOf(p) !== "kvepalai") (by.get(p.scent) || by.set(p.scent, []).get(p.scent)).push(p);
+  for (const p of ranked) if (p.scent && typeOf(p) !== "kvepalai") (by.get(p.scent) || by.set(p.scent, []).get(p.scent)).push(p);
   const sets = [...by].filter(([, l]) => l.length > 1);
-  page("rinkiniai.html", (lang, C, X) => ({ route: "rinkiniai", title: `${X.sets} | ${S.shop}`, desc: X.setsDesc(sets.length) }));
+  const scentName = id => (catalog.scents || []).find(s => s.id === id)?.name || id.toUpperCase();
+  const setLinks = (lang, X) =>
+    `<ul>${sets.map(([id, list]) => `<li><a href="${esc(hrefOf(lang, `rinkiniai/${id}`))}">${esc(X.set(scentName(id), list[0]?.inspired || ""))}</a></li>`).join("")}</ul>`;
+  infoPage("rinkiniai.html", "rinkiniai", (lang, C, X) => ({ title: X.sets, crumb: SEO_TX[lang].sets, desc: X.setsDesc(sets.length), ldType: "CollectionPage", body: setLinks(lang, X) }));
   for (const [id, list] of sets)
     page(`rinkiniai/${id}.html`, (lang, C, X) => {
       const l = listOf(lang, ids(list));
-      const name = (catalog.scents || []).find(s => s.id === id)?.name || id.toUpperCase();
+      const name = scentName(id);
       const insp = l[0]?.inspired || "";
-      return { route: `rinkiniai/${id}`, title: `${X.set(name, insp)} | ${S.shop}`, desc: X.setDesc(name, l.map(p => p.name).join(", ")), noscript: `<h1>${esc(X.set(name, insp))}</h1><ul>${l.map(p => `<li>${esc(p.name)}</li>`).join("")}</ul>` };
+      const route = `rinkiniai/${id}`;
+      const desc = clip(X.setDesc(name, l.map(p => p.name).join(", ")));
+      return {
+        route,
+        title: `${X.set(name, insp)} | ${S.shop}`,
+        desc,
+        crumbs: [[X.home1, ""], [SEO_TX[lang].sets, "rinkiniai"], [name, route]],
+        lastmod: newest(list),
+        extra: [ld(pageLd(lang, route, "CollectionPage", X.set(name, insp), desc)), ld(itemListLd(lang, l))],
+        ssr: { h1: X.set(name, insp), intro: X.setDesc(name, l.map(p => p.name).join(", ")), body: ssrList(lang, l) }
+      };
     });
   const brands = [...new Set(products.map(p => String(p.inspired || "").split(" - ")[0].trim()).filter(Boolean))].sort();
-  page("originalai.html", (lang, C, X) => ({ route: "originalai", title: `${X.orig} | ${S.shop}`, desc: X.origDesc(brands.slice(0, 12).join(", ")) }));
-  page("kambariu-gidas.html", (lang, C, X) => ({ route: "kambariu-gidas", title: `${X.rooms} | ${S.shop}`, desc: X.roomsDesc }));
+  infoPage("originalai.html", "originalai", (lang, C, X) => ({ title: X.orig, crumb: SEO_TX[lang].links.originalai, desc: X.origDesc(brands.slice(0, 12).join(", ")), ldType: "CollectionPage", body: setLinks(lang, X) }));
+  infoPage("kambariu-gidas.html", "kambariu-gidas", (lang, C, X) => ({
+    title: X.rooms,
+    crumb: SEO_TX[lang].links["kambariu-gidas"],
+    desc: X.roomsDesc,
+    body: `<ul>${typesInUse.map(tp => `<li><a href="${esc(hrefOf(lang, tp))}">${esc(SEO_TX[lang].typeTitle[tp])}</a> - ${esc(SEO_TX[lang].typeIntro[tp])}</li>`).join("")}</ul>`
+  }));
 }
 for (const f of ["krepselis", "megstami", "paskyra", "admin", ...(PERF ? ["testas", "rinkinys"] : [])])
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
@@ -549,7 +909,7 @@ const fill = (str, lang) => {
   return str
     .replace(/\{\{company\.(\w+)\}\}/g, (_, k) => esc(c[k] ?? ""))
     .replace(/\{\{companyLine\}\}/g, () => companyLine(lang))
-    // v38: PVM kodas - jei įmonė PVM mokėtoja; kitaip - „ne PVM mokėtojas“ (pirkimo sąlygose)
+    // v39: PVM kodas - jei įmonė PVM mokėtoja; kitaip - „ne PVM mokėtojas“ (pirkimo sąlygose)
     .replace(/\{\{companyVat\}\}/g, () =>
       filled(c.vat) ? esc(lang === "en" ? `, VAT number ${c.vat}` : `, PVM mokėtojo kodas ${c.vat}`) : lang === "en" ? ", not registered for VAT" : ", ne PVM mokėtojas"
     )
@@ -578,7 +938,7 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
     const route = routeFor(lang, slug);
     const hidden = lang === "en" && !EN_PUBLIC;
     const alt = EN_PUBLIC && langs.length > 1 && !noindex;
-    if (!noindex && !hidden) sitemap.push(`${SITE}/${route}`);
+    if (!noindex && !hidden) sitemap.push({ loc: `${SITE}/${route}`, alt: alt ? { lt: `${SITE}/${slug}`, en: `${SITE}/${routeFor("en", slug)}` } : null, images: [], lastmod: "" });
     const head = [
       `<base href="${BASE}" />`,
       `<link rel="canonical" href="${SITE}/${route}" />`,
@@ -599,10 +959,14 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
 }
 
 // 6. sitemap.xml ir robots.txt
-const today = new Date().toISOString().slice(0, 10);
+// v38: sitemap.xml su kalbų poromis (xhtml:link hreflang) ir prekių nuotraukomis (image:image); lastmod - tik tikra
+// prekės pakeitimo data (products.updated_at; sąrašams - naujausios prekės), ne surinkimo diena (tokią Google ignoruoja)
+const smAlt = a => (a ? ["lt", "en"].map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(a[l])}"/>`).concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${esc(a.en)}"/>`).join("") : "");
 fs.writeFileSync(
   path.join(site, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(u => `  <url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemap
+    .map(u => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}${smAlt(u.alt)}${(u.images || []).slice(0, 10).map(i => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("")}</url>`)
+    .join("\n")}\n</urlset>\n`
 );
 fs.writeFileSync(
   path.join(site, "robots.txt"),

@@ -1,4 +1,4 @@
-# Stripe mokėjimai (v38)
+# Stripe mokėjimai (v39)
 
 Parduotuvė naudoja **Stripe Checkout** (Stripe puslapis): kortelė, Apple Pay, Google Pay, Link ir kiti būdai, įjungti
 Stripe → Settings → Payment methods. Apple Pay domeno patvirtinti nereikia - Checkout veikia Stripe domene.
