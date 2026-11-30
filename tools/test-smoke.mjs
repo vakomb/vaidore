@@ -336,9 +336,21 @@ async function run(viewport) {
   check((await page.locator("#homeRails .card").count()) > 8, "pradžia: karuselės su kvapais");
   if (!mobile) {
     const nav = page.locator("#homeRails .railNav:not([hidden])").first();
+    const wrap = page.locator("#homeRails .railWrap:has(.railNav:not([hidden]))").first();
     const before = await nav.locator(".railPage").textContent();
-    await nav.locator('[data-rail-step="1"]').click();
-    check(await until(async () => (await nav.locator(".railPage").textContent()) !== before), `karuselė: rodyklė „pirmyn“ (${before} → kitas puslapis)`);
+    // v37: kompiuteryje rodyklės - kairėje / dešinėje (32-edges.js), pradžioje kairės nėra; apačioje - tik „1/N“
+    check(
+      (await wrap.locator(".edgeNext.on").isVisible()) && !(await wrap.locator(".edgePrev").isVisible()) && (await nav.locator(".railBtn").first().isHidden()),
+      "karuselė kompiuteryje: rodyklė dešinėje, kairės pradžioje nėra, apačioje - „1/N“"
+    );
+    check((await wrap.locator(".edgeNext").getAttribute("aria-label")) === "Pirmyn", "karuselė: rodyklės aria-label");
+    await wrap.locator(".edgeNext").focus();
+    await page.keyboard.press("Enter");
+    check(await until(async () => (await nav.locator(".railPage").textContent()) !== before), `karuselė: rodyklė „pirmyn“ klaviatūra (${before} → kitas puslapis)`);
+    check(await until(async () => wrap.locator(".edgePrev").isVisible()), "karuselė: nuslinkus - rodyklė kairėje");
+    await wrap.locator(".rail").evaluate(r => r.scrollTo({ left: 0, behavior: "auto" }));
+  } else {
+    check((await page.locator("#homeRails .edgeBtn").first().isHidden()) && (await page.locator("#homeRails .edgeBtn").count()) > 0, "telefone: šoninių rodyklių nėra - slenkama pirštu");
   }
   check((await page.locator("#homeRails .card [data-fav]").count()) === 0, "pradžia: karuselių kortelėse širdelių nėra");
   // v31f: pavadinimas - juodoje juostoje, po ja paantraštė ir „Peržiūrėti viską“ (kiekviename skyriuje)

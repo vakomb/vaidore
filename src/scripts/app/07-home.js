@@ -137,6 +137,7 @@ function bindRails(root = document) {
       { passive: true }
     );
   });
+  bindEdges(root); // v37: rodyklės kairėje / dešinėje kompiuteryje (32-edges.js)
 }
 document.addEventListener("click", e => {
   const b = e.target instanceof Element && e.target.closest("[data-rail-step]");
@@ -168,9 +169,8 @@ function renderHome() {
   const disc = PERF ? "" : discoverHomeHTML();
   $("#homeDiscover").innerHTML = disc;
   $("#homeDiscover").hidden = !disc;
-  bindRails($("#view-home"));
-
   renderReviews($("#homeReviews"), PRODUCTS, { band: true, title: t("reviews.homeTitle"), line: t("reviews.homeLine") });
+  bindRails($("#view-home"));
   startHeroAuto();
 }
 // Pardavėjo rekvizitai (settings.company) - neužpildyti laukai „[…]“ nerodomi
