@@ -18,14 +18,28 @@ function lineHTML(l) {
         .map(id => `<span>${artImg(BY_ID.get(id))}</span>`)
         .join("")}</div>`
     : `<a class="art" href="${productUrl(p)}${l.ml === SAMPLE_ML ? "?ml=2" : ""}" data-nav style="--tint:${p.look.tint}" aria-hidden="true" tabindex="-1">${artImg(p)}</a>`;
+  // v38: nuolaidos (promo.js) - eilutės kaina su nuolaida, perbraukta sena ir nuolaidos pavadinimas; dovana - nemokamai
+  const pl = pricedLine(l);
+  const tags = (pl?.promos || []).map(id => promoLabel(promoById(id))).filter(Boolean);
   const name = disc
     ? `<b>${esc(DISC.name)}</b><small>${esc(l.picks.map(id => BY_ID.get(id).name).join(", "))}</small>`
-    : `<a href="${productUrl(p)}${l.ml === SAMPLE_ML ? "?ml=2" : ""}" data-nav>${esc(p.name)}</a><small>${esc(sizeLabel(l.ml, p))} · ${esc(isPerfume(p) ? p.conc : TYPE.get(typeOf(p)).one)}</small>`;
-  return `<div class="line" data-line="${esc(lineKey(l))}">
+    : `<a href="${productUrl(p)}${l.ml === SAMPLE_ML ? "?ml=2" : ""}" data-nav>${esc(p.name)}</a><small>${esc(sizeLabel(l.ml, p))} · ${esc(isPerfume(p) ? p.conc : TYPE.get(typeOf(p)).one)}</small>${
+        tags.length ? `<span class="lineTags">${tags.map(x => `<span class="lineTag${l.gift ? " gift" : ""}">${glyph(l.gift ? "gift" : "tag")}${esc(x)}</span>`).join("")}</span>` : ""
+      }`;
+  const price = l.gift
+    ? `<span class="linePrice"><s class="money">${eur(unit)}</s><b>${t("common.free")}</b></span>`
+    : pl?.disc
+      ? `<span class="linePrice"><s class="money">${eur(unit * l.qty)}</s><b class="money">${eur(pl.total / 100)}</b></span>`
+      : `<span class="linePrice money">${eur(unit * l.qty)}</span>`;
+  return `<div class="line${l.gift ? " isGift" : ""}" data-line="${esc(lineKey(l))}">
 ${art}
 <div class="lineName">${name}</div>
-<span class="linePrice money">${eur(unit * l.qty)}</span>
-<div class="stepper"><div class="step"><button class="stepBtn" data-step="-1" aria-label="${t("common.less")}">${glyph(l.qty === 1 ? "x" : "minus")}</button><output aria-live="polite">${l.qty}</output><button class="stepBtn" data-step="1" aria-label="${t("common.more")}"${l.qty >= SET.maxQty ? " disabled" : ""}>${glyph("plus")}</button></div>${l.qty > 1 ? `<span class="unit money">${eur(unit)} ${t("cart.perUnit")}</span>` : ""}${disc ? `<button class="linkBtn" data-disc-edit="${esc(lineKey(l))}">${t("common.change")}</button>` : ""}</div>
+${price}
+<div class="stepper"><div class="step"><button class="stepBtn" data-step="-1" aria-label="${t(l.gift ? "common.remove" : "common.less")}">${glyph(l.qty === 1 ? "x" : "minus")}</button>${
+    l.gift ? "" : `<output aria-live="polite">${l.qty}</output><button class="stepBtn" data-step="1" aria-label="${t("common.more")}"${l.qty >= SET.maxQty ? " disabled" : ""}>${glyph("plus")}</button>`
+  }</div>${l.qty > 1 ? `<span class="unit money">${eur(unit)} ${t("cart.perUnit")}</span>` : ""}${disc ? `<button class="linkBtn" data-disc-edit="${esc(lineKey(l))}">${t("common.change")}</button>` : ""}${
+    l.gift ? `<button class="linkBtn" type="button" data-gift-pick="${esc(l.gift)}">${t("common.change")}</button>` : ""
+  }</div>
 </div>`;
 }
 function deliveryHTML() {
@@ -104,17 +118,27 @@ function renderCart() {
   const sub = cartSubtotal();
   const sp = shipPrice();
   const gift = giftPrice();
-  root.innerHTML = `<div class="cartMain">${shipBoxHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div>
+  const pc = cartPricing();
+  root.innerHTML = `<div class="cartMain">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div>
 <div class="cartOpts">${deliveryHTML()}${giftHTML()}</div></div>
 <aside class="cartSide"><div class="sum">
 <div class="sumRow"><span>${t("cart.items", { n: cartCount() })}</span><b class="money">${eur(sub)}</b></div>
+${discountRowsHTML(pc)}
 ${gift ? `<div class="sumRow"><span>${t("cart.giftWrap")}</span><b class="money">${eur(gift)}</b></div>` : ""}
 <div class="sumRow"><span>${t("cart.delivery")}</span><b class="money">${sp === 0 ? t("common.free") : sp == null ? t("common.from", { price: eur(minShipping()) }) : eur(sp)}</b></div>
-<div class="sumRow total"><span>${t("cart.total")}</span><b class="money">${eur(sub + gift + (sp ?? minShipping()))}</b></div>
+<div class="sumRow total"><span>${t("cart.total")}</span><b class="money">${eur(pc.total / 100 + gift + (sp ?? minShipping()))}</b></div>
+${promoCodeHTML()}
 <p class="sumNote">${t("cart.sumNote")}</p>
 </div>
 <div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.pay")}</button>
 <p class="payNote">${glyph("card")}${t("cart.payNote")}</p></div></aside>`;
+}
+// v38: pritaikytos nuolaidos suvestinėje (dovanos - eilutėse, ne čia)
+function discountRowsHTML(pc) {
+  return pc.applied
+    .filter(a => a.amount > 0 && a.kind !== "gift")
+    .map(a => `<div class="sumRow sumDisc"><span>${esc(promoLabel(promoById(a.id)))}</span><b class="money">-${eur(a.amount / 100)}</b></div>`)
+    .join("");
 }
 function emptyBagSVG() {
   return '<svg viewBox="0 0 84 84" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 30h44l-3.5 38.5a4.5 4.5 0 0 1-4.5 4H28a4.5 4.5 0 0 1-4.5-4z"/><path d="M32 30v-4a10 10 0 0 1 20 0v4"/><path d="M36 50c2 2.6 10 2.6 12 0" opacity=".6"/></svg>';
@@ -124,10 +148,11 @@ function miniHTML(added) {
   if (!state.cart.length)
     return `<header class="drawerHead"><h2 id="miniTitle">${t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
 <div class="drawerBody"><div class="empty">${emptyBagSVG()}<h3>${t("cart.empty")}</h3><p>${nb(t(PERF ? "cart.emptyText" : "cart.emptyTextH"))}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("cart.continue")}</a></div></div>`;
-  const sub = cartSubtotal();
+  const pc = cartPricing();
+  const save = (pc.discount - pc.applied.filter(a => a.kind === "gift").reduce((s, a) => s + a.amount, 0)) / 100;
   return `<header class="drawerHead"><h2 id="miniTitle">${added ? t("cart.added") : t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
-<div class="drawerBody">${shipBoxHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div></div>
-<footer class="drawerFoot"><div class="miniTotal"><span>${t("cart.items", { n: cartCount() })}</span><b class="money">${eur(sub)}</b></div>
+<div class="drawerBody">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div></div>
+<footer class="drawerFoot">${save > 0 ? `<div class="miniSave"><span>${t("promo.saved")}</span><b class="money">-${eur(save)}</b></div>` : ""}<div class="miniTotal"><span>${t("cart.items", { n: cartCount() })}</span><b class="money">${eur(pc.total / 100)}</b></div>
 <div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.checkout")}</button><button class="btn ghost block" type="button" data-sheet-close>${t("cart.continue")}</button></div></footer>`;
 }
 function renderMini(added = null) {
@@ -149,6 +174,7 @@ function onCartClick(e) {
     const res = setQty(key, next);
     if (next <= 0 && res) {
       const name = isDisc(cur.id) ? DISC.name : BY_ID.get(cur.id).name;
+      if (cur.gift) return true;
       toast(t("cart.removed", { name }), { icon: "x", action: t("common.undo"), onAction: () => restoreLine(res.line, res.index) });
     }
     return true;

@@ -17,8 +17,8 @@ function boot() {
   renderHeaderAccount();
   onChange(what => {
     updateBadges();
-    if ((what === "cart" || what === "ship" || what === "gift") && ui.view === "cart") renderCart();
-    if (what === "cart" && overlay.kind === "mini") renderMini();
+    if ((what === "cart" || what === "ship" || what === "gift" || what === "promo") && ui.view === "cart") renderCart();
+    if ((what === "cart" || what === "promo") && overlay.kind === "mini") renderMini();
     if (what === "fav") {
       syncHearts();
       if (ui.view === "fav") renderFav();

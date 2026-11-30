@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { startServer } from "./serve.mjs";
 import { mockSupabase } from "./mock-supabase.mjs";
+import { normPromo, priceCart } from "../supabase/functions/_shared/promo.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -1199,8 +1200,8 @@ await run({ width: 1440, height: 900 });
   await hp.context().close();
   serverH.close();
 }
-// ── v36: parduotuvė be kvepalų (visi kvepalai paslėpti) - „Kvapai“ pagal lytį, be mėginukų / rinkinio / testo,
-// „Atrasti“: kvapo rinkiniai, pagal originalą, kambarių gidas ──
+// ── v36 + v38: parduotuvė be kvepalų (visi kvepalai paslėpti) - „Kvapai“ pagal lytį, be mėginukų / rinkinio / testo;
+// v38: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka, varnelės, pakopų nuolaida), nuolaidos krepšelyje, dovana, kodas ──
 {
   const fam = cat.families[0].id;
   const base = cat.products.find(p => p.id === "vanor");
@@ -1220,29 +1221,36 @@ await run({ width: 1440, height: 900 });
     mk({ id: "purskiklis-unore", name: "Namų purškiklis UNORE", type: "purskikliai", sizes: [{ ml: 250, price: 12.99 }], rank: 403, ...him }),
     mk({ id: "aliejus-unore", name: "Aromatinis aliejus UNORE", type: "aliejai", sizes: [{ ml: 10, price: 6.99 }], rank: 404, ...him })
   );
+  // v38: nuolaidos (lentelė promotions): kvapo rinkinys, dovana prie pirkinio, nuolaidos kodas (viešai nematomas)
+  const SET_PROMO = { id: "kvapo-rinkinys", kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }, { n: 4, pct: 15 }, { n: 5, pct: 20 }] }, i18n: { en: { label: "Scent set" } } };
+  const GIFT_PROMO = { id: "dovana-test", kind: "gift", name: "Aliejus dovanų", label: "Aliejus dovanų", rule: { needs: ["zvakes", "purskikliai"], choices: { types: ["aliejai"] }, qty: 1 } };
+  const CODE_PROMO = { id: "kodas-test", kind: "percent", name: "Kodas", label: "Nuolaidos kodas", code: "TEST10", stack: true, rule: { pct: 10 } };
+  noCat.promos = [SET_PROMO, GIFT_PROMO];
   const noFile = path.join(verify, "catalog-noperf.json");
   fs.writeFileSync(noFile, JSON.stringify(noCat));
   const siteN = path.join(verify, "site-noperf");
   build(siteN, { CATALOG: noFile });
   const serverN = await startServer(siteN, 4185);
-  const { page: np } = await newPage(siteN, { width: 430, height: 932 }, noCat);
+  const { page: np, sb: nsb } = await newPage(siteN, { width: 430, height: 932 }, { ...noCat, promos: [SET_PROMO, GIFT_PROMO, CODE_PROMO] });
   const N = "http://localhost:4185/";
   const noHScroll = () => np.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const unit = (id, price, type) => ({ key: id, id, qty: 1, price, type, scent: "testore", cats: [] });
+  const expect = (...ls) => priceCart(ls, [normPromo(SET_PROMO)]);
   await open(np, N);
-  await np.waitForSelector("#homeDiscover .dcHomeCard");
+  await np.waitForSelector("#homeDiscover .setCard .setShot");
   check(
-    (await np.locator("#homeDiscover .dcHomeCard").count()) === 3 &&
-      !(await np.locator("#homeDiscover").isHidden()) &&
-      (await np.locator('#hdrNav a[href="meginukai"], #hdrNav [data-quiz], footer a[href="meginukai"]').count()) === 0,
-    "v36 pradžia: „Atrasti“ - 3 kortelės; be mėginukų ir kvapo testo nuorodų"
+    (await np.locator("#homeDiscover .setCard").count()) === 2 &&
+      (await np.locator("#homeDiscover .setCard").first().locator(".setShot").count()) === 3 &&
+      (await np.locator('#hdrNav a[href="meginukai"], #hdrNav [data-quiz], footer a[href="meginukai"], a[href="originalai"], a[href="kambariu-gidas"]').count()) === 0,
+    "v38 pradžia: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka); be originalų, kambarių gido, mėginukų"
   );
   await np.click("#menuBtn");
   await np.waitForSelector("#drawer .navTiles");
   check(
-    (await np.locator("#drawer .navTiles a").evaluateAll(a => a.map(x => x.getAttribute("href")))).join() === "rinkiniai,originalai,kambariu-gidas" &&
+    (await np.locator("#drawer .navTiles a").evaluateAll(a => a.map(x => x.getAttribute("href")))).join() === "rinkiniai,bestselleriai,visos-prekes?rikiuoti=new" &&
       (await np.locator("#drawer [data-quiz], #drawer [data-disc], #drawer a[href='meginukai']").count()) === 0 &&
       (await np.locator("#drawer .mHead").allTextContents()).includes("Kvapai"),
-    "v36 meniu: „Kvapai“ (lytis), „Atrasti“ - kvapo rinkiniai, pagal originalą, kambarių gidas"
+    "v38 meniu: „Kvapai“ (lytis), plytelės - kvapo rinkiniai, populiariausi, naujienos"
   );
   await open(np, N + "kvepalai?q=test");
   await np.waitForSelector("#shopGrid");
@@ -1255,46 +1263,95 @@ await run({ width: 1440, height: 900 });
       (await np.locator('#shopGrid a[href^="kvepalai/"]').count()) === 0,
     "v36 „Kvapai moterims“: namų kvapai pagal originalo lytį, be kvepalų"
   );
+  for (const old of ["originalai", "kambariu-gidas"]) {
+    await open(np, N + old);
+    await np.waitForSelector("#dcSets .setCard");
+  }
+  check(new URL(np.url()).pathname === "/rinkiniai", "v38: seni „Pagal originalą“ ir „Kambarių gidas“ nukreipiami į kvapo rinkinius");
   await open(np, N + "rinkiniai");
-  await np.waitForSelector("#dcSets .dcCard");
-  const allSets = await np.locator("#dcSets .dcCard").count();
+  await np.waitForSelector("#dcSets .setCard");
+  const allSets = await np.locator("#dcSets .setCard").count();
+  const upTo = await np.locator('#dcSets .setCard[href="rinkiniai/testore"] .setCardSave').textContent();
   await np.click('[data-dc-gender="vyrams"]');
   check(
-    allSets === 2 && (await np.locator("#dcSets .dcCard:not([hidden])").count()) === 1 && (await np.locator("#dcSets .dcCard:not([hidden]) b").textContent()) === "UNORE" && (await noHScroll()),
-    "v36 kvapo rinkiniai: du rinkiniai, „Vyrams“ - tik UNORE, be horizontalaus slinkimo"
+    allSets === 2 && (await np.locator("#dcSets .setCard:not([hidden])").count()) === 1 && (await np.locator("#dcSets .setCard:not([hidden]) .setCardName").textContent()) === "UNORE" && upTo.includes("-10") && (await noHScroll()),
+    `v38 kvapo rinkiniai: du rinkiniai, „iki -10 %“ (${upTo}), „Vyrams“ - tik UNORE, be horizontalaus slinkimo`
   );
   await open(np, N + "rinkiniai/testore");
-  await np.waitForSelector(".dcSet [data-set-add]");
+  await np.waitForSelector(".setPage [data-set-add]");
+  const money = sel => np.locator(sel).textContent().then(x => x.replace(/\s/g, ""));
+  const e3 = expect(unit("z", 1499, "zvakes"), unit("d", 1699, "difuzoriai"), unit("p", 1299, "purskikliai"));
   const picks = await np.locator("[data-set-pick]:checked").count();
-  await np.locator(".dcFormPick").nth(1).click();
-  const cnt2 = await np.locator("[data-set-count]").textContent();
+  const shots3 = await np.locator(".setHero .setShot:not(.off)").count();
+  const on3 = await np.locator(".setLadder li.on").getAttribute("data-tier");
+  const tot3 = await money("[data-set-total]");
+  await np.locator('.setItem[data-set-item="difuzorius-testore"] .setCheck').click();
+  await np.waitForTimeout(100);
+  const e2 = expect(unit("z", 1499, "zvakes"), unit("p", 1299, "purskikliai"));
+  const tot2 = await money("[data-set-total]");
+  check(
+    picks === 3 && shots3 === 3 && on3 === "3" && tot3 === eur(e3.total / 100) && e3.discount > 0,
+    `v38 rinkinys: 3 formos pažymėtos, bendroje nuotraukoje 3 prekės, pakopa -10 %, suma ${tot3}`
+  );
+  check(
+    (await np.locator("[data-set-count]").textContent()) === "Pasirinktos 2 formos" &&
+      (await np.locator(".setHero .setShot.off").count()) === 1 &&
+      (await np.locator(".setLadder li.on").getAttribute("data-tier")) === "2" &&
+      tot2 === eur(e2.total / 100) &&
+      (await np.locator("[data-set-msg]").textContent()).includes("Pridėkite dar 1 formą - gausite -10 %"),
+    `v38 rinkinys: atžymėjus - nuotraukoje be tos prekės, pakopa -5 %, suma ${tot2}, „Pridėkite dar…“`
+  );
+  await np.locator('.setItem[data-set-item="zvake-testore"] .setItemGo').click();
+  await np.waitForSelector("#productRoot .setBack");
+  const backHref = await np.locator(".setBackLink").getAttribute("href");
+  const inSet = await np.locator("[data-set-toggle]").isChecked();
+  await np.locator(".setBackPick").click();
+  await np.locator(".setBackLink").click();
+  await np.waitForSelector(".setPage [data-set-add]");
+  check(
+    backHref === "rinkiniai/testore" && inSet && (await np.locator("[data-set-pick]:checked").count()) === 1 && (await np.locator('[data-set-pick="zvake-testore"]').isChecked()) === false,
+    "v38 rinkinys → prekė: „Atgal į rinkinį“, varnelė „Rinkinyje“ - nuėmus, rinkinyje prekė nepažymėta"
+  );
+  await np.locator('.setItem[data-set-item="zvake-testore"] .setCheck').click();
   await np.click("[data-set-add]");
   await np.waitForTimeout(300);
   const cart = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").map(l => l.id).sort().join());
+  check(cart === "purskiklis-testore,zvake-testore" && (await noHScroll()), "v38 rinkinys: „Į krepšelį“ įdeda pasirinktas formas");
+  await open(np, N + "krepselis");
+  await np.waitForSelector("#cartRoot .sumDisc");
   check(
-    picks === 3 && cnt2 === "Pasirinkta: 2" && cart === "difuzorius-testore,purskiklis-testore" && (await noHScroll()),
-    "v36 vieno kvapo rinkinys: 3 formos pažymėtos, atžymėjus - 2, „Į krepšelį“ įdeda pasirinktas"
+    (await np.locator("#cartRoot .sumDisc span").first().textContent()) === "Kvapo rinkinys" &&
+      (await money("#cartRoot .sumDisc b")) === `-${eur(e2.discount / 100)}` &&
+      (await np.locator("#cartRoot .line .lineTag").count()) >= 2,
+    `v38 krepšelis: „Kvapo rinkinys“ -${eur(e2.discount / 100)}, eilutėse - nuolaidos žymos`
   );
-  await open(np, N + "originalai");
-  await np.waitForSelector(".dcOrigRow");
-  await np.fill("[data-dc-search] input", "coco");
+  await np.click("#cartRoot [data-gift-pick]");
+  await np.waitForSelector('#sheetBody [data-gift-add="aliejus-unore"]');
+  await np.click('#sheetBody [data-gift-add="aliejus-unore"]');
+  await np.waitForSelector("#cartRoot .line.isGift");
+  const giftLine = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").find(l => l.gift));
+  check(giftLine?.id === "aliejus-unore" && giftLine.gift === "dovana-test" && (await np.locator("#cartRoot .line.isGift").textContent()).includes("Nemokamai"), "v38 dovana: žvakė + purškiklis - aliejus dovanų (pasirenkama, 0 €)");
+  await np.fill("#cartRoot [data-code-form] input", "test10");
+  await np.click("#cartRoot [data-code-form] button");
+  await np.waitForSelector("#cartRoot .codeBox.on");
+  const disc = await np.locator("#cartRoot .sumDisc").allTextContents();
   check(
-    (await np.locator(".dcOrigList li:not([hidden])").count()) === 1 && (await np.locator(".dcOrigList li:not([hidden]) a").getAttribute("href")) === "rinkiniai/testore",
-    "v36 pagal originalą: paieška „coco“ - Chanel Coco Test → TESTORE rinkinys"
+    (await np.locator("#cartRoot .codeChip").textContent()).includes("TEST10") && disc.length === 2 && disc[1].includes("Nuolaidos kodas") && nsb.calls.some(c => c.name === "promo"),
+    "v38 nuolaidos kodas: „test10“ → TEST10, -10 % papildomai (tikrina serveris)"
   );
-  await open(np, N + "kambariu-gidas");
-  await np.waitForSelector("[data-dc-room]");
-  await np.click('[data-dc-room="miegamasis"]');
-  check(
-    new URL(np.url()).searchParams.get("kambarys") === "miegamasis" && (await np.locator("#dcRoom h2").first().textContent()) === "Miegamasis" && (await noHScroll()),
-    "v36 kambarių gidas: pasirinkus kambarį - patarimai ir adresas ?kambarys="
-  );
+  await np.click("#cartRoot [data-step='-1'] >> nth=0");
+  await np.waitForTimeout(300);
+  const left = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").map(l => l.id).sort().join());
+  check(!left.includes("aliejus-unore"), `v38 dovana: sąlyga nebeįvykdyta - dovana pašalinama (${left})`);
   await open(np, N + "zvakes/zvake-testore");
   await np.waitForSelector("#productRoot .dcSetLink");
-  check((await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore", "v36 prekės puslapyje - nuoroda į viso kvapo rinkinį");
+  check(
+    (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && (await np.locator("#productRoot .promoNotes li").count()) >= 1 && !(await np.locator("#productRoot .setBack").count()),
+    "v38 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
+  );
   await open(np, N + "en/scent-sets");
-  await np.waitForSelector("#dcSets .dcCard");
-  check((await np.locator(".dcHead h1").textContent()) === "Scent sets" && fs.existsSync(path.join(siteN, "rinkiniai", "testore.html")) && !fs.existsSync(path.join(siteN, "meginukai.html")), "v36 EN „Scent sets“; statiniai puslapiai - rinkiniai, be mėginukų");
+  await np.waitForSelector("#dcSets .setCard");
+  check((await np.locator(".setsHead h1").textContent()) === "Scent sets" && fs.existsSync(path.join(siteN, "rinkiniai", "testore.html")) && !fs.existsSync(path.join(siteN, "meginukai.html")), "v36 EN „Scent sets“; statiniai puslapiai - rinkiniai, be mėginukų");
   await np.context().close();
   serverN.close();
 }

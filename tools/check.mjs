@@ -124,6 +124,17 @@ for (const f of fs.readdirSync(path.join(root, "src/styles")).filter(f => f.ends
   }
 }
 
+// v38: bendras scope - tas pats vardas dviejuose failuose (function / const) tyliai perrašytų kitą arba sulaužytų skydelį
+{
+  const top = /^(?:export )?(?:async )?(?:function\*? ?|const |let |var |class )([A-Za-z_$][\w$]*)/gm;
+  for (const [dir, extra] of [["src/scripts/app", ["supabase/functions/_shared/promo.js"]], ["src/scripts/admin", []]]) {
+    const where = new Map();
+    const files = [...extra, ...fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith(".js")).map(f => `${dir}/${f}`)];
+    for (const f of files) for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(top)) where.set(m[1], [...(where.get(m[1]) || []), f]);
+    for (const [name, fs2] of where) if (fs2.length > 1) fail(`${dir}: „${name}“ apibrėžtas kelis kartus (${fs2.join(", ")}) - bendrame scope`);
+  }
+}
+
 // 2. JS sintaksė (programėlė kaip vienas scope)
 const html = buildApp();
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);

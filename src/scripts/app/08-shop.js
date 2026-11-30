@@ -242,7 +242,7 @@ function renderShop() {
       ? `<div class="empty" style="grid-column:1/-1"><h3>${esc(t("shop.soon", { name: TYPE.get(shop.type).name }))}</h3><p>${t("shop.soonText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${PERF ? t("type.kvepalai.title") : t("shop.all.title")}</a></div>`
       : shop.special === "nuolaidos" && !filterCount() && !shop.q
       ? `<div class="empty" style="grid-column:1/-1"><h3>${t("shop.noSale")}</h3><p>${t("shop.noSaleText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${PERF ? t("type.kvepalai.title") : t("shop.all.title")}</a></div>`
-      : `<div class="empty" style="grid-column:1/-1">${glyph("search")}<h3>${t("shop.none")}</h3><p>${t("shop.noneText")}</p>${PERF ? `<button class="btn primary" type="button" data-quiz>${glyph("spark")}${t("quiz.cta")}</button>` : `<a class="btn primary" href="originalai" data-nav>${glyph("search")}${t("dc.orig.cta")}</a>`}<button class="btn ghost" type="button" data-reset-filters>${t("shop.showAll")}</button></div>`;
+      : `<div class="empty" style="grid-column:1/-1">${glyph("search")}<h3>${t("shop.none")}</h3><p>${t("shop.noneText")}</p>${PERF ? `<button class="btn primary" type="button" data-quiz>${glyph("spark")}${t("quiz.cta")}</button>` : `<a class="btn primary" href="rinkiniai" data-nav>${glyph("box")}${t("dc.sets.name")}</a>`}<button class="btn ghost" type="button" data-reset-filters>${t("shop.showAll")}</button></div>`;
   $("#shopMore").innerHTML =
     list.length > shop.limit
       ? `<span>${t("shop.shown", { i: shown.length, n: list.length })}</span><button class="btn ghost" type="button" data-shop-more>${t("shop.more")}</button>`

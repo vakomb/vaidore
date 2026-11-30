@@ -184,7 +184,7 @@ onChange(what => {
 
 // ── Katalogas iš duomenų bazės ─────────────────────────
 function catalogFromDb(rows) {
-  const { products, families, categories, links, settings, reviews, scents = [], notes = [] } = rows;
+  const { products, families, categories, links, settings, reviews, scents = [], notes = [], promos = [] } = rows;
   const catsOf = new Map();
   for (const l of links) catsOf.set(l.product_id, [...(catsOf.get(l.product_id) || []), l.category_id]);
   const revOf = new Map();
@@ -195,7 +195,10 @@ function catalogFromDb(rows) {
     families: families.map(f => ({ id: f.id, name: f.name, hint: f.hint, sort: f.sort, visible: f.visible, ...dbI18n(f.i18n) })),
     categories: categories.map(c => ({ id: c.id, name: c.name, description: c.description, image: c.image, sort: c.sort, visible: c.visible, ...dbI18n(c.i18n) })),
     // v29: nuotaikos juosta - bendro kvapo lygiu; natų biblioteka (natos vardas → nuotrauka)
-    scents: scents.filter(s => s.mood_image).map(s => ({ id: s.id, moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "", ...dbI18n(s.i18n) })),
+    // v38: visi kvapai su pavadinimais (kvapo rinkiniams - kaip db-catalog.mjs), nuotaikos juosta - jei įkelta
+    scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
+    // v38: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
+    promos: promos.map(promoRow),
     noteMedia: notes.filter(n => n.name && n.image).map(n => ({ name: n.name, image: n.image })),
     products: products.map(p => ({
       id: p.id,
@@ -243,6 +246,8 @@ function dbI18n(raw) {
       for (const [k, v] of Object.entries(o)) if (typeof v === "string" ? v.trim() : v != null) ((out[lang] ??= {})[I18N_KEYS[k] || k] = v);
   return Object.keys(out).length ? { i18n: out } : {};
 }
+// v38: nuolaidos eilutė katalogui (kaip db-catalog.mjs); kodų čia nėra (RLS rodo tik be kodo)
+const promoRow = r => ({ id: r.id, kind: r.kind, on: r.on !== false, code: r.code || "", name: r.name || "", label: r.label || "", min_total: Number(r.min_total) || 0, starts_at: r.starts_at || null, ends_at: r.ends_at || null, usage_limit: r.usage_limit ?? null, used: r.used || 0, stack: !!r.stack, sort: r.sort || 0, rule: r.rule || {}, i18n: r.i18n || {} });
 // Prekės puslapio laukai (v29, migracija 20261122090000): įrašomi tik užpildyti - katalogas nedidėja
 function pageFields(p) {
   const o = {};
@@ -255,7 +260,7 @@ function pageFields(p) {
 async function fetchCatalog() {
   // Natų biblioteka ir kvapų nuotaikos juosta - nebūtinos (be migracijos lentelės / stulpelių nėra - katalogas vis tiek veikia)
   const optional = path => sbRest(path).then(r => (Array.isArray(r) ? r : []), () => []);
-  const [products, families, categories, links, settings, reviews, scents, notes] = await Promise.all([
+  const [products, families, categories, links, settings, reviews, scents, notes, promos] = await Promise.all([
     sbRest("products?select=*&order=rank.asc"),
     sbRest("families?select=*&order=sort.asc"),
     sbRest("categories?select=*&order=sort.asc"),
@@ -263,9 +268,10 @@ async function fetchCatalog() {
     sbRest("settings?select=data&id=eq.1"),
     sbRest("reviews?select=product_id,name,text,rating,created_at,verified&status=eq.approved&order=created_at.desc"),
     optional("scents?select=*"),
-    optional("note_media?select=name,image")
+    optional("note_media?select=name,image"),
+    optional("promotions?select=id,on,kind,name,label,code,min_total,starts_at,ends_at,usage_limit,used,stack,sort,rule,i18n&on=eq.true&order=sort.asc")
   ]);
-  return catalogFromDb({ products, families, categories, links, settings, reviews, scents, notes });
+  return catalogFromDb({ products, families, categories, links, settings, reviews, scents, notes, promos });
 }
 let lastCatalogJson = "";
 async function refreshCatalog({ rerender = true } = {}) {

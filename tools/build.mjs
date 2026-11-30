@@ -19,6 +19,9 @@ const outArg = args.includes("--out") ? args[args.indexOf("--out") + 1] : null;
 const pretty = args.includes("--pretty");
 
 const read = rel => fs.readFileSync(path.join(src, rel), "utf8");
+// v38: nuolaidų variklis (ESM serveriui) → programėlės bendram scope: „export “ pašalinamas, importų jame nėra
+export const PROMO_SRC = fs.readFileSync(path.join(root, "supabase/functions/_shared/promo.js"), "utf8").replace(/^export /gm, "");
+if (/^\s*import /m.test(PROMO_SRC)) throw new Error("promo.js: importų būti negali (įdedamas į programėlę)");
 const guard = (rel, text) => {
   if (/<\/(style|script)/i.test(text)) throw new Error(`${rel}: literalus </style> ar </script> sulaužytų puslapį`);
   return text;
@@ -96,7 +99,9 @@ export function buildApp(opts = {}) {
       .readdirSync(path.join(src, dir))
       .filter(f => f.endsWith(".js"))
       .sort();
-    const body = files.map(f => `// ── ${f}\n${guard(`${dir}/${f}`, read(`${dir}/${f}`))}`).join("\n");
+    // v38: nuolaidų variklis - tas pats failas kaip serveryje (supabase/functions/_shared/promo.js), be „export“
+    const promo = guard("promo.js", PROMO_SRC);
+    const body = `// ── promo.js (supabase/functions/_shared)\n${promo}\n` + files.map(f => `// ── ${f}\n${guard(`${dir}/${f}`, read(`${dir}/${f}`))}`).join("\n");
     return `<script>\n(() => {\n"use strict";\n${body}\n})();\n</script>`;
   });
   if (opts.head) html = html.replace("</head>", `${opts.head}\n  </head>`);

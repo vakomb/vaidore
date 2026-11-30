@@ -483,6 +483,59 @@ await page.click("[data-confirm-ok]");
 check(await until(() => !sb.db.scents.some(x => x.id === "silko-rytas") && sb.db.products.find(p => p.id === "silko-rytas")?.scent_id == null), "kvapas ištrintas, produktas liko (atsietas)");
 await page.waitForSelector("[data-scent-row]");
 await shot(page, "kvapai");
+// ── v38: Nuolaidos - atskiras skyrius (šablonai, forma pagal rūšį, peržiūra, kodas, kopija, ištrynimas) ──
+sb.db.promotions.push({ id: "kvapo-rinkinys", on: true, kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", code: null, min_total: 0, starts_at: null, ends_at: null, usage_limit: null, used: 3, stack: false, sort: 1, rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }] }, i18n: { en: { label: "Scent set" } }, created_at: "2026-11-01T10:00:00Z" });
+check((await page.locator('.axNav a[href="admin/nuolaidos"]').count()) === 1, "meniu: atskiras skyrius „Nuolaidos“");
+await page.click('.axNav a[href="admin/nuolaidos"]');
+await page.waitForSelector('[data-promo-row="kvapo-rinkinys"]');
+check(
+  (await page.locator("#promoList .igHead").first().textContent()) === "Galioja dabar" && (await page.locator('[data-promo-row="kvapo-rinkinys"]').textContent()).includes("panaudota 3"),
+  "nuolaidos: sąrašas pagal būseną, panaudojimų skaičius"
+);
+await page.click('a[href="admin/nuolaidos/nauja"]');
+await page.waitForSelector(".prTpl");
+check((await page.locator(".prTpl .axRow").count()) === 9, "nauja nuolaida: 9 šablonai (rinkinys, pakopos, skirtingi kvapai, %, €, perki N, dovana, pristatymas, kodas)");
+await page.click('.prTpl a[href="admin/nuolaidos/nauja/skirtingi"]');
+await page.waitForSelector("#promoForm .prTier");
+check(
+  (await page.locator('#promoForm input[name="tg_types"][value="zvakes"]').isChecked()) && (await page.inputValue('#promoForm [name="r_distinct"]')) === "scent" && (await page.locator("#prPrev").textContent()).includes("15"),
+  "šablonas „Skirtingi kvapai“: žvakės, skirtingi kvapai, -15 %, peržiūra kaip parduotuvėje"
+);
+await page.click("[data-tier-add]");
+await page.fill('#promoForm [name="t_pct_1"]', "25");
+await page.fill('#promoForm [name="label"]', "Žvakių trio");
+await page.fill('#promoForm [name="code"]', "žvakės-3");
+await page.click('.axSave[form="promoForm"]');
+await page.waitForSelector("#promoForm .formErr:not([hidden])");
+check((await page.locator("#promoForm .formErr").textContent()).includes("Kodas"), "nuolaida: neteisingas kodas - klaida (be išsaugojimo)");
+await page.fill('#promoForm [name="code"]', "zvakes 3");
+await page.click('.axSave[form="promoForm"]');
+check(
+  await until(() => {
+    const x = sb.db.promotions.find(r => r.label === "Žvakių trio");
+    return x && x.code === "ZVAKES3" && x.kind === "tiers" && x.rule.distinct === "scent" && x.rule.tiers.map(t => `${t.n}:${t.pct}`).join() === "3:15,4:25" && x.rule.target.types.join() === "zvakes";
+  }),
+  "nuolaida išsaugota: kodas didžiosiomis, pakopos 3 - -15 %, 4 - -25 %, tik žvakės"
+);
+await page.waitForURL(/\/admin\/nuolaidos\/pr\d+$/);
+await page.waitForSelector('#promoList [data-promo-row][aria-current="page"]');
+check((await page.locator("#prPrev .prCode").textContent()) === "ZVAKES3", "nuolaidos ekrane - kodas ir būsena");
+// Rūšis → dovana: kiti laukai
+await page.selectOption('#promoForm [name="kind"]', "gift");
+await page.waitForSelector('#promoForm input[name="needs"]');
+check((await page.locator('#promoForm [data-pr-scope]').count()) === 0 && (await page.locator('#promoForm input[name="ch_types"][value="aliejai"]').isChecked()), "pakeitus rūšį į dovaną - „Reikia nupirkti“ ir „Dovana“ (aliejai)");
+await page.click('#promoForm label.admCheck:has(input[name="needs"][value="difuzoriai"])');
+await page.click('.axSave[form="promoForm"]');
+check(await until(() => sb.db.promotions.find(r => r.label === "Žvakių trio")?.kind === "gift" && [...sb.db.promotions.find(r => r.label === "Žvakių trio").rule.needs].sort().join() === "difuzoriai,zvakes"), "dovana išsaugota: žvakė + difuzorius → aliejus");
+// Kopija - išjungta, be kodo
+await page.click("[data-promo-copy]");
+check(await until(() => sb.db.promotions.some(r => r.name.endsWith("(kopija)") && r.on === false && !r.code)), "kopija - išjungta ir be kodo");
+await page.waitForSelector("[data-promo-del]");
+await page.click("[data-promo-del]");
+await page.waitForSelector("[data-confirm-ok]");
+await page.click("[data-confirm-ok]");
+check(await until(() => !sb.db.promotions.some(r => r.name.endsWith("(kopija)"))), "nuolaida ištrinta");
+await shot(page, "nuolaidos");
 // Importo iš Allegro nebėra
 await page.goto(`${BASE}admin/kvapai`);
 await page.waitForSelector('a[href="admin/kvapai/naujas"]');
@@ -852,7 +905,7 @@ await guest.context().close();
 console.log("\n- telefonas 430×932 -");
 seed();
 page = await newPage({ width: 430, height: 932 }, ADMIN.token);
-for (const sec of ["admin", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/vanor", "admin/kvapai/naujas", "admin/vitrina", "admin/vitrina/skaidres", "admin/kategorijos", "admin/daugiau", "admin/nustatymai/pristatymas"]) {
+for (const sec of ["admin", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/vanor", "admin/kvapai/naujas", "admin/nuolaidos", "admin/nuolaidos/nauja/dovana", "admin/vitrina", "admin/vitrina/skaidres", "admin/kategorijos", "admin/daugiau", "admin/nustatymai/pristatymas"]) {
   await page.goto(BASE + sec);
   await page.waitForSelector("#admTitle");
   await settled(page);
@@ -862,7 +915,7 @@ for (const sec of ["admin", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/van
   await shot(page, `tel-${sec.replace(/\//g, "-")}`);
 }
 check(await page.locator(".axSave").isVisible(), "telefone - „Išsaugoti“ navigacijos juostoje");
-check((await page.locator(".axTabs .axTab").count()) === 5 && (await page.locator(".axTabs").isVisible()) && !(await page.locator(".axSide").isVisible()), "telefone - 5 skirtukai apačioje, be šoninio meniu");
+check((await page.locator(".axTabs .axTab").count()) === 6 && (await page.locator(".axTabs").isVisible()) && !(await page.locator(".axSide").isVisible()), "telefone - 6 skirtukai apačioje (su „Nuolaidos“), be šoninio meniu");
 // Skirtukas „Daugiau“ - ženkliukas (atsiliepimai + laukiantys)
 check(await until(async () => (await page.locator('.axTab[data-tab="daugiau"] .axBadge').textContent()) === "3"), "skirtukas „Daugiau“ - laukiančių suma");
 // Produkto ekranas telefone - „‹ Produktai“, vidinis ekranas, peržiūra

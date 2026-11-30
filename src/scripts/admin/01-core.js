@@ -3,13 +3,14 @@
 // Programėlės funkcijos - per window.VD. Duomenys - tiesiai iš Supabase (sbRest) su administratoriaus teisėmis (RLS: is_admin());
 // veiksmai, kuriems reikia paslapčių (laiškai, Stripe grąžinimai, perrinkimas) - per Edge Function shop/admin.
 //
-// Struktūra (5 skirtukai; telefone - apačioje, planšetėje - ikonų juosta kairėje, kompiuteryje - šoninis meniu):
+// Struktūra (6 skirtukai; telefone - apačioje, planšetėje - ikonų juosta kairėje, kompiuteryje - šoninis meniu):
 //   Šiandien    admin                         apžvalga, „Reikia dėmesio“, maži likučiai, perkamiausi, naujausi užsakymai
 //   Užsakymai   admin/uzsakymai[/<nr.>]       sąrašas → užsakymas (kompiuteryje - dviem stulpeliais)
 //   Katalogas   admin/kvapai[/<id>]           Produktai (admin/kvapai/naujas - naujas)
 //               admin/kvapu-sarasas[/<id>]    Kvapai (bendri kvapai, scents)
 //               admin/kategorijos             Kolekcijos ir kvapo šeimos
 //               admin/natos                   Natų biblioteka - ingredientų nuotraukos (15-pdp.js, v29)
+//   Nuolaidos   admin/nuolaidos[/<id>|/nauja]  nuolaidos ir marketingas: kvapo rinkiniai, pakopos, dovanos, kodai (17-promos.js, v38)
 //   Vitrina     admin/vitrina[/<dalis>]       skaidres, skyriai, plyteles, juosta (su peržiūra), korteles, istorija,
 //                                             puslapiai (prekių puslapių tekstai pagal tipą, v29)
 //   Daugiau     admin/daugiau                 Klientai, Nustatymai, Žurnalas, Atnaujinti svetainę, Atsijungti
@@ -23,7 +24,8 @@ Object.assign(VD.GLYPH, {
   store: '<path d="M4 9.5 5.6 4.5h12.8L20 9.5"/><path d="M4 9.5c0 1.5 1.1 2.6 2.5 2.6S9 11 9 9.5c0 1.5 1.1 2.6 2.5 2.6h1c1.4 0 2.5-1.1 2.5-2.6 0 1.5 1.1 2.6 2.5 2.6S20 11 20 9.5z"/><path d="M5.5 12v7.5h13V12M10 19.5v-4.2h4v4.2"/>',
   more: '<circle cx="12" cy="12" r="9"/><path stroke-width="2.6" d="M7.8 12h.01M12 12h.01M16.2 12h.01"/>',
   grip: '<path stroke-width="2.4" d="M9 6.5h.01M15 6.5h.01M9 12h.01M15 12h.01M9 17.5h.01M15 17.5h.01"/>',
-  dots: '<path stroke-width="2.6" d="M6 12h.01M12 12h.01M18 12h.01"/>'
+  dots: '<path stroke-width="2.6" d="M6 12h.01M12 12h.01M18 12h.01"/>',
+  percent: '<circle cx="7.5" cy="7.5" r="2.4"/><circle cx="16.5" cy="16.5" r="2.4"/><path d="M18.5 5.5 5.5 18.5"/>'
 });
 
 // ── Skirtukai, skyriai, šoninis meniu ─────────────────
@@ -31,6 +33,7 @@ const TABS = [
   { id: "siandien", name: "Šiandien", ico: "chart", href: "admin" },
   { id: "uzsakymai", name: "Užsakymai", ico: "box", href: "admin/uzsakymai", counts: ["orders"] },
   { id: "katalogas", name: "Katalogas", ico: "tag", href: "admin/kvapai" },
+  { id: "nuolaidos", name: "Nuolaidos", ico: "percent", href: "admin/nuolaidos" },
   { id: "vitrina", name: "Vitrina", ico: "store", href: "admin/vitrina" },
   { id: "daugiau", name: "Daugiau", ico: "more", href: "admin/daugiau", counts: ["reviews", "restock"] }
 ];
@@ -42,6 +45,7 @@ const SECTIONS = {
   "kvapu-sarasas": { tab: "katalogas", name: "Kvapai", split: true, render: (m, p, s) => renderScents(m, p, s) },
   kategorijos: { tab: "katalogas", name: "Kategorijos", render: (m, p, s) => renderCategories(m, p, s) },
   natos: { tab: "katalogas", name: "Natos", render: (m, p, s) => renderNotes(m, p, s) },
+  nuolaidos: { tab: "nuolaidos", name: "Nuolaidos", split: true, render: (m, p, s) => renderPromos(m, p, s) },
   vitrina: { tab: "vitrina", name: "Vitrina", render: (m, p, s) => renderVitrina(m, p, s) },
   daugiau: { tab: "daugiau", name: "Daugiau", render: (m, p, s) => renderMore(m, p, s) },
   atsiliepimai: { tab: "daugiau", name: "Atsiliepimai", render: (m, p, s) => renderReviews(m, p, s) },
@@ -81,6 +85,7 @@ const SIDE = [
       ["admin/natos", "Natos"]
     ]
   },
+  { name: "Nuolaidos", ico: "percent", href: "admin/nuolaidos" },
   { name: "Vitrina", ico: "store", items: VITRINA.map(([id, n]) => [`admin/vitrina/${id}`, n]), hub: "admin/vitrina" },
   {
     name: "Klientai",

@@ -312,7 +312,7 @@ const HOME_TX = {
     sets: "Kvapo rinkiniai - vienas kvapas visuose namuose",
     setsDesc: n => `${n} kvapo rinkinių: tas pats prabangaus kvepalo įkvėptas kvapas žvakėje, difuzoriuje, aliejuje ir purškiklyje.`,
     set: (name, insp) => `${name} kvapo rinkinys${insp ? ` - įkvėpta ${insp}` : ""}`,
-    setDesc: (name, forms) => `${name}: ${forms}. Sudarykite rinkinį ir įsigykite vienu paspaudimu.`,
+    setDesc: (name, forms) => `${name}: ${forms}. Sudarykite rinkinį - kuo daugiau formų, tuo didesnė nuolaida.`,
     orig: "Pagal mėgstamą kvepalą - originalų kvapai namams",
     origDesc: brands => `Raskite mėgstamo kvepalo kvapą savo namams: ${brands}.`,
     rooms: "Kvapas kiekvienam kambariui - kambarių gidas",
@@ -330,7 +330,7 @@ const HOME_TX = {
     sets: "Scent sets - one scent throughout your home",
     setsDesc: n => `${n} scent sets: the same luxury-perfume-inspired scent as a candle, diffuser, oil and room spray.`,
     set: (name, insp) => `${name} scent set${insp ? ` - inspired by ${insp}` : ""}`,
-    setDesc: (name, forms) => `${name}: ${forms}. Build your set and buy it in one tap.`,
+    setDesc: (name, forms) => `${name}: ${forms}. Build your set - the more formats, the bigger the discount.`,
     orig: "By your favourite perfume - original scents for your home",
     origDesc: brands => `Find your favourite perfume's scent for your home: ${brands}.`,
     rooms: "A scent for every room - room guide",
@@ -469,7 +469,7 @@ page("nuolaidos.html", (lang, C, X) => ({
 page("atsiliepimai.html", (lang, C, X) => ({ route: "atsiliepimai", title: `${X.reviews} | ${S.shop}`, desc: X.reviewsDesc() }));
 page("verslui.html", (lang, C, X) => ({ route: "verslui", title: `${X.biz} | ${S.shop}`, desc: C.settings.business?.text || X.bizDesc }));
 page("naujienlaiskis.html", (lang, C, X) => ({ route: "naujienlaiskis", title: `${X.news} | ${S.shop}`, noindex: true }));
-// v36: „Atrasti“ be kvepalų - kvapo rinkiniai (bendras kvapas, bent 2 formos), pagal originalą, kambarių gidas
+// v36: „Atrasti“ be kvepalų - kvapo rinkiniai (bendras kvapas, bent 2 formos); v38 - tik rinkiniai
 if (!PERF) {
   const by = new Map();
   for (const p of products) if (p.scent && typeOf(p) !== "kvepalai") (by.get(p.scent) || by.set(p.scent, []).get(p.scent)).push(p);
@@ -483,8 +483,9 @@ if (!PERF) {
       return { route: `rinkiniai/${id}`, title: `${X.set(name, insp)} | ${S.shop}`, desc: X.setDesc(name, l.map(p => p.name).join(", ")), noscript: `<h1>${esc(X.set(name, insp))}</h1><ul>${l.map(p => `<li>${esc(p.name)}</li>`).join("")}</ul>` };
     });
   const brands = [...new Set(products.map(p => String(p.inspired || "").split(" - ")[0].trim()).filter(Boolean))].sort();
-  page("originalai.html", (lang, C, X) => ({ route: "originalai", title: `${X.orig} | ${S.shop}`, desc: X.origDesc(brands.slice(0, 12).join(", ")) }));
-  page("kambariu-gidas.html", (lang, C, X) => ({ route: "kambariu-gidas", title: `${X.rooms} | ${S.shop}`, desc: X.roomsDesc }));
+  // v38: „Pagal originalą“ ir „Kambarių gidas“ pašalinti - seni adresai lieka (noindex), programėlė nukreipia į rinkinius
+  page("originalai.html", (lang, C, X) => ({ route: "originalai", title: `${X.orig} | ${S.shop}`, desc: X.origDesc(brands.slice(0, 12).join(", ")), noindex: true }));
+  page("kambariu-gidas.html", (lang, C, X) => ({ route: "kambariu-gidas", title: `${X.rooms} | ${S.shop}`, desc: X.roomsDesc, noindex: true }));
 }
 for (const f of ["krepselis", "megstami", "paskyra", "admin", ...(PERF ? ["testas", "rinkinys"] : [])])
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
