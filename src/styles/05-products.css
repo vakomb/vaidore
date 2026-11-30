@@ -958,9 +958,9 @@
     top: var(--edgeY, 50%);
     display: grid;
     place-items: center;
-    width: var(--edgeSize);
-    height: var(--edgeSize);
-    margin: calc(var(--edgeSize) / -2) 0 0 calc(var(--edgeSize) / -2);
+    width: var(--edgeSz, var(--edgeSize));
+    height: var(--edgeSz, var(--edgeSize));
+    margin: calc(var(--edgeSz, var(--edgeSize)) / -2) 0 0 calc(var(--edgeSz, var(--edgeSize)) / -2);
     border: 1px solid var(--brand);
     border-radius: 50%;
     background: var(--brand);
@@ -994,8 +994,8 @@
     outline-offset: 3px;
   }
   .edgeBtn svg {
-    width: 24px;
-    height: 24px;
+    width: 58%;
+    height: 58%;
   }
   .railNav .railBtn {
     display: none;

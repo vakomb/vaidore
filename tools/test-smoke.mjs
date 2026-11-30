@@ -345,7 +345,7 @@ async function run(viewport) {
       const r = w.querySelector(".rail").getBoundingClientRect();
       const [pv, nx] = [w.querySelector(".edgePrev"), w.querySelector(".edgeNext")];
       const peek = [...w.querySelector(".rail").children].filter(c => { const x = c.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.right + 1; }).length;
-      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left + 1 && nx.getBoundingClientRect().left >= r.right - 1, peek };
+      return { prevOff: pv.disabled, next: !nx.disabled && getComputedStyle(nx).display !== "none", outside: pv.getBoundingClientRect().right <= r.left && nx.getBoundingClientRect().left >= r.right && pv.getBoundingClientRect().left >= 0 && nx.getBoundingClientRect().right <= document.documentElement.clientWidth, peek };
     });
     check(eg.prevOff && eg.next && eg.outside && eg.peek === 1 && (await nav.locator(".railBtn").first().isHidden()), `karuselė kompiuteryje: rodyklės krašte šalia eilės, kortelių dydžiai nekeisti, kairė pradžioje išjungta, apačioje - „1/N“ (${JSON.stringify(eg)})`);
     check((await wrap.locator(".edgeNext").getAttribute("aria-label")) === "Pirmyn", "karuselė: rodyklės aria-label");
