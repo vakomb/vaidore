@@ -104,7 +104,9 @@ await page.waitForSelector(".admKpi");
 check(!(await page.locator(".hdr").isVisible()) && (await page.locator(".axSide").isVisible()) && !(await page.locator(".axTabs").isVisible()), "administravime - be parduotuvės header'io; kompiuteryje - šoninis meniu");
 check((await page.locator(".admKpi").count()) === 4, "Šiandien: 4 rodikliai");
 check(await until(async () => (await page.locator('.axNav [data-adm-count="orders"]').textContent()) === "2"), "meniu: 2 užsakymai laukia");
-check((await page.locator("#admMain").textContent()).includes("Užpildykite įmonės rekvizitus"), "Šiandien: priminimas užpildyti rekvizitus");
+// priminimas - tik jei kataloge liko šablonų „[…]“ (v39: rekvizitai užpildyti)
+const coTodo = Object.values(cat.settings.company).some(v => /^\[.*\]$/.test(String(v)));
+check((await page.locator("#admMain").textContent()).includes("Užpildykite įmonės rekvizitus") === coTodo, `Šiandien: priminimas užpildyti rekvizitus - ${coTodo ? "rodomas" : "nerodomas (užpildyta)"}`);
 check(await page.locator("#admMain .pill.red", { hasText: "išparduota" }).first().isVisible(), "Šiandien: maži likučiai (išparduota)");
 await shot(page, "apzvalga");
 // Seni adresai
@@ -142,9 +144,18 @@ const csvText = fs.readFileSync(await dl.path(), "utf8");
 check(csvText.startsWith("﻿") && csvText.includes("AB12CD01") && csvText.split("\r\n").length === 5 && csvText.includes(";"), "CSV buhalterijai: 4 užsakymai, Excel formatas");
 await page.click('.axCell[data-order="AB12CD03"] .axRow');
 await page.waitForSelector('#admDetail .axOrder[data-order="AB12CD03"]');
+// v39: grąžinimas - langas su suma (dalinis arba visas)
 await page.click('#admDetail [data-oa="refund"]');
-await page.click("[data-confirm-ok]");
-check(await until(() => sb.db.orders[2].status === "refunded"), "„Grąžinti pinigus“ - patvirtinus, per serverį");
+const fullAmt = await page.inputValue("#sheetBody input[name=amount]");
+await page.fill("#sheetBody input[name=amount]", "2,50");
+await page.click("#sheetBody button[type=submit]");
+check(await until(() => sb.calls.some(c => c.body?.action === "refund" && c.body.amount === 250)), "dalinis grąžinimas 2,50 € - suma centais serveriui");
+check(sb.db.orders[2].status !== "refunded", "dalinis grąžinimas - būsena nekeičiama");
+await page.waitForSelector('#admDetail [data-oa="refund"]');
+await page.click('#admDetail [data-oa="refund"]');
+check((await page.inputValue("#sheetBody input[name=amount]")) !== fullAmt, "antrą kartą - siūloma likusi suma");
+await page.click("#sheetBody button[type=submit]");
+check(await until(() => sb.db.orders[2].status === "refunded"), "„Grąžinti pinigus“ - likusi suma, per serverį");
 check(sb.calls.some(c => c.body?.action === "refund"), "grąžinimas - Stripe veiksmas serveryje");
 await shot(page, "uzsakymai");
 
@@ -796,7 +807,12 @@ if (candle) {
 
 // Nustatymai - grupėmis (kaip iOS)
 await go(page, "admin/daugiau");
-check((await page.locator('#admMain a.axRow[href^="admin/nustatymai/"]').count()) === 6 && (await page.locator('#admMain [data-logout]').count()) === 1, "Daugiau: 6 nustatymų grupės (su „Anglų kalba (EN)“), atsijungimas");
+check((await page.locator('#admMain a.axRow[href^="admin/nustatymai/"]').count()) === 7 && (await page.locator('#admMain [data-logout]').count()) === 1, "Daugiau: 7 nustatymų grupės (su „Anglų kalba (EN)“ ir „Apmokėjimas ir PVM“), atsijungimas");
+// v39: Apmokėjimas ir PVM - settings.payments
+await go(page, "admin/nustatymai/apmokejimas");
+await page.locator("#setForm label", { hasText: "Stripe Tax" }).click();
+await page.click('.axSave[form="setForm"]');
+check(await until(() => sb.db.settings[0].data.payments?.autoTax === true), "Apmokėjimas ir PVM: Stripe Tax įjungtas ir išsaugotas (settings.payments)");
 await go(page, "admin/nustatymai/parduotuve");
 await page.fill('#setForm input[name="freeShippingFrom"]', "70");
 await page.click('.axSave[form="setForm"]');
@@ -822,7 +838,7 @@ await page.fill('#setForm input[name="coEmail"]', "info@vaidore.com");
 await page.click('.axSave[form="setForm"]');
 check(await until(() => sb.db.settings[0].data.company?.name === "UAB „Vaidore“"), "nustatymai: įmonės rekvizitai išsaugoti");
 const sd = sb.db.settings[0].data;
-check(sd.company.name === "UAB „Vaidore“" && sd.company.code === "[Įmonės kodas]" && sd.discovery.id === cat.settings.discovery.id && sd.domain === cat.settings.domain && sd.freeShippingFrom === 70, "neliesti laukai nepakeisti");
+check(sd.company.name === "UAB „Vaidore“" && sd.company.code === cat.settings.company.code && sd.discovery.id === cat.settings.discovery.id && sd.domain === cat.settings.domain && sd.freeShippingFrom === 70, "neliesti laukai nepakeisti");
 await shot(page, "nustatymai");
 
 // Žurnalas, atnaujinimas, klaviatūra
