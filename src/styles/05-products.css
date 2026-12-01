@@ -943,8 +943,8 @@
 }
 /* v51: gyvos karuselės (37-rails.js). Judesys - tik transform / opacity (GPU), be išdėstymo perskaičiavimų.
    1) Skyriui pasirodžius ekrane kortelės įslenka iš dešinės viena po kitos (.rvWait → .rvIn).
-   2) Slenkant eilę nuotrauka juda šiek tiek lėčiau nei kortelė (gylis), telefone centrinė kortelė - visa ir ryški,
-      kaimynės - mažesnės ir blankesnės (kaip iOS) - naršyklės slinkimo animacijos, be JS.
+   2) (v51b) Slinkimo animacijų (animation-timeline, nuotraukų kaukės) NĖRA - telefone (iOS Safari) jos stabdė
+      slinkimą ir galėjo „nulaužti“ puslapį (per daug sluoksnių). Slenkama vietine naršyklės slinktimi.
    3) Telefone vieną kartą eilė „pajuda“ - aišku, kad galima slinkti; kompiuteryje eilę galima tempti pele. */
 .rail.dragging {
   scroll-snap-type: none;
@@ -968,26 +968,6 @@
   .rail.peek > .card > * {
     animation: railPeek 1.2s var(--spring) both;
   }
-  @supports (animation-timeline: view()) {
-    .rail > .card .art img.photo {
-      animation: railDepth linear both;
-      animation-timeline: view(inline);
-      /* nuotraukos kraštai išblunka - pasislinkus nesimato jos fono ribos */
-      -webkit-mask-image: var(--rail-edge-mask);
-      mask-image: var(--rail-edge-mask);
-    }
-    @media (max-width: 699.98px) {
-      /* kortelės rėmas nekinta - kaimynėse tik nuotrauka šiek tiek tolsta */
-      .rail > .card .art img.photo {
-        animation-name: railFocus;
-      }
-      .rail > .card > .cardHead,
-      .rail > .card > .cardTxt {
-        animation: railDim linear both;
-        animation-timeline: view(inline);
-      }
-    }
-  }
 }
 @keyframes railPeek {
   0%,
@@ -996,39 +976,6 @@
   }
   45% {
     translate: var(--rail-peek) 0;
-  }
-}
-@keyframes railDepth {
-  from {
-    translate: var(--rail-parallax) 0;
-  }
-  to {
-    translate: calc(var(--rail-parallax) * -1) 0;
-  }
-}
-@keyframes railFocus {
-  0% {
-    translate: var(--rail-parallax) 0;
-    scale: var(--rail-focus-scale);
-  }
-  42%,
-  58% {
-    translate: 0;
-    scale: 1;
-  }
-  100% {
-    translate: calc(var(--rail-parallax) * -1) 0;
-    scale: var(--rail-focus-scale);
-  }
-}
-@keyframes railDim {
-  0%,
-  100% {
-    opacity: var(--rail-focus-dim);
-  }
-  42%,
-  58% {
-    opacity: 1;
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

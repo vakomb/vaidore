@@ -698,8 +698,8 @@ async function run(viewport) {
   );
   const who = await page.locator("#productRoot .acc").first().locator("li").allTextContents();
   check(who.length === 2 && !/Tiks|tinka|dienai|vakarui|kasdien|darbui|pavasar|vasar|rudeni|žiem|metų laik|Proga/i.test(who.join()), `„Kam skirti“ - tik lytis ir šeima, be „kada tinka“ (${who.join(" · ")})`);
-  // v48: aprašymas - paprastas tekstas (be paryškinimų), prasideda pavadinimu; turinio blokai pagal kategoriją
-  check((await page.locator("#productRoot .pdDesc").first().textContent()).startsWith(vanor.name), "aprašymas: prasideda pavadinimu, be paryškinimų (v48)");
+  // v48: aprašymas - paprastas tekstas, prasideda pavadinimu (v51b: pavadinimas paryškintas); turinio blokai pagal kategoriją
+  check((await page.locator("#productRoot .pdDesc").first().textContent()).startsWith(vanor.name) && (await page.locator("#productRoot .pdDesc strong").allTextContents()).join("|") === vanor.name, "aprašymas: prasideda paryškintu pavadinimu (v51b)");
   check(
     (await page.locator("#productRoot .pbNotes .pbT").textContent()) === "Kvapo natos" &&
       (await page.locator("#productRoot .pbTraits .trBar").first().locator("i.on").count()) === vanor.longevity &&
