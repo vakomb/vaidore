@@ -319,6 +319,12 @@
     --navLs: 0.02em;
     padding: 0 8px;
   }
+  .hdrNavIn[data-tight="4"] {
+    --navPad: 4px;
+    --navFs: 13px;
+    --navLs: 0.01em;
+    padding: 0 6px;
+  }
   .hdrNav a,
   .hdrNav button {
     position: relative;

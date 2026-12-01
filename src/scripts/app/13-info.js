@@ -40,7 +40,7 @@ function infoHelpHTML() {
 <nav class="infoToc" aria-label="${t("help.toc")}"><a href="pagalba#pristatymas">${t("help.delivery")}</a><a href="pagalba#grazinimas">${t("help.returns")}</a><a href="pagalba#apmokejimas">${t("help.payment")}</a><a href="pagalba#duk">${t("help.faqShort")}</a><a href="pagalba#kontaktai">${t("help.contact")}</a></nav>
 <div class="infoBody">
 <section id="pristatymas" class="infoSec"><h2>${t("help.delivery")}</h2>
-<p class="infoTxt">${t("help.shipIntro", { d: esc(nb(dispatchText()).replace(/\.$/, "")) })}</p>${zones}
+<p class="infoTxt">${t("help.shipIntro", { d: esc(nb(dispatchText())) })}</p>${zones}
 <p class="infoTxt">${t("help.alcohol")}</p></section>
 <section id="grazinimas" class="infoSec"><h2>${nb(t("help.returnsIn", { n: days }))}</h2>
 <ol class="group steps">

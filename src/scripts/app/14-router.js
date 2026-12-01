@@ -135,6 +135,8 @@ function updateBadges() {
     b.hidden = !f;
     b.textContent = String(f);
   });
+  // v50: mygtuko „Į mėgstamus“ prekės puslapyje nebėra (v48) - mėgstamų nuoroda rodoma tik turint pažymėtų
+  $$(".favBtn").forEach(a => (a.hidden = !f));
   $("#cartBtn").setAttribute("aria-label", n ? `${t("cart.title")}, ${tn("shop.count.items", n)}` : t("cart.title"));
 }
 // Seni #/… adresai → nauji (vieną kartą paleidžiant)
