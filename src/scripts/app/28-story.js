@@ -131,7 +131,9 @@ function descHTML(p) {
   const paras = own ? body : tag ? [`${p.name} - ${tag}.`, ...body] : body.length ? [`${p.name} - ${body[0]}`, ...body.slice(1)] : [];
   if (!paras.length) return "";
   const long = paras.length > 3 || paras.join(" ").length > 560;
-  return `<div class="pdText${long ? " clamp" : ""}" data-pd-text><div class="pdTextIn">${paras.map(x => `<p class="pdDesc">${esc(nb(x))}</p>`).join("")}</div>${
+  // v51b: aprašymo pradžia - prekės pavadinimas („Aromatinis aliejus MADORE“) - paryškinta
+  const lead = x => (fold(x).startsWith(fold(p.name)) ? `<strong>${esc(nb(x.slice(0, p.name.length)))}</strong>${esc(nb(x.slice(p.name.length)))}` : esc(nb(x)));
+  return `<div class="pdText${long ? " clamp" : ""}" data-pd-text><div class="pdTextIn">${paras.map((x, i) => `<p class="pdDesc">${i ? esc(nb(x)) : lead(x)}</p>`).join("")}</div>${
     long ? `<button class="pdMore" type="button" data-pd-more aria-expanded="false">${t("story.more")}${glyph("chev-down")}</button>` : ""
   }</div>`;
 }

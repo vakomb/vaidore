@@ -16,6 +16,11 @@
 .pdText p + p {
   margin-top: 14px;
 }
+/* v51b: aprašymo pradžia - prekės pavadinimas */
+.pdText strong {
+  font-weight: 600;
+  color: #000;
+}
 .pdText.clamp .pdTextIn {
   max-height: calc(var(--fs) * 1.6 * 8);
   overflow: hidden;
