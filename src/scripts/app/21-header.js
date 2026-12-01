@@ -72,7 +72,6 @@ function applyTopbarStyle() {
 }
 // Įrašo ilgiausią telpantį variantą (ne daugiau kaip 2 eilutės)
 function fitNote() {
-  if (freeOn) return;
   const el = $("#topNoteTxt");
   const v = noteMessages()[note.i];
   if (!el || !v) return;
@@ -82,7 +81,6 @@ function fitNote() {
   }
 }
 function showNote(step = 0) {
-  if (freeOn) return;
   const msgs = noteMessages();
   if (!msgs.length) return;
   note.i = (note.i + step + msgs.length) % msgs.length;
@@ -115,31 +113,6 @@ function renderTopNote() {
   clearInterval(note.t);
   const secs = Number(topbarCfg().seconds ?? 5);
   if (!reduceMotion() && secs > 0 && noteMessages().length > 1) note.t = setInterval(() => !note.paused && !document.hidden && showNote(1), secs * 1000);
-  if (freeOn) {
-    freeOn = null;
-    syncFreeNote();
-  }
-}
-// v41n: pasiekus nemokamą pristatymą - juosta virš header'io žalia: „Pritaikytas nemokamas pristatymas“ (vietoje žinučių)
-let freeOn = null;
-function syncFreeNote() {
-  const bar = $("#topNote");
-  if (!bar) return;
-  const free = !!state.cart.length && shipLeft() <= 0;
-  if (free === freeOn) return;
-  if (!free) {
-    freeOn = false;
-    bar.classList.remove("isFree");
-    renderTopNote();
-    return;
-  }
-  freeOn = true;
-  clearInterval(note.t);
-  bar.classList.add("isFree");
-  bar.hidden = false;
-  const el = $("#topNoteTxt");
-  el.classList.remove("in");
-  el.innerHTML = `<span class="freeNote">${esc(t("hdr.freeShip"))}</span>`;
 }
 // Kompiuteryje - antra header'io eilutė (tamsi juosta su kategorijomis). v10 (kaip parfumada.lt): 16 px / 700,
 // „Moterims / Vyrams / Unisex“ - išskleidžiamame „Pagal lytį“, kad visos nuorodos tilptų vienoje eilutėje.

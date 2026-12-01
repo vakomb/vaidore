@@ -20,7 +20,6 @@ function boot() {
   renderHeaderAccount();
   onChange(what => {
     updateBadges();
-    if (what === "cart" || what === "ship" || what === "promo" || what === "catalog") syncFreeNote();
     if ((what === "cart" || what === "ship" || what === "gift" || what === "promo") && ui.view === "cart") renderCart();
     if ((what === "cart" || what === "promo") && overlay.kind === "mini") renderMini();
     if (what === "fav") {
@@ -37,7 +36,6 @@ function boot() {
     }
   });
   route();
-  syncFreeNote();
   document.documentElement.classList.add("ready");
   // Duomenų bazė - po pirmo vaizdo (nestabdo puslapio)
   if (SB) {
