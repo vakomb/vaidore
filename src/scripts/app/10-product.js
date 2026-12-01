@@ -63,53 +63,16 @@ const inspLine = x => {
 const deviceLine = x =>
   [x.attrs?.tank && `${x.attrs.tank} ml`, x.attrs?.runtime && `${x.attrs.runtime} ${t("unit.h")}`, x.attrs?.material && attrVal(x.attrs.material), x.attrs?.dims && `${x.attrs.dims} cm`].filter(Boolean).join(" · ") ||
   TYPE.get(typeOf(x)).one;
-// Pagrindinės savybės kortelėmis po kaina (v28, ne kvepalams): reikšmė stambiai, pavadinimas - po ja
-const SPEC_FMT = {
-  tank: v => [`${v} ml`, t("spec.tank")],
-  runtime: v => [`${v} ${t("unit.h")}`, t("spec.runtime")],
-  // „LED, 7 spalvos“ → LED / 7 spalvos
-  light: v => {
-    const [main, ...rest] = String(v).split(/,\s*/);
-    return [main, rest.join(", ") || t("spec.light")];
-  },
-  weeks: v => [`${v} ${t("unit.weeks")}`, t("spec.weeks")],
-  sticks: v => [`${v} ${t("unit.pcs")}`, t("spec.sticks")],
-  burn: v => [`${v} ${t("unit.h")}`, t("spec.burn")],
-  // „Sojų vaškas“ → Sojų / vaškas (be pasikartojimo)
-  wax: v => [String(attrVal(v)).replace(/\s+(vaškas|wax)$/i, ""), t("spec.wax")],
-  wick: v => [attrVal(v), t("spec.wick")],
-  pieces: v => [`${v} ${t("unit.pcs")}`, t("spec.pieces")],
-  material: v => [attrVal(v), t("spec.material")],
-  dims: v => [`${v} cm`, t("spec.dims")],
-  heat: v => [attrVal(v), t("spec.heat")],
-  // v46: automobilio kvapas - „30-45 d.“ / dūminis stiklas / juodas medis
-  days: v => [`${v} ${t("unit.days")}`, t("spec.days")],
-  glass: v => [attrVal(v), t("spec.glass")],
-  cap: v => [attrVal(v), t("spec.cap")]
-};
-// Taip / ne savybės - viena aiški eilutė su varnele po kaina (v28b), ne kortelė
-const SPEC_LINE = { forDiffuser: t("spec.forDiffuser"), forTextile: t("spec.forTextile"), forBurner: t("spec.forBurner") };
-function specsHTML(p) {
-  const lines = (ATTR_DEFS[typeOf(p)] || []).filter(([k]) => SPEC_LINE[k] && p.attrs?.[k] === true).map(([k]) => SPEC_LINE[k]);
-  const specs = (ATTR_DEFS[typeOf(p)] || [])
-    .map(([k]) => k)
-    .filter(k => SPEC_FMT[k] && p.attrs?.[k] != null && p.attrs[k] !== "" && p.attrs[k] !== false)
-    .slice(0, 3)
-    .map(k => SPEC_FMT[k](p.attrs[k]));
-  return (
-    lines.map(tx => `<p class="pdFit">${glyph("check")}<span>${esc(tx)}</span></p>`).join("") +
-    (specs.length ? `<ul class="pdSpecs">${specs.map(([v, l]) => `<li><b>${esc(nb(v))}</b><span>${esc(l)}</span></li>`).join("")}</ul>` : "")
-  );
-}
 function sampleNoteHTML() {
   return `<p class="pdNote" data-sample-note>${glyph("return")}<span>${esc(creditText())}${
     DISC ? ` <button class="linkBtn" type="button" data-disc>${t("pd.orDisc", { n: DISC.count, price: eur(DISC.price) })}</button>` : ""
   }</span></p>`;
 }
-// Kaina šalia kiekio (v48): akcijos atveju - sena kaina perbraukta virš naujos
+// Kaina (v49) - iškart po pavadinimu ir originalu (telefone - po nuotrauka), virš aprašymo; akcijos atveju - sena kaina
+// perbraukta šalia naujos
 function priceBlockHTML(p, ml) {
   const was = wasOf(p, ml);
-  return `${was ? `<s class="money" data-buy-was>${eur(was)}</s>` : ""}<b class="money${was ? " sale" : ""}" data-buy-price>${eur(priceOf(p, ml))}</b>`;
+  return `<b class="money${was ? " sale" : ""}" data-buy-price>${eur(priceOf(p, ml))}</b>${was ? `<s class="money" data-buy-was>${eur(was)}</s>` : ""}`;
 }
 // „Jums gali patikti“ (v48): atsitiktinės visų kategorijų prekės (be šios, turimos; su nuotrauka - jei jų užtenka)
 const SIMILAR_N = 24;
@@ -134,7 +97,6 @@ function productPageHTML(p, ml) {
       s.ml === SAMPLE_ML && isPerfume(p) ? nb(t("pd.sampleOpt")) : sizeLabel(s.ml, p)
     }</b></button>`;
   const device = isDevice(p);
-  const attrs = attrList(p);
   const T = TYPE.get(typeOf(p));
   // Tas pats kvapas kitose kategorijose (products.scent_id): „Šis kvapas taip pat“ - kvepalai, difuzorius, žvakė…
   const forms = p.scent ? PRODUCTS.filter(x => x.scent === p.scent && x.id !== p.id).sort((a, b) => TYPES.findIndex(tx => tx.id === typeOf(a)) - TYPES.findIndex(tx => tx.id === typeOf(b))) : [];
@@ -178,7 +140,6 @@ function productPageHTML(p, ml) {
   const details = [
     isPerfume(p) ? accHTML("user", t("pd.who"), who) : "",
     !notesInStory && keyNotes(p).length ? accHTML("drop", isPerfume(p) ? t("pd.notes") : t("pd.scentNotes"), notes, { id: "pdNotesH" }) : "",
-    attrs.length && !specsHTML(p) ? accHTML("info", t("pd.specs"), `<dl class="pdNotes">${attrs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`, { open: device }) : "",
     p.ingredients ? accHTML("doc", t("pd.ingredients"), `<p>${esc(L(p, "ingredients"))}</p>`) : "",
     accHTML("truck", t("pd.shipReturns"), ship)
   ].join("");
@@ -191,15 +152,14 @@ function productPageHTML(p, ml) {
 ${galleryHTML(p)}
 </div>
 <div class="pdInfo">
+${sold ? "" : `<div class="pdPriceRow"><div class="pdPrice">${priceBlockHTML(p, ml)}</div><span class="pdVat">${t("pd.vat")}</span></div>`}
 ${descHTML(p)}
-${specsHTML(p)}
 ${device ? "" : `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" role="radiogroup" aria-label="${sizeLab}">${sizes.map(sizeBtn).join("")}</div>`}
 ${
   sold
-    ? `<p class="pdSold">${t("pd.tempSold")}</p>`
-    : `<p class="pdLabel pdLabQty">${t("common.qty")}</p><div class="pdQtyRow">${qtyHTML()}<div class="pdPrice">${priceBlockHTML(p, ml)}</div></div>${promoNoteHTML(p)}`
+    ? `<p class="pdSold">${t("pd.tempSold")}</p><div class="pdBuy" data-buy-anchor>${buyBtn}</div>`
+    : `<div class="pdQtyRow">${qtyHTML()}<div class="pdBuy" data-buy-anchor>${buyBtn}</div></div>${promoNoteHTML(p)}`
 }
-<div class="pdBuy" data-buy-anchor>${buyBtn}</div>
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}
 ${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms, { after: isPerfume(p) ? "" : setLinkHTML(p) })}

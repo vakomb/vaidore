@@ -529,10 +529,9 @@ async function run(viewport) {
   check(
     (await page.locator("#productRoot .sizeOpt").allTextContents()).join().replace(/\u00a0/g, " ") === "180 g" &&
       (await page.locator("#productRoot .pdLabel").first().textContent()) === "Svoris" &&
-      /Sojų\s*vaškas/.test(await page.locator("#productRoot .pdSpecs").textContent()) &&
-      /40\s*val\./.test(await page.locator("#productRoot .pdSpecs").textContent()) &&
+      (await page.locator("#productRoot .pdSpecs, #productRoot .pdFit").count()) === 0 &&
       !(await accTitles()).includes("Savybės"),
-    "žvakės puslapis: svoris 180 g, savybės kortelėmis (degimo trukmė, vaškas)"
+    "žvakės puslapis: svoris 180 g, be savybių kortelių po aprašymu (v49)"
   );
   check(
     (await page.locator("#productRoot .pdSub").count()) === 0 &&
@@ -567,10 +566,9 @@ async function run(viewport) {
   check(
     (await page.locator("#productRoot .sizes").count()) === 0 &&
       !(await accTitles()).includes("Natos") &&
-      (await page.locator("#productRoot .pdSpecs").textContent()).includes("300") &&
-      !/Maitinimas|Plotas/.test(await page.locator("#productRoot .pdSpecs").textContent()) &&
+      (await page.locator("#productRoot .pdSpecs").count()) === 0 &&
       (await page.locator("#productRoot .pdText").textContent()).includes("Tylus") && (await page.locator("#productRoot .pdKey, #productRoot .pdText b").count()) === 0,
-    "elektrinio difuzoriaus puslapis: be talpos ir natų, savybės kortelėmis po kaina (be maitinimo ir ploto)"
+    "elektrinio difuzoriaus puslapis: be talpos ir natų, be savybių kortelių (v49)"
   );
   check(
     (await page.locator("#productRoot .pdSub, #productRoot .pbWhere").count()) === 0 &&
@@ -644,16 +642,16 @@ async function run(viewport) {
   await open(page, `${A}kvepalai/vanor`);
   await page.waitForSelector("#productRoot h1");
   check((await page.locator("#productRoot h1").textContent()).includes("Vanor"), "kvapo puslapis: pavadinimas");
-  // v48: pavadinimas → originalas → nuotrauka → aprašymas → talpa → kiekis ir kaina → „Į krepšelį“ → kitos formos
+  // v49: pavadinimas → originalas → nuotrauka → kaina → aprašymas → talpa → kiekis ir „Į krepšelį“ → kitos formos
   const ord = await page.evaluate(() =>
-    [".pdH1", ".pdInsp", ...(innerWidth < 700 ? [".pdGal"] : []), ".pdDesc", ".sizes", ".pdQtyRow", ".pdBuy", ".pdForms"].map(c => document.querySelector(`#productRoot ${c}`).getBoundingClientRect().top)
+    [".pdH1", ".pdInsp", ...(innerWidth < 700 ? [".pdGal"] : []), ".pdPrice", ".pdDesc", ".sizes", ".pdQtyRow", ".pdForms"].map(c => document.querySelector(`#productRoot ${c}`).getBoundingClientRect().top)
   );
-  check(ord.every((y, i) => !i || y > ord[i - 1]), `prekės puslapis (v48): pavadinimas → originalas → nuotrauka → aprašymas → talpa → kiekis ir kaina → „Į krepšelį“ → kitos formos (${ord.map(Math.round).join(" < ")})`);
+  check(ord.every((y, i) => !i || y > ord[i - 1]), `prekės puslapis (v49): pavadinimas → originalas → nuotrauka → kaina → aprašymas → talpa → kiekis ir „Į krepšelį“ → kitos formos (${ord.map(Math.round).join(" < ")})`);
   const qr = await page.evaluate(() => {
-    const q = document.querySelector("#productRoot .pdQtyRow .qty").getBoundingClientRect(), p = document.querySelector("#productRoot .pdQtyRow .pdPrice").getBoundingClientRect();
-    return Math.abs(q.top + q.height / 2 - (p.top + p.height / 2)) < 8 && p.left > q.right;
+    const q = document.querySelector("#productRoot .pdQtyRow .qty").getBoundingClientRect(), b = document.querySelector("#productRoot .pdQtyRow .pdBuy").getBoundingClientRect();
+    return Math.abs(q.top + q.height / 2 - (b.top + b.height / 2)) < 8 && b.left > q.right;
   });
-  check(qr, "v48: kiekis kairėje, kaina dešinėje - vienoje eilutėje");
+  check(qr, "v49: kiekis kairėje, „Į krepšelį“ dešinėje - vienoje eilutėje");
   {
     const pool = shopCat.products.filter(p => p.id !== "vanor" && p.visible !== false && (p.stock == null || p.stock > 0));
     const sim = await page.locator("#productRoot .pdSimilar .rail > .card").evaluateAll(a => a.map(c => c.querySelector("a.cardLink")?.getAttribute("href") || ""));
@@ -972,10 +970,10 @@ async function run(viewport) {
   await v.page.waitForSelector("#productRoot .pdForms");
   const oilSec = v.page.locator("#productRoot .pdForms").filter({ hasText: "Aliejai šiam difuzoriui" });
   check(
-    (await v.page.locator("#productRoot .pdSpecs li").allTextContents()).join("|").replace(/\u00a0/g, " ").startsWith("300 ml") &&
+    (await v.page.locator("#productRoot .pdSpecs").count()) === 0 &&
       (await oilSec.locator(".formRow:visible").count()) === 5 &&
       (await oilSec.locator("[data-more-forms]").textContent()).includes("Rodyti dar 2"),
-    "elektrinis difuzorius: savybės kortelėmis; „Aliejai šiam difuzoriui“ - 5 ir „Rodyti dar 2“"
+    "elektrinis difuzorius: be savybių kortelių; „Aliejai šiam difuzoriui“ - 5 ir „Rodyti dar 2“"
   );
   // v29: aprašymas prasideda pavadinimu - pavadinimas nekartojamas (v48 - be paryškinimų)
   const devTxt = (await v.page.locator("#productRoot .pdText").textContent()).replace(/\u00a0|\u2060/g, " ");
@@ -994,14 +992,8 @@ async function run(viewport) {
       (await v.page.locator('#productRoot .formRow a[href="elektriniai-difuzoriai/el-difuzorius"]').count()) === 1,
     "aliejaus puslapyje - „Tinkamas elektrinis difuzorius“"
   );
-  // v28b: „Tinka elektriniams difuzoriams“ - viena eilutė su varnele (ne kortelė), savybių kortelės - atskirai
-  const fit = v.page.locator("#productRoot .pdFit");
-  check(
-    (await fit.textContent()) === "Tinka elektriniams difuzoriams" &&
-      (await fit.evaluate(el => el.getBoundingClientRect().height)) < 40 &&
-      !(await v.page.locator("#productRoot .pdSpecs").textContent()).includes("Tinka"),
-    "aliejus: „Tinka elektriniams difuzoriams“ - vienoje eilutėje"
-  );
+  // v49: savybių eilučių ir kortelių po aprašymu nebėra
+  check((await v.page.locator("#productRoot .pdFit, #productRoot .pdSpecs").count()) === 0, "aliejus: be savybių eilučių po aprašymu (v49)");
   check(
     (await v.page.locator("#productRoot .pdSub").count()) === 0 &&
       (await v.page.locator('#productRoot .pbDemo [data-kind="aliejai"] .demoStep span').first().textContent()).includes("Įpilkite vandens") &&
@@ -1261,10 +1253,9 @@ await run({ width: 1440, height: 900 });
   check(
     (await hp.locator("#productRoot .sizes").count()) === 0 &&
       (await hp.locator("#productRoot .pdGal svg.burner").count()) === 1 &&
-      (await hp.locator("#productRoot .pdSpecs").textContent()).includes("Keramika") &&
       (await hp.locator("#productRoot .pdForms .pdLabel").first().textContent()) === "Kaitinami vaškai šiai aromalempai" &&
       (await hp.locator("#productRoot .pbDemo .pbT").textContent()) === "Kaip tai veikia",
-    "v34 aromalempa: be talpos, piešinys, savybės, vaškai šiai aromalempai, „Kaip tai veikia“"
+    "v34 aromalempa: be talpos, piešinys, vaškai šiai aromalempai, „Kaip tai veikia“"
   );
   await hp.click('#productRoot [data-demo-step="3"]');
   const d3 = await hp.evaluate(() => [document.querySelector("[data-demo]").dataset.step, document.querySelector(".demoCap").textContent]);
@@ -1277,18 +1268,16 @@ await run({ width: 1440, height: 900 });
   check(
     (await hp.locator("#productRoot .pdGal svg.wax").count()) === 1 &&
       (await hp.locator("#productRoot [data-demo-mode]").count()) === 0 &&
-      (await hp.locator("#productRoot .pdFit").textContent()).includes("Tinka aromalempoms") &&
       (await hp.locator("#productRoot .pdForms .pdLabel").first().textContent()) === "Tinkama aromalempa" &&
       (await hp.locator("#productRoot .sizeOpt").allTextContents()).join().replace(/\u00a0/g, " ") === "56 g",
-    "v34 vaškas: plokštelės piešinys, „Tinka aromalempoms“, tinkama aromalempa, 56 g"
+    "v34 vaškas: plokštelės piešinys, tinkama aromalempa, 56 g"
   );
   await open(hp, "http://localhost:4184/purskikliai/namu-purskiklis-test");
   await hp.waitForSelector("#productRoot [data-add]");
   check(
-    (await hp.locator("#productRoot .pdFit").textContent()).includes("Tinka užuolaidoms") &&
       (await hp.locator('#productRoot .pbDemo [data-kind="purskikliai"] .demoStep').count()) === 3 &&
       /antžeminiu/.test(await hp.locator("#productRoot .accs").textContent()),
-    "v34 purškiklis: tekstilė, 3 žingsniai, siunčiamas tik antžeminiu transportu"
+    "v34 purškiklis: 3 žingsniai, siunčiamas tik antžeminiu transportu"
   );
   await hp.context().close();
   serverH.close();
@@ -1312,18 +1301,16 @@ await run({ width: 1440, height: 900 });
   await cp.waitForSelector("#productRoot [data-demo]");
   const v46 = [
     await cp.locator("#productRoot .pdGal svg.car").count(),
-    await cp.locator("#productRoot .pdSpecs").textContent().catch(() => "-"),
     await cp.locator('#productRoot .pbDemo [data-kind="automobiliu-kvapai"] .demoStep').count(),
     /antžeminiu/.test(await cp.locator("#productRoot .accs").textContent().catch(() => ""))
   ];
   console.log("v46 debug", JSON.stringify(v46));
   check(
     (await cp.locator("#productRoot .pdGal svg.car").count()) === 1 &&
-      (await cp.locator("#productRoot .pdSpecs").textContent()).replace(/\u2060/g, "").replace(/\u00a0/g, " ").includes("30-45 d.") &&
-      (await cp.locator("#productRoot .pdSpecs").textContent()).includes("Dūminis stiklas") &&
+      (await cp.locator("#productRoot .pdSpecs").count()) === 0 &&
       (await cp.locator('#productRoot .pbDemo [data-kind="automobiliu-kvapai"] .demoStep').count()) === 4 &&
       !/antžeminiu/.test(await cp.locator("#productRoot .accs").textContent()),
-    "v46 automobilio kvapas: piešinys, savybės (30-45 d., dūminis stiklas), 4 žingsniai, ne tik antžeminiu transportu"
+    "v46 automobilio kvapas: piešinys, be savybių kortelių, 4 žingsniai, ne tik antžeminiu transportu"
   );
   await cp.click('#productRoot [data-demo-step="3"]');
   check((await cp.evaluate(() => document.querySelector("[data-demo]").dataset.step)) === "3" && /veidrodėlio/.test(await cp.locator(".demoCap").textContent()), "v46: 3 žingsnis - pakabinti ant veidrodėlio");

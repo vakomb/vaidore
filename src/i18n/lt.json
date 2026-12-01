@@ -199,6 +199,7 @@
   "common.from": "nuo {price}",
   "common.dispatchDefault": "1-2 d. d.",
   "pd.dispatch": "Išsiunčiame per {d}",
+  "pd.vat": "Su PVM",
   "pd.eta": "Pristatysime per {d} d. d.",
   "cart.add": "Įdėti į krepšelį",
   "cart.addNamed": "Įdėti į krepšelį: {name}",
