@@ -316,3 +316,141 @@
 .cartMore > .band {
   margin: 0 calc(var(--pad) * -1) 30px;
 }
+
+/* v41m: krepšelio puslapis telefone / planšetėje - kompaktiškiau (mažiau slinkimo), šriftai lieka skaitomi */
+@media (max-width: 1023px) {
+  #view-cart .pageHead h1 {
+    font-size: 26px;
+  }
+  #view-cart .contLink {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+  #cartRoot .ship {
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+  #cartRoot .shipTxt {
+    font-size: 15px;
+  }
+  #cartRoot .shipBar {
+    margin-top: 9px;
+  }
+  #cartRoot .lines {
+    margin-top: 8px;
+  }
+  #cartRoot .line {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    column-gap: 14px;
+    row-gap: 8px;
+    padding: 14px 0;
+  }
+  #cartRoot .line .art {
+    width: 76px;
+  }
+  #cartRoot .lineName b,
+  #cartRoot .lineName a {
+    font-size: 16px;
+    letter-spacing: 0.03em;
+  }
+  #cartRoot .lineName small {
+    margin-top: 3px;
+    font-size: 14.5px;
+  }
+  #cartRoot .linePrice {
+    font-size: 16.5px;
+    letter-spacing: 0.03em;
+  }
+  #cartRoot .step {
+    height: 42px;
+    border-radius: 13px;
+  }
+  #cartRoot .stepBtn {
+    width: 40px;
+    height: 42px;
+  }
+  #cartRoot .stepBtn svg {
+    width: 16px;
+    height: 16px;
+  }
+  #cartRoot .step output {
+    min-width: 24px;
+    font-size: 16px;
+  }
+  #cartRoot .unit,
+  #cartRoot .stepper .linkBtn {
+    font-size: 14.5px;
+  }
+  #cartRoot .groupTitle {
+    margin: 18px 2px 0;
+    font-size: 15px;
+  }
+  #cartRoot .groupTitle + .group {
+    margin-top: 6px;
+  }
+  #cartRoot .group {
+    border-radius: 14px;
+  }
+  #cartRoot .row {
+    gap: 12px;
+    min-height: 52px;
+    padding: 9px 14px;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+  }
+  #cartRoot .row .rowTxt small {
+    font-size: 14px;
+  }
+  #cartRoot .shipMethods .row {
+    min-height: 60px;
+  }
+  #cartRoot .cMark {
+    width: 52px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+  #cartRoot .cMark-dpd {
+    font-size: 17px;
+  }
+  #cartRoot .cMark-lpexpress b {
+    font-size: 15px;
+  }
+  #cartRoot .cMark-lpexpress small {
+    font-size: 6.5px;
+  }
+  #cartRoot .shipCc .ccFlag {
+    font-size: 22px;
+  }
+  #cartRoot .groupNote {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  #cartRoot .sum {
+    margin-top: 18px;
+  }
+  #cartRoot .sumRow {
+    padding: 6px 0;
+    font-size: 16px;
+  }
+  #cartRoot .sumRow.total {
+    padding-top: 10px;
+    font-size: 18px;
+  }
+  #cartRoot .sumRow.total b {
+    font-size: 21px;
+  }
+  #cartRoot .sumNote {
+    padding: 4px 0 12px;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  #cartRoot .payBox .btn {
+    min-height: 56px;
+    font-size: 17px;
+  }
+  #cartRoot .payNote {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+}
