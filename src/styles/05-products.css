@@ -332,9 +332,12 @@
   object-fit: fill;
   mix-blend-mode: multiply; /* baltas nuotraukos fonas - studijos fonas */
 }
-.tileArt img.frCut {
-  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 7%);
-  mask-image: linear-gradient(to top, transparent 0, #000 7%);
+/* v49: nuotraukos kraštai išblunka - ne visai baltas nuotraukos fonas nesimato kaip stačiakampis ant studijos fono */
+.tileArt img.framed {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
 }
 /* v45: kategorijos pradžioje - iškart po pagrindine nuotrauka, virš prekių skyrių, be juostos */
 .homeCats {

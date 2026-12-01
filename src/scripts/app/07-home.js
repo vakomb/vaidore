@@ -84,13 +84,12 @@ function tileHTML({ name, href, list, stage, image, focus, dark, zoom }) {
   if (image && zoom && zoom !== 1) bg = bg.replace("<img ", `<img data-zoom="${Number(zoom)}" `);
   return `<a class="tile${dark ? " onDark" : ""}${image ? " hasPhoto" : ""}" href="${href}" data-nav><span class="tileName">${esc(name)}</span><span class="tileArt">${bg}</span></a>`;
 }
-// v45 / v45d: kategorijų nuotraukos - vienodai, kaip studijoje. Prekė nuotraukoje randama automatiškai (baltas / permatomas
-// fonas, sumažinta drobė): aukštis - pagal tankią juostą per prekės vidurį (plonos difuzoriaus lazdelės ir smulkmenos aplink
-// nesiskaito - lazdelės nukerpamos viršuje), plotis - stulpeliai, kur prekė užima didžiąją aukščio dalį (gėlės, pupelės
-// šonuose nesiskaito). Tada visos prekės ant tos pačios linijos (apačia - base), aukštis - pagal formą (lieknos - aukštesnės,
-// plačios - žemesnės, kad vizualiai būtų vienodo dydžio), plotis - ne daugiau wc plytelės pločio; `zoom` (settings.tiles) -
-// rankinis patikslinimas. Nukirpta nuotraukos apačia - išblunka (.frCut). Ne baltas fonas / nenuskaitoma - kaip anksčiau (cover).
-const TILE_FRAME = { base: 0.95, h0: 0.86, hs: 0.2, wc: 0.8, ink: 236, white: 244, band: 0.08, rowMin: 0.3, colMin: 0.6 };
+// v49: kategorijų nuotraukos - vienodai, kaip lentynoje. Nuotraukoje randama visa kompozicija (prekė ir ingredientai aplink,
+// baltas / permatomas fonas, sumažinta drobė), ji visa įtalpinama į tą patį rėmą (plotis ≤ bw, aukštis ≤ bh), per vidurį,
+// o visų plytelių kompozicijų apačia - toje pačioje linijoje (base). Niekas nenukerpama, todėl prekės nebeatsiduria skirtinguose
+// aukščiuose. `zoom` (settings.tiles) - rankinis patikslinimas. Kompozicija, siekianti nuotraukos apačią - apačia išblunka
+// (.frCut). Ne baltas fonas ar nenuskaitoma - kaip anksčiau (cover).
+const TILE_FRAME = { base: 0.93, bw: 0.9, bh: 0.84, ink: 236, white: 244, rowMin: 0.012, colMin: 0.012 };
 function tileBox(img) {
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
@@ -109,51 +108,31 @@ function tileBox(img) {
     return d[i + 3] < 16 || (d[i] > F.white && d[i + 1] > F.white && d[i + 2] > F.white); // permatomas - kaip baltas
   };
   if (![[1, 1], [W - 2, 1], [1, H >> 1], [W - 2, H >> 1]].every(([px, py]) => white(px, py))) return null;
-  const ink = new Uint8Array(W * H);
-  let sx = 0;
+  const rows = new Uint16Array(H);
+  const cols = new Uint16Array(W);
   let n = 0;
   for (let py = 0; py < H; py++)
     for (let px = 0; px < W; px++) {
       const i = (py * W + px) * 4;
       if (d[i + 3] >= 16 && (d[i] < F.ink || d[i + 1] < F.ink || d[i + 2] < F.ink)) {
-        ink[py * W + px] = 1;
-        sx += px;
+        rows[py]++;
+        cols[px]++;
         n++;
       }
     }
   if (n < W) return null;
-  const cx = Math.round(sx / n); // prekės vidurys (masės centras)
-  const half = Math.round(W * F.band);
-  const b0 = Math.max(0, cx - half);
-  const b1 = Math.min(W - 1, cx + half);
-  const rowOk = py => {
-    let k = 0;
-    for (let px = b0; px <= b1; px++) k += ink[py * W + px];
-    return k / (b1 - b0 + 1) >= F.rowMin;
-  };
+  const rMin = Math.max(1, W * F.rowMin);
+  const cMin = Math.max(1, H * F.colMin);
   let t = 0;
-  while (t < H && !rowOk(t)) t++;
+  while (t < H && rows[t] < rMin) t++;
   let b = H - 1;
-  while (b > t && !rowOk(b)) b--;
-  if (t >= b) return null;
-  const colOk = px => {
-    let k = 0;
-    for (let py = t; py <= b; py++) k += ink[py * W + px];
-    return k / (b - t + 1) >= F.colMin;
-  };
+  while (b > t && rows[b] < rMin) b--;
   let l = 0;
-  while (l < W && !colOk(l)) l++;
+  while (l < W && cols[l] < cMin) l++;
   let r = W - 1;
-  while (r > l && !colOk(r)) r--;
-  if (l >= r) return null;
-  let last = H - 1; // ar kas nors (ir smulkmenos) siekia nuotraukos apačią - tada apačia išblunka
-  const rowAny = py => {
-    let k = 0;
-    for (let px = 0; px < W; px++) k += ink[py * W + px];
-    return k >= W * 0.012;
-  };
-  while (last > 0 && !rowAny(last)) last--;
-  return { t: t / H, b: (b + 1) / H, l: l / W, r: (r + 1) / W, a: iw / ih, cut: (last + 1) / H > 0.985 };
+  while (r > l && cols[r] < cMin) r--;
+  if (t >= b || l >= r) return null;
+  return { t: t / H, b: (b + 1) / H, l: l / W, r: (r + 1) / W, a: iw / ih, cut: (b + 1) / H > 0.985 };
 }
 function placeTile(img) {
   const bb = img._tileBox;
@@ -161,11 +140,10 @@ function placeTile(img) {
   if (!bb || !art) return;
   const R = art.clientHeight / art.clientWidth || 1.1; // plytelės aukštis / plotis (telefone 10:11, kompiuteryje 4:5)
   const F = TILE_FRAME;
-  const ph = bb.b - bb.t;
-  const pw = (bb.r - bb.l) * bb.a; // prekės plotis nuotraukos aukščiais
-  const h = F.h0 - F.hs * Math.min(1, pw / ph);
+  const ph = bb.b - bb.t; // kompozicijos aukštis nuotraukos aukščiais
+  const pw = (bb.r - bb.l) * bb.a; // kompozicijos plotis nuotraukos aukščiais
   const zoom = Number(img.dataset.zoom) > 0 ? Number(img.dataset.zoom) : 1;
-  const k = Math.min(h / ph, F.wc / R / pw) * zoom; // nuotraukos aukštis plytelės aukščiais
+  const k = Math.min(F.bh / ph, F.bw / R / pw) * zoom; // nuotraukos aukštis plytelės aukščiais
   const wPct = k * bb.a * R * 100;
   Object.assign(img.style, {
     height: `${(k * 100).toFixed(2)}%`,

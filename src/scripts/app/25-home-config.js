@@ -268,9 +268,9 @@ function tileList() {
   raw.splice(last + 1, 0, ...missing);
   return raw;
 }
-// v45d: numatytas nuotraukos mastelio patikslinimas kategorijos plytelėje (masyvi aromalempa - mažesnė, liekna purškiklio
-// buteliukas - didesnis); settings.tiles[].zoom - perrašo
-const TILE_ZOOM = { aromalempos: 0.84, purskikliai: 1.06 };
+// v45d / v49: numatytas nuotraukos mastelio patikslinimas kategorijos plytelėje (masyvi aromalempa - mažesnė);
+// settings.tiles[].zoom - perrašo
+const TILE_ZOOM = { aromalempos: 0.86 };
 function homeTiles() {
   const raw = tileList();
   return raw

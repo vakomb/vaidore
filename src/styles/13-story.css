@@ -527,6 +527,7 @@
 /* ── v34d: „Kaip tai veikia“ - interaktyvi aromalempos scena (30-demo.js): žingsniai 1-2-3, „Vaškas / Aliejus“; v34e - žvakės, difuzoriai, aliejai, elektriniai difuzoriai, purškikliai ── */
 .demo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* v49: 4 žingsniai siaurame telefone (360 px) - be horizontalaus slinkimo */
   gap: 14px;
 }
 .demoStage {
@@ -733,7 +734,7 @@
 /* v46: automobilio kvapas (4 žingsniai): 1 - kamštelis atsukamas, plastikinis kamštukas išimamas; 2 - užsukama ir apverčiama
    (mediena prisigeria, laikrodis); 3 - pakabinama ant veidrodėlio, švelniai sūpuojasi, kvapas sklinda; 4 - apverčiama vėl */
 .demo[data-n="4"] .demoSteps {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .demo[data-kind="automobiliu-kvapai"] *:where(.dMirror, .dString, .dSoakCap) {
   opacity: 0;
@@ -948,7 +949,7 @@
 }
 .demoSteps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -959,6 +960,8 @@
   justify-items: center;
   gap: 6px;
   width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 84px;
   padding: 12px 6px;
   border: 1px solid var(--line);

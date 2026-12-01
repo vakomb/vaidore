@@ -175,6 +175,7 @@
   "common.from": "from {price}",
   "common.dispatchDefault": "1-2 business days",
   "pd.dispatch": "Dispatched within {d}",
+  "pd.vat": "Incl. VAT",
   "pd.eta": "Delivered in {d} business days",
   "cart.add": "Add to bag",
   "cart.addNamed": "Add to bag: {name}",

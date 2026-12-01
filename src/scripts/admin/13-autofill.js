@@ -407,16 +407,14 @@ function afTagline(f) {
   if (!line && f.family) line = afCap(AF_FAMILY_TXT[f.family].home[0]);
   return line.slice(0, 60);
 }
-function afNotesSentence(f, seed) {
+// v49: aprašyme - tik trys pagrindinės natos (po vieną iš viršutinių, širdies ir bazinių); visos natos - natų bloke
+function afNotesSentence(f) {
   const n = f.notes;
-  const lc = a => afAnd(a.map(afLc));
-  if (!n.top.length && !n.heart.length && !n.base.length) return "";
-  const v = afPick([0, 1], seed, "notes");
-  const parts =
-    v === 0
-      ? [n.top.length && `viršutinės natos - ${lc(n.top)}`, n.heart.length && `širdies - ${lc(n.heart)}`, n.base.length && `bazinės - ${lc(n.base)}`]
-      : [n.top.length && `pradžioje - ${lc(n.top)}`, n.heart.length && `širdyje - ${lc(n.heart)}`, n.base.length && `${n.top.length || n.heart.length ? "o bazėje" : "bazėje"} - ${lc(n.base)}`];
-  return `${afCap(parts.filter(Boolean).join(", "))}.`;
+  const all = [...n.top, ...n.heart, ...n.base];
+  if (!all.length) return "";
+  const key = [n.top[0], n.heart[0], n.base[0]].filter(Boolean);
+  for (const x of all) if (key.length < 3 && !key.includes(x)) key.push(x);
+  return `Pagrindinės natos - ${afAnd(key.map(afLc))}.`;
 }
 function afDescribe(f) {
   const seed = f.scentName || f.name || f.type;
@@ -426,7 +424,7 @@ function afDescribe(f) {
   // v48: be naudojimo nurodymų - juos rodo interaktyvi pamoka „Kaip naudoti“ prekės puslapyje
   if (f.type === "kvepalai") {
     S.push(`${f.name} - ${ft ? afPick(ft.kind, seed, "kind") : "išskirtinis kvapas"}${AF_GENDER_TXT[f.gender] || ""}.`);
-    S.push(afNotesSentence(f, seed));
+    S.push(afNotesSentence(f));
     if (ft) S.push(afPick(ft.mood, seed, "mood"));
     S.push(AF_CONC_TXT[f.conc] || "");
   } else if (f.type === "elektriniai-difuzoriai") {
@@ -434,7 +432,6 @@ function afDescribe(f) {
     const tech = [a.tank && `vandens talpa - ${a.tank} ml`, a.runtime && `veikimo laikas - iki ${a.runtime} val.`].filter(Boolean);
     if (tech.length) S.push(`${afCap(tech.join(", "))}`.replace(/([^.])$/, "$1."));
     if (a.light) S.push(/spalv/.test(a.light) ? `Turi LED apšvietimą (${a.light.replace(/^LED,?\s*/i, "")}), kuris sukuria jaukią nuotaiką.` : "Turi švelnų LED apšvietimą, kuris sukuria jaukią nuotaiką.");
-    S.push(afPick(["Tinka miegamajam, svetainei ar biurui.", "Puikiai tinka miegamajam, svetainei ir darbo kambariui."], seed, "rooms"));
   } else if (f.type === "aromalempos") {
     S.push(`${f.name} - ${a.material ? `${String(a.material).toLowerCase().replace(/a$/, "inė")} ` : ""}aromalempa kaitinamam vaškui ir aromatiniams aliejams.`);
     if (a.dims) S.push(`Dydis - ${a.dims} cm.`);
@@ -450,12 +447,11 @@ function afDescribe(f) {
       vaskai: `${f.name} - ${home} aromalempai.`
     }[f.type];
     S.push(intro);
-    S.push(afNotesSentence(f, seed));
+    S.push(afNotesSentence(f));
     if (f.type === "difuzoriai") {
       S.push("Lazdelės tolygiai sugeria kvapą ir skleidžia jį be ugnies ir elektros.");
       if (a.sticks) S.push(`Komplekte - ${a.sticks} ${afPlural(a.sticks, "lazdelė", "lazdelės", "lazdelių")}.`);
       if (a.weeks) S.push(`Kvapo užtenka iki ${a.weeks} ${afPlural(a.weeks, "savaitės", "savaičių", "savaičių")}.`);
-      S.push(afPick(["Tinka svetainei, miegamajam ar biurui.", "Puikiai tinka svetainei, prieškambariui ar vonios kambariui."], seed, "rooms"));
     } else if (f.type === "zvakes") {
       const wax = AF_WAX.find(w => w[1] === a.wax);
       if (wax) S.push(`Žvakė pagaminta iš ${wax[2]}${a.wick ? `, su ${a.wick === "Medinė" ? "medine" : "medvilnine"} dagtimi` : ""}.`);
@@ -467,15 +463,11 @@ function afDescribe(f) {
       if (a.pieces) S.push(`Pakuotėje - ${a.pieces} ${afPlural(a.pieces, "kubelis", "kubeliai", "kubelių")}.`);
     } else if (f.type === "aliejai") {
       if (a.weeks) S.push(`Vieno buteliuko užtenka iki ${a.weeks} ${afPlural(a.weeks, "savaitės", "savaičių", "savaičių")}.`);
-      S.push("Skirtas tik patalpoms aromatizuoti.");
     }
     if (ft) S.push(afPick(ft.homeMood, seed, "homeMood"));
   }
-  let text = S.filter(Boolean).join(" ");
-  if (text.length < 350 && f.type === "kvepalai")
-    text += ` ${afPick(["Prieš renkantis didesnį buteliuką, verta išbandyti 2 ml mėginuką - taip geriausiai pajusite, kaip kvapas skleidžiasi ant jūsų odos.", "Kvapas ant kiekvieno žmogaus odos skleidžiasi savitai, todėl pradėti verta nuo 2 ml mėginuko."], seed, "sample")}`;
-  else if (text.length < 350 && f.type === "zvakes") text += ` ${afPick(["Tinka svetainei, miegamajam ar vonios kambariui.", "Puikiai tinka vonios ritualams ar dovanai."], seed, "rooms")}`;
-  else if (text.length < 350 && f.type === "aliejai") text += " Tinka svetainei, miegamajam ar biurui.";
+  // v49: trumpai ir vientisai - be užpildančių sakinių (kambariai, mėginukas)
+  const text = S.filter(Boolean).join(" ");
   return text.replace(/\s+/g, " ").trim().slice(0, 1500);
 }
 
