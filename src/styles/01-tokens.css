@@ -32,6 +32,12 @@
   --live-glow: rgba(48, 209, 88, 0.45);
   --live-fade: rgba(48, 209, 88, 0);
   --sale: #cc0000; /* akcijos kaina (kaip parfumada.lt) - ant baltos 5,9:1 */
+  /* v41g: vežėjų ženklai (Omniva, DPD, LP Express) - tik pristatymo būdų eilutėse ir apmokėjime (prekės ženklų spalvos) */
+  --carrier-omniva: #ff6600;
+  --carrier-dpd: #dc0032;
+  --carrier-lp: #ffcc00;
+  --carrier-ink: #ffffff;
+  --carrier-lp-ink: #111111;
   --badge: #d1102b; /* krepšelio skaičiukas - raudonas, baltas tekstas 5,5:1 */
   --on-dark-link: #f3ead8;
   --ease: 0.22s ease; /* spalvų perėjimai (mygtukai, būsenos) */

@@ -805,6 +805,8 @@
   "pay.contact": "Kontaktai",
   "pay.email": "El. paštas",
   "pay.phone": "Telefonas",
+  "pay.emailPh": "vardas@pastas.lt",
+  "pay.phonePh": "+370 600 00000",
   "pay.phoneHint": "Atsiųsime žinutę, kai siunta bus paštomate ar pas kurjerį",
   "pay.name": "Gavėjo vardas ir pavardė",
   "pay.delivery": "Pristatymas",

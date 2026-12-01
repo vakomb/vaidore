@@ -775,6 +775,8 @@
   "pay.contact": "Contact",
   "pay.email": "Email",
   "pay.phone": "Phone",
+  "pay.emailPh": "name@example.com",
+  "pay.phonePh": "+370 600 00000",
   "pay.phoneHint": "We'll text you when your parcel is on its way",
   "pay.name": "Recipient's full name",
   "pay.delivery": "Delivery",

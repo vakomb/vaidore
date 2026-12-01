@@ -842,6 +842,9 @@ async function run(viewport) {
   else check((await page.locator("#ckThumbs .ckThumb").count()) === 3, "v41: kompiuteryje - visų prekių nuotraukos (3)");
   check((await page.locator("#ckCount").textContent()).trim() === String(await page.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1")).reduce((n, l) => n + l.qty, 0))), "v41c: „Peržiūrėti čekį“ - raudonas prekių skaičius");
   check((await page.locator("#ckShipBox .ckShipName").textContent()).length > 3 && (await page.locator("#ckShipBox .ckEta").count()) === 1, "v41c: pristatymas - būdas pavadinime ir laikas šalia");
+  check((await page.locator("#ckShipBox .cMark-omniva").count()) === 1 && (await page.locator("#cartRoot .rowMark.cMark-omniva").count()) === 1, "v41g: vežėjo ženklas (Omniva) - apmokėjime ir krepšelio pristatymo būduose");
+  check((await page.locator("#ckName").count()) === 0 && (await page.locator(".ckGroup #ckPhone").count()) === 1, "v41g: be vardo ir pavardės lauko; kontaktai - viena dėžutė su telefonu");
+  check(await page.evaluate(() => { const s = [...document.querySelectorAll("#ck .ckSec h3")].map(h => h.textContent); return s.indexOf("Pristatymas") > -1 && s.indexOf("Pristatymas") < s.indexOf("Kontaktai"); }), "v41g: pristatymas - prieš kontaktus");
   check((await page.locator("#ckTotal").textContent()).includes("123,45"), "v41: mokėtina suma - iš Stripe sesijos");
   check((await page.locator("#ckBtn").textContent()).includes("123,45"), "v41: „Mokėti 123,45 €“");
   check((await page.locator(".ckShip").textContent()).includes(lkName.split("\n")[0].slice(0, 12)), "v41: paštomatas - pačiame pristatymo būde");
@@ -869,14 +872,10 @@ async function run(viewport) {
   check(await until(async () => (await page.locator("#ckEmail").getAttribute("class"))?.includes("bad")), "v41: be el. pašto - klaida prie lauko");
   await page.fill("#ckEmail", "ona@example.com");
   await page.fill("#ckPhone", "8 612 34567");
-  await page.fill("#ckName", "Ona");
-  await page.click("#ckBtn");
-  check(await until(async () => (await page.locator("#ckName").getAttribute("class"))?.includes("bad")), "v41: paštomatui - vardas ir pavardė privalomi");
-  await page.fill("#ckName", "Ona Onaitė");
   await page.click("#ckBtn");
   check(await until(() => page.locator("#ckErr").isVisible(), 3000), "v41: Stripe klaida rodoma virš „Mokėti“");
   const conf = await page.evaluate(() => ({ c: window.__stripe.confirms[0], n: window.__stripe.name }));
-  check(conf.c?.email === "ona@example.com" && conf.c?.phoneNumber === "+37061234567" && conf.n === "Ona Onaitė", "v41: el. paštas, telefonas (+370…) ir gavėjas perduoti Stripe");
+  check(conf.c?.email === "ona@example.com" && conf.c?.phoneNumber === "+37061234567" && !conf.n, "v41: el. paštas ir telefonas (+370…) perduoti Stripe (v41g: vardo neklausiama)");
   await page.click(".ckBack");
   check(await until(() => page.locator("#ckWrap").isHidden()), "v41: „Krepšelis“ - langas uždaromas");
   sb.opt.checkoutUi = null;
