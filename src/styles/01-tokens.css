@@ -39,6 +39,8 @@
      šešėlis viršuje / apačioje (audinio gylis), šilko blizgesys iš viršaus, įstrižos šviesos juostos (klostės krenta),
      netolygios vertikalios klostės (#070707 / #0d0d0d - šešėliai, #1c1c1c / #262626 - atspindžiai). Baltas tekstas -
      ne mažiau 14:1 net ant šviesiausios klostės. */
+  /* v45d: kategorijų plytelės - šviesi „studijos“ grindų šviesa po prekėmis (nuotraukų baltas fonas susilieja - multiply) */
+  --tile-studio: radial-gradient(120% 70% at 50% 100%, #efebe5 0%, #f7f5f1 45%, #ffffff 80%);
   --satin-base: #0d0d0d;
   --satin-gold: rgba(212, 175, 55, 0.35);
   --satin-gold-hi: rgba(236, 208, 132, 0.62);

@@ -79,16 +79,18 @@ function startHeroAuto() {
 }
 // Kategorijos plytelė (kaip parfumada.lt): pavadinimas VIRŠ paveikslo (22,75 px / 700, didžiosiomis), po juo - paveikslas
 // 4:5 su apvalintais kampais (nuotrauka arba scena su tos grupės buteliukais - 24-stage.js).
-function tileHTML({ name, href, list, stage, image, focus, dark }) {
-  const bg = image ? photoHTML({ image, focus }, { cls: "tileStage", cors: true, lazy: false }) : stageHTML(stage, list, { cls: "tileStage" });
+function tileHTML({ name, href, list, stage, image, focus, dark, zoom }) {
+  let bg = image ? photoHTML({ image, focus }, { cls: "tileStage", cors: true, lazy: false }) : stageHTML(stage, list, { cls: "tileStage" });
+  if (image && zoom && zoom !== 1) bg = bg.replace("<img ", `<img data-zoom="${Number(zoom)}" `);
   return `<a class="tile${dark ? " onDark" : ""}${image ? " hasPhoto" : ""}" href="${href}" data-nav><span class="tileName">${esc(name)}</span><span class="tileArt">${bg}</span></a>`;
 }
-// v45: kategorijų nuotraukos - vienodai: prekė nuotraukoje randama automatiškai (baltas fonas, ne balti taškai sumažintoje
-// drobėje, retos eilutės / stulpeliai - šešėliai, smulkmenos - nesiskaito), tada visų plytelių prekės pastatomos ant tos pačios
-// linijos (apačia - TILE_FRAME.base aukščio), vienodo aukščio (iki TILE_FRAME.h) ir per vidurį. Nuotrauka ne baltu fonu
-// (kampai ne balti) ar nenuskaitoma (CORS) - lieka kaip buvo (object-fit: cover). Prekė, nukirpta nuotraukos apačioje, -
-// apačia švelniai išblunka (.frCut).
-const TILE_FRAME = { base: 0.93, h: 0.8, w: 1.1, max: 0.95, ink: 236, white: 244, min: 0.012 }; // max - nuotrauka nedidinama (v45c: masyvi prekė, pvz. aromalempa, neišpučiama)
+// v45 / v45d: kategorijų nuotraukos - vienodai, kaip studijoje. Prekė nuotraukoje randama automatiškai (baltas / permatomas
+// fonas, sumažinta drobė): aukštis - pagal tankią juostą per prekės vidurį (plonos difuzoriaus lazdelės ir smulkmenos aplink
+// nesiskaito - lazdelės nukerpamos viršuje), plotis - stulpeliai, kur prekė užima didžiąją aukščio dalį (gėlės, pupelės
+// šonuose nesiskaito). Tada visos prekės ant tos pačios linijos (apačia - base), aukštis - pagal formą (lieknos - aukštesnės,
+// plačios - žemesnės, kad vizualiai būtų vienodo dydžio), plotis - ne daugiau wc plytelės pločio; `zoom` (settings.tiles) -
+// rankinis patikslinimas. Nukirpta nuotraukos apačia - išblunka (.frCut). Ne baltas fonas / nenuskaitoma - kaip anksčiau (cover).
+const TILE_FRAME = { base: 0.95, h0: 0.86, hs: 0.2, wc: 0.8, ink: 236, white: 244, band: 0.08, rowMin: 0.3, colMin: 0.6 };
 function tileBox(img) {
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
@@ -107,22 +109,51 @@ function tileBox(img) {
     return d[i + 3] < 16 || (d[i] > F.white && d[i + 1] > F.white && d[i + 2] > F.white); // permatomas - kaip baltas
   };
   if (![[1, 1], [W - 2, 1], [1, H >> 1], [W - 2, H >> 1]].every(([px, py]) => white(px, py))) return null;
-  const rows = new Uint16Array(H);
-  const cols = new Uint16Array(W);
+  const ink = new Uint8Array(W * H);
+  let sx = 0;
+  let n = 0;
   for (let py = 0; py < H; py++)
     for (let px = 0; px < W; px++) {
       const i = (py * W + px) * 4;
       if (d[i + 3] >= 16 && (d[i] < F.ink || d[i + 1] < F.ink || d[i + 2] < F.ink)) {
-        rows[py]++;
-        cols[px]++;
+        ink[py * W + px] = 1;
+        sx += px;
+        n++;
       }
     }
-  const first = (arr, n, min) => arr.findIndex(v => v >= min * n);
-  const last = (arr, n, min) => arr.length - 1 - [...arr].reverse().findIndex(v => v >= min * n);
-  const t0 = first(rows, W, F.min);
-  const l0 = first(cols, H, F.min);
-  if (t0 < 0 || l0 < 0) return null;
-  return { t: t0 / H, b: (last(rows, W, F.min) + 1) / H, l: l0 / W, r: (last(cols, H, F.min) + 1) / W, a: iw / ih };
+  if (n < W) return null;
+  const cx = Math.round(sx / n); // prekės vidurys (masės centras)
+  const half = Math.round(W * F.band);
+  const b0 = Math.max(0, cx - half);
+  const b1 = Math.min(W - 1, cx + half);
+  const rowOk = py => {
+    let k = 0;
+    for (let px = b0; px <= b1; px++) k += ink[py * W + px];
+    return k / (b1 - b0 + 1) >= F.rowMin;
+  };
+  let t = 0;
+  while (t < H && !rowOk(t)) t++;
+  let b = H - 1;
+  while (b > t && !rowOk(b)) b--;
+  if (t >= b) return null;
+  const colOk = px => {
+    let k = 0;
+    for (let py = t; py <= b; py++) k += ink[py * W + px];
+    return k / (b - t + 1) >= F.colMin;
+  };
+  let l = 0;
+  while (l < W && !colOk(l)) l++;
+  let r = W - 1;
+  while (r > l && !colOk(r)) r--;
+  if (l >= r) return null;
+  let last = H - 1; // ar kas nors (ir smulkmenos) siekia nuotraukos apačią - tada apačia išblunka
+  const rowAny = py => {
+    let k = 0;
+    for (let px = 0; px < W; px++) k += ink[py * W + px];
+    return k >= W * 0.012;
+  };
+  while (last > 0 && !rowAny(last)) last--;
+  return { t: t / H, b: (b + 1) / H, l: l / W, r: (r + 1) / W, a: iw / ih, cut: (last + 1) / H > 0.985 };
 }
 function placeTile(img) {
   const bb = img._tileBox;
@@ -130,7 +161,11 @@ function placeTile(img) {
   if (!bb || !art) return;
   const R = art.clientHeight / art.clientWidth || 1.1; // plytelės aukštis / plotis (telefone 10:11, kompiuteryje 4:5)
   const F = TILE_FRAME;
-  const k = Math.min(F.max, F.h / (bb.b - bb.t), F.w / R / ((bb.r - bb.l) * bb.a)); // nuotraukos aukštis plytelės aukščiais
+  const ph = bb.b - bb.t;
+  const pw = (bb.r - bb.l) * bb.a; // prekės plotis nuotraukos aukščiais
+  const h = F.h0 - F.hs * Math.min(1, pw / ph);
+  const zoom = Number(img.dataset.zoom) > 0 ? Number(img.dataset.zoom) : 1;
+  const k = Math.min(h / ph, F.wc / R / pw) * zoom; // nuotraukos aukštis plytelės aukščiais
   const wPct = k * bb.a * R * 100;
   Object.assign(img.style, {
     height: `${(k * 100).toFixed(2)}%`,
@@ -138,7 +173,7 @@ function placeTile(img) {
     top: `${((F.base - bb.b * k) * 100).toFixed(2)}%`,
     left: `${(50 - ((bb.l + bb.r) / 2) * wPct).toFixed(2)}%`
   });
-  img.classList.toggle("frCut", bb.b > 0.985);
+  img.classList.toggle("frCut", bb.cut);
   img.classList.add("framed");
 }
 function frameTile(img) {

@@ -317,9 +317,11 @@
   transition: transform 0.5s var(--spring), opacity 0.3s ease;
 }
 /* v45: nuotraukos plytelėje - prekė išlygiuota (frameTile, 07-home.js): kol neišmatuota - nematoma (nešokinėja) */
-.tile.hasPhoto .tileArt,
+.tile.hasPhoto .tileArt {
+  background: var(--tile-studio);
+}
 .tile.hasPhoto .scenePic {
-  background: #fff;
+  background: transparent;
 }
 .tile.hasPhoto .tileArt img:not(.fr) {
   opacity: 0;
@@ -328,6 +330,7 @@
   position: absolute;
   max-width: none;
   object-fit: fill;
+  mix-blend-mode: multiply; /* baltas nuotraukos fonas - studijos fonas */
 }
 .tileArt img.frCut {
   -webkit-mask-image: linear-gradient(to top, transparent 0, #000 7%);

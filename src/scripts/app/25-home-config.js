@@ -267,6 +267,9 @@ function tileList() {
   raw.splice(last + 1, 0, ...missing);
   return raw;
 }
+// v45d: numatytas nuotraukos mastelio patikslinimas kategorijos plytelėje (masyvi aromalempa - mažesnė, liekna purškiklio
+// buteliukas - didesnis); settings.tiles[].zoom - perrašo
+const TILE_ZOOM = { aromalempos: 0.84, purskikliai: 1.06 };
 function homeTiles() {
   const raw = tileList();
   return raw
@@ -274,7 +277,7 @@ function homeTiles() {
     .map(tx => {
       const p = tilePreset(tx.key);
       if (!p || !p.list.length) return null;
-      return { ...p, key: tx.key, name: tx.title || p.name, image: tx.image || p.image || "", focus: tx.focus || "50% 50%", dark: !!tx.dark };
+      return { ...p, key: tx.key, name: tx.title || p.name, image: tx.image || p.image || "", focus: tx.focus || "50% 50%", dark: !!tx.dark, zoom: Number(tx.zoom) > 0 ? Number(tx.zoom) : TILE_ZOOM[tx.key] || 1 };
     })
     .filter(Boolean);
 }
