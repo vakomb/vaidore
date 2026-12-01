@@ -259,7 +259,7 @@ check(
   "checkout EN: Stripe angliškai (en-GB), grįžimas į en/thank-you ir en/cart, kalba metaduomenyse"
 );
 check(
-  /Bergamot, pepper and ambroxan/.test(cb.get("line_items[0][price_data][product_data][description]")) && cb.get("line_items[1][price_data][product_data][name]") === "Gift wrapping" && cb.get("shipping_options[0][shipping_rate_data][display_name]") === "DPD courier to your door",
+  !cb.has("line_items[0][price_data][product_data][description]") && cb.get("line_items[1][price_data][product_data][name]") === "Gift wrapping" && cb.get("shipping_options[0][shipping_rate_data][display_name]") === "DPD courier to your door",
   "checkout EN: prekė, pakavimas ir pristatymo būdas - angliškai"
 );
 r = await res(await shop.checkout(req(`${F}/checkout`, { body: { lang: "en", items: [{ id: "arven", ml: 33, qty: 99 }] } })));
@@ -467,14 +467,14 @@ check(r.status === 400, "admin: importo veiksmo nebėra");
   };
   let x = await co({ items: [{ id: "zv-a", ml: 180, qty: 1 }, { id: "dif-a", ml: 100, qty: 1 }] });
   check(
-    x.status === 200 && x.b.get("line_items[0][price_data][unit_amount]") === "1424" && x.b.get("line_items[1][price_data][unit_amount]") === "1614" && /Kvapo rinkinys · -5 %/.test(x.b.get("line_items[0][price_data][product_data][description]")),
+    x.status === 200 && x.b.get("line_items[0][price_data][unit_amount]") === "1424" && x.b.get("line_items[1][price_data][unit_amount]") === "1614" && /^Buvo 14,99 €$/.test(x.b.get("line_items[0][price_data][product_data][description]")),
     "checkout: kvapo rinkinys - kainos su nuolaida eilutėse (14,24 € + 16,14 €), Stripe aprašyme - nuolaida"
   );
   check(x.b.get("metadata[promos]") === "kvapo-rinkinys" && x.b.get("metadata[discount_cents]") === "160" && !x.b.has("metadata[code]"), "checkout: metaduomenyse - pritaikytos nuolaidos ir suma");
   x = await co({ items: [{ id: "zv-a", ml: 180, qty: 3 }] });
   check(x.b.get("line_items[0][price_data][unit_amount]") === "1499" && x.b.get("line_items[0][quantity]") === "3" && !x.b.has("metadata[promos]"), "checkout: ta pati prekė 3 kartus - rinkinio nuolaidos nėra");
   x = await co({ items: [{ id: "zv-a", ml: 180, qty: 1 }, { id: "dif-a", ml: 100, qty: 1 }, { id: "al-b", ml: 10, qty: 1, gift: "dovana" }] });
-  check(x.status === 200 && x.b.get("line_items[2][price_data][unit_amount]") === "0" && /Dovana/.test(x.b.get("line_items[2][price_data][product_data][description]")), "checkout: dovana - 0 € eilutė „Dovana · Aliejus dovanų“");
+  check(x.status === 200 && x.b.get("line_items[2][price_data][unit_amount]") === "0" && /^Dovana$/.test(x.b.get("line_items[2][price_data][product_data][description]")), "checkout: dovana - 0 € eilutė „Dovana · Aliejus dovanų“");
   x = await co({ items: [{ id: "zv-a", ml: 180, qty: 1 }, { id: "al-b", ml: 10, qty: 1, gift: "dovana" }] });
   check(x.status === 409 && !x.b, "checkout: dovana be įvykdytos sąlygos → 409 (Stripe sesija nekuriama)");
   x = await co({ items: [{ id: "al-b", ml: 10, qty: 2 }], code: "vaidore 10" });
