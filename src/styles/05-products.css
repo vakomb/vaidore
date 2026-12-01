@@ -202,11 +202,22 @@
   white-space: nowrap;
 }
 .bandMore span {
+  position: relative;
   padding-bottom: 3px;
-  background:
-    linear-gradient(currentColor, currentColor) 0 100% / 34% 2px no-repeat,
-    linear-gradient(var(--lineSoft), var(--lineSoft)) 0 100% / 100% 1px no-repeat;
+  background: linear-gradient(var(--lineSoft), var(--lineSoft)) 0 100% / 100% 1px no-repeat;
+}
+/* v51c: slenkantis brūkšnys - atskiras sluoksnis, judinamas transform (be perpiešimo kiekviename kadre; anksčiau -
+   background-position 8 skyriuose nuolat perpiešdavo puslapį ir telefone stabdė slinkimą) */
+.bandMore span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 34%;
+  height: 2px;
+  background: currentColor;
   animation: bandSweep var(--sweep) infinite alternate;
+  will-change: transform;
 }
 .bandMore svg {
   width: 16px;
@@ -216,25 +227,25 @@
 }
 @keyframes bandSweep {
   from {
-    background-position: 0 100%, 0 100%;
+    transform: none;
   }
   to {
-    background-position: 100% 100%, 0 100%;
+    transform: translateX(194.2%); /* (100 % - 34 %) / 34 % - iki dešinio krašto */
   }
 }
 @media (hover: hover) {
-  .bandMore:hover span {
+  .bandMore:hover span::after {
     animation: none;
-    background-size: 100% 2px, 100% 1px;
+    width: 100%;
   }
   .bandMore:hover svg {
     transform: translateX(3px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bandMore span {
+  .bandMore span::after {
     animation: none;
-    background-size: 100% 2px, 100% 1px;
+    width: 100%;
   }
 }
 /* Kategorijų plytelės (v33k) - po juosta „Kategorijos“ tokiu pat tarpu kaip karuselės */
