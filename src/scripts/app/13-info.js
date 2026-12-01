@@ -16,7 +16,8 @@ const FAQ = () => [
       ]),
   [t("faq.ship.q"), t("faq.ship.a", { d: nb(dispatchText()) })],
   [t("faq.account.q"), t("faq.account.a")],
-  [t("faq.gift.q"), giftSet() ? t("faq.gift.a", { price: eur(giftSet().price) }) : t("faq.gift.aNo")]
+  // v39c: dovanų pakavimas išjungtas - klausimo nerodome
+  ...(giftSet() ? [[t("faq.gift.q"), t("faq.gift.a", { price: eur(giftSet().price) })]] : [])
 ];
 function infoHelpHTML() {
   const days = SET.returnDays || 14;
