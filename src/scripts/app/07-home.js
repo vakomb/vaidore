@@ -88,7 +88,7 @@ function tileHTML({ name, href, list, stage, image, focus, dark }) {
 // linijos (apačia - TILE_FRAME.base aukščio), vienodo aukščio (iki TILE_FRAME.h) ir per vidurį. Nuotrauka ne baltu fonu
 // (kampai ne balti) ar nenuskaitoma (CORS) - lieka kaip buvo (object-fit: cover). Prekė, nukirpta nuotraukos apačioje, -
 // apačia švelniai išblunka (.frCut).
-const TILE_FRAME = { base: 0.93, h: 0.8, w: 1.1, ink: 236, white: 244, min: 0.012 };
+const TILE_FRAME = { base: 0.93, h: 0.8, w: 1.1, max: 0.95, ink: 236, white: 244, min: 0.012 }; // max - nuotrauka nedidinama (v45c: masyvi prekė, pvz. aromalempa, neišpučiama)
 function tileBox(img) {
   const iw = img.naturalWidth;
   const ih = img.naturalHeight;
@@ -130,7 +130,7 @@ function placeTile(img) {
   if (!bb || !art) return;
   const R = art.clientHeight / art.clientWidth || 1.1; // plytelės aukštis / plotis (telefone 10:11, kompiuteryje 4:5)
   const F = TILE_FRAME;
-  const k = Math.min(F.h / (bb.b - bb.t), F.w / R / ((bb.r - bb.l) * bb.a)); // nuotraukos aukštis plytelės aukščiais
+  const k = Math.min(F.max, F.h / (bb.b - bb.t), F.w / R / ((bb.r - bb.l) * bb.a)); // nuotraukos aukštis plytelės aukščiais
   const wPct = k * bb.a * R * 100;
   Object.assign(img.style, {
     height: `${(k * 100).toFixed(2)}%`,
