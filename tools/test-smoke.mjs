@@ -27,7 +27,7 @@ if (shots) fs.mkdirSync(shotDir, { recursive: true });
 // 1. Surinkimas
 const fixture = path.join(root, "tools/fixtures/omniva-sample.json");
 const build = (out, extra = {}) => {
-  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: fixture, ...extra }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: fixture, DPD: "0", ...extra }, encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
 };
 const cat = JSON.parse(fs.readFileSync(path.join(root, "src/data/catalog.json"), "utf8"));

@@ -80,7 +80,7 @@ function deliveryHTML() {
 // v42e: atsiėmimo punktas - pačiame krepšelyje, be iššokančio lango. Omniva - paieška sąraše (rezultatai iškart po
 // lauku, paspaudus - pasirinkta), DPD / LP Express - viešo sąrašo nėra: įrašomas pavadinimas ar adresas, „Išsaugoti“ / Enter.
 // Pasirinktas - kortelė su „Keisti“.
-const lk = { edit: false, near: null, all: null };
+const lk = { edit: false, near: null, lists: {}, fail: {} };
 function pointHTML(m, cur) {
   if (cur && !lk.edit) {
     const sub = [cur.addr, cur.city].filter(Boolean).join(", ");
@@ -88,11 +88,12 @@ function pointHTML(m, cur) {
   }
   const cancel = cur ? `<button class="dChange" type="button" data-lk-cancel>${t("common.cancel")}</button>` : "";
   // v42f: Omniva - išskleidžiama lentelė (be iššokančio lango): paieška, „Rasti artimiausius“, visas sąrašas
-  if (m.carrier === "omniva") {
+  // v42h: DPD (Lietuva) - tokia pat lentelė (be „Rasti artimiausius“ - DPD sąraše koordinačių nėra)
+  if (lockerList(m) && !lk.fail[m.carrier]) {
     const open = lk.edit;
     return `<button class="dSelect dPoint${open ? " on" : ""}" type="button" aria-expanded="${open}" aria-controls="lkDrop" data-lk-toggle>${glyph("pin")}<span class="dSelTxt"><span class="dPh">${t("ship.pointPick")}</span></span>${glyph("chev-down")}</button>
 <div class="dDrop${open ? " open" : ""}" id="lkDrop"><div class="dDropIn"><div class="dDropPad"><div class="dSearch">${glyph("search")}<input id="lkIn" type="search" placeholder="${t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-controls="lkRes" data-lk-find />${cancel}</div>
-<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button></div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
+${m.carrier === "omniva" ? `<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button>` : ""}</div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
   }
   const ph = state.ship.country === "LT" && m.carrier === "lpexpress" ? t("locker.lpPh") : t("locker.anyPh");
   return `<p class="dHint">${t("locker.lpText")}</p><div class="dSearch dSave">${glyph("locker")}<input id="lkIn" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" value="${esc(cur?.name || "")}" data-lk-text /><button class="dSaveBtn" type="button" data-lk-save>${t("common.save")}</button></div><p class="formErr" id="lkErr" role="alert" hidden></p>${cancel ? `<div class="dCancel">${cancel}</div>` : ""}`;
@@ -101,19 +102,26 @@ function pointHTML(m, cur) {
 async function drawLockers() {
   const res = $("#lkRes");
   const q = $("#lkIn");
+  const carrier = curMethod()?.carrier || "omniva";
   if (!res || !q) return;
-  if (!lk.all) {
+  if (!lk.lists[carrier]) {
     res.innerHTML = `<p class="dHint">${t("locker.loading")}</p>`;
     try {
-      lk.all = await loadLockers();
+      lk.lists[carrier] = await loadLockers(carrier);
     } catch (err) {
       logError("lockers", err);
+      // DPD sąrašas nepasiekiamas - paštomatą pirkėjas įrašo ranka
+      if (carrier !== "omniva") {
+        lk.fail[carrier] = true;
+        renderCart();
+        return focusPoint();
+      }
       res.innerHTML = `<p class="dHint">${t("locker.unavailable")}</p>`;
       return;
     }
     if (!res.isConnected) return;
   }
-  const all = lk.all.filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
+  const all = lk.lists[carrier].filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
   const words = fold(q.value.trim()).split(/\s+/).filter(Boolean).map(stem);
   const list = words.length ? all.filter(l => words.every(w => l.ix.includes(w))) : lk.near || [];
   // be paieškos - visas šalies sąrašas pagal miestą (slenkamas lentelėje)
@@ -322,11 +330,12 @@ function bindCart() {
     }
     const pick = tx?.closest("[data-lk-pick]");
     if (pick) {
-      const l = (lk.all || []).find(x => x.zip === pick.dataset.lkPick);
+      const carrier = curMethod()?.carrier || "omniva";
+      const l = (lk.lists[carrier] || []).find(x => x.zip === pick.dataset.lkPick);
       if (!l) return;
       lk.edit = false;
       lk.near = null;
-      setShip(state.ship.method, { zip: l.zip, name: l.name, addr: l.addr, city: l.city, cc: l.cc, carrier: "omniva" });
+      setShip(state.ship.method, { zip: l.zip, name: l.name, addr: l.addr, city: l.city, cc: l.cc, carrier });
       return;
     }
     if (tx?.closest("[data-lk-toggle]")) {
@@ -358,7 +367,7 @@ function bindCart() {
       navigator.geolocation.getCurrentPosition(
         async pos => {
           nearBtn.disabled = false;
-          const all = lk.all || (lk.all = await loadLockers().catch(() => null)) || [];
+          const all = lk.lists.omniva || (lk.lists.omniva = await loadLockers("omniva").catch(() => null)) || [];
           const { latitude: la, longitude: lo } = pos.coords;
           const k = Math.cos((la * Math.PI) / 180);
           lk.near = all

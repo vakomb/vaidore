@@ -22,7 +22,7 @@ const shotDir = path.join(root, ".verify", "shots");
 if (shots) fs.mkdirSync(shotDir, { recursive: true });
 
 const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], {
-  env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: path.join(root, "tools/fixtures/omniva-sample.json") },
+  env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: path.join(root, "tools/fixtures/omniva-sample.json"), DPD: "0" },
   encoding: "utf8"
 });
 if (r.status !== 0) throw new Error(r.stderr || r.stdout);
