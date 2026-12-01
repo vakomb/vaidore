@@ -251,6 +251,7 @@
   "cart.title": "Bag",
   "cart.added": "Added to bag",
   "cart.checkout": "Delivery and payment",
+  "cart.subtotal": "Subtotal",
   "cart.removed": "{name} removed",
   "checkout.connecting": "Connecting to Stripe…",
   "errors.offline": "No internet connection",

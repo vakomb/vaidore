@@ -212,57 +212,97 @@
   margin-top: 32px;
 }
 
-/* Mini krepšelis (šoninis langas iš dešinės, v31 - ~3/4 ekrano, dydžiai pritaikyti siauresniam langui) */
+/* Mini krepšelis (šoninis langas iš dešinės, v31 - ~3/4 ekrano). v41o - kompaktiškas, be nereikalingų tarpų:
+   mažesnės nuotraukos ir kiekio keitikliai, apačioje - tarpinė suma ir du mygtukai be paraščių */
 .mini .drawerBody {
-  padding: 6px 20px 16px;
+  padding: 2px 18px 12px;
 }
 .mini .ship {
-  padding: 14px 16px;
+  padding: 11px 14px;
+  border-radius: 14px;
 }
 .mini .shipTxt {
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   letter-spacing: 0.01em;
 }
 .mini .shipTxt svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .mini .shipBar {
-  margin-top: 10px;
+  height: 3px;
+  margin-top: 9px;
+}
+.mini .promoHints {
+  margin: 4px 0 10px;
+}
+.mini .promoHint,
+.mini .promoGift {
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+.mini .promoIco {
+  width: 30px;
+  height: 30px;
+}
+.mini .lines {
+  margin-top: 6px;
 }
 .mini .line {
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  column-gap: 14px;
-  row-gap: 12px;
-  padding: 20px 0;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 14px 0;
 }
 .mini .line .art {
-  width: 72px;
+  width: 64px;
+  border-radius: 6px;
 }
 .mini .lineName b,
 .mini .lineName a {
-  font-size: 16px;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
 }
 .mini .lineName small {
-  margin-top: 4px;
-  font-size: 14.5px;
+  margin-top: 3px;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
 }
 .mini .linePrice {
-  font-size: 16.5px;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.mini .stepper {
+  gap: 8px 12px;
 }
 .mini .step {
-  height: 46px;
-  border-radius: 15px;
+  height: 38px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line2);
 }
 .mini .stepBtn {
-  width: 42px;
-  height: 46px;
+  width: 36px;
+  height: 38px;
+}
+.mini .stepBtn svg {
+  width: 15px;
+  height: 15px;
 }
 .mini .step output {
-  font-size: 17px;
+  min-width: 22px;
+  font-size: 15px;
+}
+.mini .unit,
+.mini .stepper .linkBtn {
+  font-size: 13.5px;
 }
 .mini .empty {
   padding: 48px 4px 32px;
@@ -273,28 +313,45 @@
 .mini .empty p {
   font-size: 16px;
 }
+.mini .drawerFoot {
+  padding: 14px 18px calc(14px + var(--safeB));
+}
+.mini .miniSave {
+  padding-bottom: 6px;
+  font-size: 14.5px;
+}
 .miniTotal {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-size: 17px;
-  font-weight: 400;
+  font-size: 16px;
+  font-weight: 500;
 }
 .miniTotal b {
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .miniActs {
   display: grid;
   gap: 8px;
 }
+.mini .miniActs > .btn {
+  margin: 0;
+}
 .mini .btn {
-  min-height: 52px;
+  min-height: 50px;
   padding: 0 16px;
-  font-size: 16px;
-  letter-spacing: 0.05em;
+  font-size: 15.5px;
+  letter-spacing: 0.04em;
+}
+.mini .btn svg {
+  width: 17px;
+  height: 17px;
+}
+.mini .btn.ghost {
+  border-color: var(--line2);
 }
 
 /* Krepšelio puslapio viršus - kaip parfumada */
