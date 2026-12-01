@@ -1229,8 +1229,9 @@ await run({ width: 1440, height: 900 });
     const ccVisible = await page.locator("#sheetBody [data-cc]:visible").count();
     await page.click('#sheetBody [data-cc="DE"]');
     await page.waitForTimeout(250);
-    const de = await page.evaluate(() => [...document.querySelectorAll("#cartRoot [data-ship]")].map(b => b.textContent.replace(/\s+/g, " ").trim()));
-    check(ccVisible === 1 && de.length === 1 && /DPD courier to your door/.test(de[0]) && /€18\.99/.test(de[0]) && /3-4 business days/.test(de[0].replace(/\u2060/g, "")), `EN ${tag}: šalis Vokietija (paieška „germ“) - DPD kurjeris €18.99, 3-4 d. d. (LP Express - be kvepalų) (${de.join(" | ")})`);
+    // v41j: krepšelyje - tik šalis, būdai - Stripe apmokėjime; „nuo“ kaina - pigiausias šalies būdas (Vokietijoje - DPD kurjeris)
+    const de = await page.evaluate(() => [document.querySelector("#cartRoot [data-ship-country]")?.textContent.replace(/\s+/g, " ").trim(), document.querySelector("#cartRoot .sum")?.textContent.replace(/\s+/g, " ")]);
+    check(ccVisible === 1 && /Germany/.test(de[0]) && /€18\.99/.test(de[1]), `EN ${tag}: šalis Vokietija (paieška „germ“) - pristatymas nuo €18.99 (DPD kurjeris) (${de.join(" | ")})`);
     await open(page, `${A}en/perfumes/vanor`);
     check(/Contains alcohol: flammable/.test(await page.locator(".pdNotice").textContent()), `EN ${tag}: kvepalų puslapyje - įspėjimas apie alkoholį`);
     await page.evaluate(() => localStorage.setItem("vaidore_cart_v1", "[]"));
