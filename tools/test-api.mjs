@@ -278,7 +278,7 @@ delete S.payments;
     eb.get("ui_mode") === "elements" && eb.get("return_url") === "https://vaidore.com/aciu?s={CHECKOUT_SESSION_ID}" && !eb.has("success_url") && !eb.has("cancel_url") && !eb.has("submit_type") && !eb.has("custom_text[after_submit][message]") && /endive/.test(ec.headers["Stripe-Version"]),
     "v41: ui_mode elements, return_url, nauja API versija, be Stripe puslapio laukų"
   );
-  check(eb.get("name_collection[individual][enabled]") === "true" && eb.get("name_collection[individual][optional]") === "false" && /Kauno paštomatas/.test(eb.get("shipping_options[0][shipping_rate_data][display_name]")), "v41: paštomatui - gavėjo vardas privalomas, paštomatas siuntimo būde");
+  check(!eb.has("name_collection[individual][enabled]") && /Kauno paštomatas/.test(eb.get("shipping_options[0][shipping_rate_data][display_name]")), "v41g: paštomatui - be vardo lauko, paštomatas siuntimo būde");
   calls.length = 0;
   await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } }));
   const kb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;

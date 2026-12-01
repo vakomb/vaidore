@@ -610,9 +610,8 @@ export function createShop(env) {
       // „Pirkti dabar“ prekės puslapyje - krepšelis po apmokėjimo neišvalomas (k=1)
       const ep = { ...params, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
       for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection"]) delete ep[k];
-      // Paštomatui pristatymo adreso nėra - gavėjo vardas renkamas atskirai (kurjeriui - iš adreso)
-      // (Apple Pay / Google Pay - vardą duoda piniginė)
-      if (locker && !express) ep.name_collection = { individual: { enabled: true, optional: false } };
+      // v41g: vardo ir pavardės lauko nėra (Vaido sprendimas) - paštomatui vardas imamas iš mokėjimo (Apple Pay / Google Pay,
+      // kortelės savininkas), kurjeriui - iš adreso (getSession)
       try {
         const data = await stripe("checkout/sessions", { method: "POST", params: ep, version: ELEMENTS_API });
         return json(200, { id: data.id, ui: "elements", client_secret: data.client_secret, pk: P.pk, terms: P.terms, taxId: P.taxId, locker: !!locker });
@@ -726,7 +725,10 @@ export function createShop(env) {
     if (s && !s.customer_details?.name && !s.shipping_details?.name && s.status === "complete") {
       try {
         const n = await stripe(`checkout/sessions/${id}`, { version: ELEMENTS_API });
-        const nm = n?.customer_details?.individual_name || n?.collected_information?.individual_name;
+        let nm = n?.customer_details?.individual_name || n?.collected_information?.individual_name;
+        // v41g: be vardo lauko - mokėtojo vardas iš mokėjimo būdo (piniginė / kortelė)
+        const pi = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id;
+        if (!nm && pi) nm = (await stripe(`payment_intents/${pi}?expand[]=payment_method`))?.payment_method?.billing_details?.name || "";
         if (nm) s.customer_details = { ...(s.customer_details || {}), individual_name: nm };
       } catch (err) {
         console.error("session name", err.message);

@@ -29,7 +29,7 @@ function infoHelpHTML() {
         .filter(m => m.on !== false)
         .map(
           m =>
-            `<div class="row"><span class="rowIco">${glyph(isLocker(m) ? "locker" : "truck")}</span><span class="rowTxt">${esc(methodName(m))}<small>${esc(methodDays(m))}${m.perfume === false ? ` · ${t("ship.noPerfume")}` : ""}</small></span><b class="money">${eur(Number(m.price))}</b></div>`
+            `<div class="row">${carrierMark(m, "rowMark") || `<span class="rowIco">${glyph(isLocker(m) ? "locker" : "truck")}</span>`}<span class="rowTxt">${esc(methodName(m))}<small>${esc(methodDays(m))}${m.perfume === false ? ` · ${t("ship.noPerfume")}` : ""}</small></span><b class="money">${eur(Number(m.price))}</b></div>`
         )
         .join("");
       return `<p class="groupTitle">${esc(names)}</p><div class="group">${rows}<div class="row"><span class="rowIco" style="background:var(--green)">${glyph("check")}</span><span class="rowTxt">${t("common.free")}<small>${t("help.freeFrom", { price: eurShort(Number(z.freeFrom ?? SET.freeShippingFrom)) })}</small></span></div></div>`;
