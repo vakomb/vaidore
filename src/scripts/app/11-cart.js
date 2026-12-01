@@ -44,35 +44,45 @@ ${price}
   }</div>
 </div>`;
 }
+// v41p: pristatymas kaip programėlėje - 1) šalis, 2) būdas: atsiėmimo punktas / kurjeris (tik šalyje esantys; vienas -
+// pasirinktas automatiškai), 3) „Pristatyti per“ - vežėjai su logotipu, laiku ir kaina, 4) atsiėmimo punktas (paieška) arba
+// pastaba, kad adresą nurodysite apmokėdami
 function deliveryHTML() {
   const free = shipLeft() <= 0;
   const cc = state.ship.country;
   const ms = shipMethods();
   const lk = shipLocker();
-  // v41l: šalis - atskiras blokas virš pristatymo būdų (vėliava ir pavadinimas, „Keisti“)
-  const country = `<button class="row shipCc" data-ship-country>${cc ? `<span class="ccFlag" aria-hidden="true">${ccFlag(cc)}</span>` : `<span class="rowIco">${glyph("pin")}</span>`}<span class="rowTxt"${cc ? "" : ' class="warn"'}>${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</span><span class="ccChange">${t("common.change")}</span></button>`;
-  const rows = ms
-    .map(o => {
-      const on = state.ship.method === o.id;
-      const pick = isLocker(o) && on && (o.carrier !== "omniva" || LOCKERS_N);
-      const sub = pick ? (lk ? lk.name : t("locker.choose")) : methodDays(o);
-      return `<button class="row" role="radio" aria-checked="${on}" data-ship="${esc(o.id)}"><span class="radio" aria-hidden="true"></span>${carrierMark(o, "rowMark")}<span class="rowTxt">${esc(methodName(o))}<small${pick && !lk ? ' class="warn"' : ""}>${esc(sub)}</small></span><b class="money">${free ? eur(0) : eur(Number(o.price))}</b></button>${
-        pick
-          ? `<button class="row sub" data-pick-locker><span class="rowIco" style="background:#F59E0B">${glyph("locker")}</span><span class="rowTxt">${lk ? t("locker.change") : t("locker.pick")}</span><span class="chev">${glyph("chev-right")}</span></button>`
-          : ""
-      }`;
-    })
-    .join("");
   const m = curMethod();
-  const restricted = cc && cartHasPerfume() && (zoneOf(cc)?.methods || []).some(x => x.on !== false && x.perfume === false);
-  const note = !cc
-    ? t("ship.chooseCountryNote")
-    : !ms.length
-      ? t("ship.noMethods")
-      : [m && (!isLocker(m) || (m.carrier === "omniva" && !LOCKERS_N)) && t("cart.addressLater"), restricted && t("ship.perfumeNote")].filter(Boolean).join(" ");
-  return `<p class="groupTitle">${t("ship.countryTitle")}</p><div class="group">${country}</div><p class="groupTitle">${t("cart.deliveryMethod")}</p>${
-    ms.length ? `<div class="group shipMethods" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${rows}</div>` : ""
-  }${note ? `<p class="groupNote">${esc(note)}</p>` : ""}`;
+  const kinds = ["locker", "courier"].filter(k => ms.some(o => (o.kind === "locker") === (k === "locker")));
+  const kind = m ? (isLocker(m) ? "locker" : "courier") : kinds[0];
+  const tick = `<i class="dTick" aria-hidden="true">${glyph("check")}</i>`;
+  const sec = (title, body) => `<div class="dSec"><p class="dTitle"><span>${title}</span></p>${body}</div>`;
+  const country = sec(
+    t("ship.countryTitle"),
+    `<button class="dSelect" type="button" data-ship-country>${cc ? `<span class="ccFlag" aria-hidden="true">${ccFlag(cc)}</span>` : ""}<span class="dSelTxt${cc ? "" : " warn"}">${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</span>${glyph("chev-down")}</button>`
+  );
+  if (!cc || !ms.length) return `${country}<p class="groupNote">${esc(!cc ? t("ship.chooseCountryNote") : t("ship.noMethods"))}</p>`;
+  const kindBtn = k =>
+    `<button class="dKind" type="button" role="radio" aria-checked="${k === kind}" data-ship-kind="${k}"${kinds.length < 2 ? " disabled" : ""}>${glyph(k === "locker" ? "locker" : "truck")}<span>${t(k === "locker" ? "ship.kindLocker" : "ship.kindCourier")}</span>${k === kind ? tick : ""}</button>`;
+  const kindSec = sec(t("cart.deliveryMethod"), `<div class="dKinds${kinds.length < 2 ? " one" : ""}" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${kinds.map(kindBtn).join("")}</div>`);
+  const opts = ms.filter(o => (o.kind === "locker") === (kind === "locker"));
+  const optBtn = o => {
+    const on = m?.id === o.id;
+    return `<button class="dOpt" type="button" role="radio" aria-checked="${on}" data-ship="${esc(o.id)}">${carrierMark(o, "dMark")}<span class="dOptTxt"><b>${esc(methodName(o))}</b><small>${esc(methodDays(o))}</small></span><b class="dPrice money">${free ? `<span class="dFree">${t("common.free")}</span>` : eur(Number(o.price))}</b>${on ? tick : ""}</button>`;
+  };
+  const via = sec(t("ship.via"), `<div class="dOpts" role="radiogroup" aria-label="${t("ship.via")}">${opts.map(optBtn).join("")}</div>`);
+  let point = "";
+  if (m && isLocker(m) && (m.carrier !== "omniva" || LOCKERS_N)) {
+    point = sec(
+      t("ship.point"),
+      `<button class="dSelect dPoint${lk ? " set" : ""}" type="button" data-pick-locker>${glyph("pin")}<span class="dSelTxt">${
+        lk ? `<b>${esc(lk.name)}</b>${lk.addr || lk.city ? `<small>${esc([lk.addr, lk.city].filter(Boolean).join(", "))}</small>` : ""}` : `<span class="dPh">${t("ship.pointPick")}</span>`
+      }</span>${glyph("chev-down")}</button>`
+    );
+  }
+  const restricted = cartHasPerfume() && (zoneOf(cc)?.methods || []).some(x => x.on !== false && x.perfume === false);
+  const note = [m && (!isLocker(m) || (m.carrier === "omniva" && !LOCKERS_N)) && t("cart.addressLater"), restricted && t("ship.perfumeNote")].filter(Boolean).join(" ");
+  return `${country}${kindSec}${via}${point}${note ? `<p class="groupNote dNote">${esc(note)}</p>` : ""}`;
 }
 // Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška)
 function openCountryPicker() {
@@ -113,6 +123,7 @@ function renderCart() {
   const root = $("#cartRoot");
   if (!state.cart.length) {
     root.classList.remove("has");
+    if ($("#cartCount")) $("#cartCount").textContent = "";
     const pop = [...PRODUCTS].filter(inStock).sort((a, b) => a.rank - b.rank).slice(0, 4);
     const acc = SB && !auth.user ? `<h3 class="emptyAcc">${t("cart.haveAcc")}</h3><p>${t("cart.signInFaster", { link: `<a href="paskyra" data-nav>${t("cart.signIn")}</a>` })}</p>` : "";
     root.innerHTML = `<div class="empty">${emptyBagSVG()}<h2>${t("cart.empty")}</h2><p>${nb(t(PERF ? "cart.emptyText" : "cart.emptyTextH"))}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("cart.continue")}</a>${acc}</div>
@@ -120,6 +131,8 @@ function renderCart() {
     return;
   }
   root.classList.add("has");
+  const cn = $("#cartCount");
+  if (cn) cn.textContent = tn("shop.count.items", cartCount());
   const sub = cartSubtotal();
   const sp = shipPrice();
   const gift = giftPrice();
@@ -208,6 +221,17 @@ function bindCart() {
     if (ship) {
       setShip(ship.dataset.ship);
       if (needLocker() && !shipLocker()) openLockerPicker();
+      return;
+    }
+    // v41p: atsiėmimo punktas / kurjeris - tos rūšies vežėjas (tas pats vežėjas, jei yra; kitaip - pirmas)
+    const kb = tx?.closest("[data-ship-kind]");
+    if (kb) {
+      const want = kb.dataset.shipKind === "locker";
+      const cur = curMethod();
+      if (cur && isLocker(cur) === want) return;
+      const list = shipMethods().filter(o => isLocker(o) === want);
+      const next = list.find(o => o.carrier === cur?.carrier) || list[0];
+      if (next) setShip(next.id);
       return;
     }
     if (tx?.closest("[data-pick-locker]")) return openLockerPicker();
