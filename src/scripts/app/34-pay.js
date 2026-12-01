@@ -345,7 +345,7 @@ async function openPay(data, btn) {
       pay.els.push(addr);
     }
     const pe = co.createPaymentElement({
-      layout: { type: "accordion", defaultCollapsed: false, radios: true, spacedAccordionItems: true },
+      layout: { type: "accordion", defaultCollapsed: false, radios: "always", spacedAccordionItems: true },
       fields: { billingDetails: { email: "never", phone: "never" } },
       wallets: { applePay: "never", googlePay: "never" }
     });
