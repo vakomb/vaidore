@@ -155,8 +155,8 @@ function fitHeaderNav() {
     if (!over()) break;
     a.hidden = true;
   }
-  // v50: vis tiek netelpa - mažesni tarpai, tada šriftas (ne mažiau 14 px); netelpa ir taip - juosta slenkama (09-desktop.css)
-  for (let k = 1; k <= 3 && over(); k++) n.dataset.tight = String(k);
+  // v50: vis tiek netelpa - mažesni tarpai, tada šriftas (ne mažiau 13 px); netelpa ir taip - juosta slenkama (09-desktop.css)
+  for (let k = 1; k <= 4 && over(); k++) n.dataset.tight = String(k);
 }
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdNavT);
@@ -227,7 +227,7 @@ function drawerHTML() {
   }</small></span>${glyph("chev-right")}</a>
 <ul class="mGroup">${row("visos-prekes", t("shop.all.title"), "grid")}${typesInUse()
     .map(tx => row(tx.id, tx.name, TYPE_ICO[tx.id] || "tag"))
-    .join("")}${row("megstami", t("fav.title"), "heart", favN ? `<b class="mCount">${favN}</b>` : "")}</ul>
+    .join("")}${favN ? row("megstami", t("fav.title"), "heart", `<b class="mCount">${favN}</b>`) : ""}</ul>
 <p class="mHead">${PERF ? t("type.kvepalai.name") : t("nav.scents")}</p>
 <ul class="mGroup">${row("moterims", GENDER_NAME.moterims)}${row("vyrams", GENDER_NAME.vyrams)}${row("unisex", GENDER_NAME.unisex)}${row(`${shopHome()}?rikiuoti=new`, t("nav.new"))}${row("bestselleriai", t("nav.best"))}${
     saleList().length ? row("nuolaidos", t("nav.sale")) : ""

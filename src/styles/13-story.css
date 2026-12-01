@@ -461,6 +461,13 @@
   .ntGrid[data-n="4"] .ntArt {
     max-width: 104px;
   }
+  /* v50: siauresniame kompiuterio ekrane - 5 langeliai, kad ilgi pavadinimai ("Apelsinmedžio") nelūžtų per vidurį */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .ntGrid,
+    .ntGrid[data-n] {
+      --cols: 5;
+    }
+  }
   .ntSeg {
     max-width: 520px;
   }

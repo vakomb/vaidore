@@ -477,6 +477,21 @@ input:disabled + .setBox {
 .setIngr .setH2 {
   margin-bottom: 16px;
 }
+/* v50: rinkinio ingredientai - pastovaus pločio langeliai (siaurame stulpelyje pavadinimai nebelūžta per žodžio vidurį) */
+.setIngr .ntGrid,
+.setIngr .ntGrid[data-n] {
+  gap: 18px 6px;
+  justify-content: center;
+}
+.setIngr .nt {
+  flex: 0 0 108px;
+}
+.setIngr .ntArt {
+  max-width: 84px;
+}
+.setIngr .nt b {
+  font-size: 15px;
+}
 .setMore {
   margin-top: 36px;
 }
