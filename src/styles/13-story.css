@@ -8,7 +8,9 @@
 }
 .pdText p {
   font-size: var(--fs);
-  line-height: 1.6;
+  line-height: 1.65;
+  letter-spacing: 0.035em;
+  word-spacing: 0.04em;
   color: var(--text);
 }
 .pdText p + p {
