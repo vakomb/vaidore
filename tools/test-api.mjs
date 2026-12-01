@@ -115,7 +115,14 @@ globalThis.fetch = async (url, init = {}) => {
     return ok(db.restock.filter(r => !r.notified));
   }
   // Stripe
-  if (u === "https://api.stripe.com/v1/checkout/sessions" && method === "POST") return ok({ id: "cs_test_new", url: "https://checkout.stripe.com/x" });
+  if (u === "https://api.stripe.com/v1/checkout/sessions" && method === "POST") {
+    // v41: parduotuvės apmokėjimas (ui_mode elements) - client_secret; stripeElementsFail - imituojama Stripe klaida
+    if (body.get("ui_mode") === "elements") {
+      if (globalThis.stripeElementsFail) return new Response(JSON.stringify({ error: { message: "bad param" } }), { status: 400 });
+      return ok({ id: "cs_test_el", client_secret: "cs_test_el_secret_x" });
+    }
+    return ok({ id: "cs_test_new", url: "https://checkout.stripe.com/x" });
+  }
   if (u.startsWith("https://api.stripe.com/v1/checkout/sessions/")) return ok(session);
   if (u === "https://api.stripe.com/v1/customers") return ok({ id: "cus_1" });
   if (u.startsWith("https://api.stripe.com/v1/customers/")) {
@@ -248,6 +255,40 @@ check(cb.get("invoice_creation[enabled]") === "true" && /Vako Group, MB · į. k
 check(cb.get("consent_collection[terms_of_service]") === "required" && /\(https:\/\/vaidore\.com\/en\/terms\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39 sutikimas: privalomas langelis, nuoroda į en/terms");
 check(/\(https:\/\/vaidore\.com\/en\/privacy\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39c sutikimas EN: privatumo nuoroda - en/privacy");
 delete S.payments;
+
+// ── v41: apmokėjimas parduotuvėje (Stripe Elements su Checkout Sessions) ──
+{
+  calls.length = 0;
+  let er = await res(await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
+  check(er.body.url && !er.body.client_secret, "v41: be viešo Stripe rakto - įprastas Stripe puslapis");
+  S.payments = { publishableKey: "pk_test_abc123" };
+  calls.length = 0;
+  er = await res(await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } })));
+  const ec = calls.find(c => c.url.endsWith("/checkout/sessions"));
+  const eb = ec?.body;
+  check(
+    er.status === 200 && er.body.ui === "elements" && er.body.client_secret === "cs_test_el_secret_x" && er.body.pk === "pk_test_abc123" && er.body.locker === true,
+    "v41: parduotuvės apmokėjimas - client_secret ir viešas raktas"
+  );
+  check(
+    eb.get("ui_mode") === "elements" && eb.get("return_url") === "https://vaidore.com/aciu?s={CHECKOUT_SESSION_ID}" && !eb.has("success_url") && !eb.has("cancel_url") && !eb.has("submit_type") && !eb.has("custom_text[after_submit][message]") && /endive/.test(ec.headers["Stripe-Version"]),
+    "v41: ui_mode elements, return_url, nauja API versija, be Stripe puslapio laukų"
+  );
+  check(eb.get("name_collection[individual][enabled]") === "true" && eb.get("name_collection[individual][optional]") === "false" && /Kauno paštomatas/.test(eb.get("shipping_options[0][shipping_rate_data][display_name]")), "v41: paštomatui - gavėjo vardas privalomas, paštomatas siuntimo būde");
+  calls.length = 0;
+  await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } }));
+  const kb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+  check(kb.get("shipping_address_collection[allowed_countries][0]") === "LT" && !kb.has("name_collection[individual][enabled]"), "v41: kurjeriui - adresas (vardas iš adreso)");
+  globalThis.stripeElementsFail = true;
+  calls.length = 0;
+  er = await res(await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
+  check(er.status === 200 && er.body.url === "https://checkout.stripe.com/x" && calls.filter(c => c.url.endsWith("/checkout/sessions")).length === 2, "v41: Stripe atmetė parduotuvės apmokėjimą - atsarginis Stripe puslapis");
+  globalThis.stripeElementsFail = false;
+  S.payments = { publishableKey: "pk_test_abc123", inShop: false };
+  er = await res(await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
+  check(er.body.url && !er.body.client_secret, "v41: administravime išjungta - Stripe puslapis");
+  delete S.payments;
+}
 
 // ── v33e: anglų kalba - Stripe langas, grįžimo adresai, pavadinimai ir klaidos pirkėjo kalba ──
 calls.length = 0;

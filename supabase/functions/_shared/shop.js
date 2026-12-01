@@ -221,8 +221,12 @@ export function shipZones(S) {
 //   taxId - įmonės PVM kodo laukas, terms - privalomas sutikimo langelis (Stripe → Settings → Public details → Terms of service)
 export const payOpts = S => {
   const p = S?.payments || {};
-  return { autoTax: p.autoTax === true, invoice: p.invoice === true, taxId: p.taxId !== false, terms: p.terms === true };
+  // v41: inShop - apmokėjimas pačioje parduotuvėje (Stripe Elements), jei įrašytas viešas (publishable) raktas
+  const pk = /^pk_(live|test)_[A-Za-z0-9]+$/.test(String(p.publishableKey || "").trim()) ? String(p.publishableKey).trim() : "";
+  return { autoTax: p.autoTax === true, invoice: p.invoice === true, taxId: p.taxId !== false, terms: p.terms === true, inShop: p.inShop !== false && !!pk, pk };
 };
+// v41: Stripe Elements su Checkout Sessions - nauja API versija tik šiems kvietimams (Stripe.js - js.stripe.com/endive)
+export const ELEMENTS_API = "2026-09-30.endive";
 // Įmonės rekvizitai vienoje eilutėje (laiškų ir sąskaitų poraštei); šablonai „[…]“ - praleidžiami
 const filled = v => (v && !/^\[.*\]$/.test(String(v).trim()) ? String(v).trim() : "");
 export const companyLine = S => {
@@ -318,9 +322,9 @@ export function createShop(env) {
     }
     return out;
   }
-  async function stripe(path, { method = "GET", params = null, idem = null } = {}) {
+  async function stripe(path, { method = "GET", params = null, idem = null, version = "2024-06-20" } = {}) {
     if (!env.STRIPE_SECRET_KEY) throw Object.assign(new Error("Nėra STRIPE_SECRET_KEY"), { status: 503 });
-    const headers = { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Stripe-Version": "2024-06-20" };
+    const headers = { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Stripe-Version": version };
     let body;
     if (params) {
       headers["Content-Type"] = "application/x-www-form-urlencoded";
@@ -594,6 +598,19 @@ export function createShop(env) {
         params.customer_email = user.email;
       }
     }
+    // v41: apmokėjimas parduotuvėje (Stripe Elements) - ta pati sesija, tik be Stripe puslapio; nepavyko - Stripe puslapis
+    if (body?.ui === "elements" && P.inShop) {
+      const ep = { ...params, ui_mode: "elements", return_url: params.success_url };
+      for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection"]) delete ep[k];
+      // Paštomatui pristatymo adreso nėra - gavėjo vardas renkamas atskirai (kurjeriui - iš adreso)
+      if (locker) ep.name_collection = { individual: { enabled: true, optional: false } };
+      try {
+        const data = await stripe("checkout/sessions", { method: "POST", params: ep, version: ELEMENTS_API });
+        return json(200, { id: data.id, ui: "elements", client_secret: data.client_secret, pk: P.pk, terms: P.terms, taxId: P.taxId, locker: !!locker });
+      } catch (err) {
+        console.error("Stripe elements", err.status, err.message);
+      }
+    }
     try {
       let data;
       try {
@@ -668,7 +685,7 @@ export function createShop(env) {
       payment_intent: typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id,
       user_id: m.user_id || "",
       email: s.customer_details?.email || "",
-      name: s.customer_details?.name || sd?.name || "",
+      name: s.customer_details?.name || sd?.name || s.customer_details?.individual_name || "",
       phone: s.customer_details?.phone || "",
       items,
       product_ids: [...ids],
@@ -693,7 +710,20 @@ export function createShop(env) {
     if (inserted === true && used.length) await db("rpc/vd_promo_used", { method: "POST", body: { ids: used } }).catch(err => console.error("promo_used", err.message));
     return { inserted: inserted === true, order };
   }
-  const getSession = id => stripe(`checkout/sessions/${id}?expand[]=line_items.data.price.product`);
+  // v41: parduotuvėje apmokėtos sesijos (paštomatas) gavėjo vardas - individual_name (tik naujoje API versijoje)
+  const getSession = async id => {
+    const s = await stripe(`checkout/sessions/${id}?expand[]=line_items.data.price.product`);
+    if (s && !s.customer_details?.name && !s.shipping_details?.name && s.status === "complete") {
+      try {
+        const n = await stripe(`checkout/sessions/${id}`, { version: ELEMENTS_API });
+        const nm = n?.customer_details?.individual_name || n?.collected_information?.individual_name;
+        if (nm) s.customer_details = { ...(s.customer_details || {}), individual_name: nm };
+      } catch (err) {
+        console.error("session name", err.message);
+      }
+    }
+    return s;
+  };
 
   // ── Padėkos puslapiui: apmokėta? + kodas; įrašo užsakymą, jei webhook dar neatėjo ──
   async function orderInfo(req) {
