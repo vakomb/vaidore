@@ -78,8 +78,10 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  font-size: clamp(13px, 3.8vw, 16px);
   font-weight: 600;
   letter-spacing: 0.03em;
+  white-space: nowrap;
   color: #fff;
 }
 .freeNote svg {
