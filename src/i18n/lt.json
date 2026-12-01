@@ -275,6 +275,7 @@
   "cart.title": "Krepšelis",
   "cart.added": "Įdėta į krepšelį",
   "cart.checkout": "Pristatymas ir apmokėjimas",
+  "cart.subtotal": "Tarpinė suma",
   "cart.removed": "{name} pašalinta",
   "checkout.connecting": "Jungiamasi prie Stripe…",
   "errors.offline": "Nėra interneto ryšio",
