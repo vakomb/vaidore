@@ -815,18 +815,17 @@ async function run(viewport) {
   check(await until(async () => (await page.locator("#cartRoot [data-line]").count()) === 2), "kiekis 0 - eilutė pašalinta");
   await page.locator(".toast button", { hasText: "Atšaukti" }).click();
   check(await until(async () => (await page.locator("#cartRoot [data-line]").count()) === 3), "„Atšaukti“ - eilutė grąžinta");
-  // v41j: krepšelyje - tik pristatymo šalis, būdas pasirenkamas apmokant (Stripe)
-  check(
-    (await page.locator("#cartRoot [data-ship]").count()) === 0 && (await page.locator("#cartRoot [data-ship-country]").count()) === 1 && /pasirinksite apmokėdami/.test(await page.locator("#cartRoot .cartOpts").textContent()),
-    "v41j: krepšelio puslapyje - šalis, be pristatymo būdų („pasirinksite apmokėdami“)"
-  );
-  check(/Tarpinė suma/.test(await page.locator("#cartRoot .sum").textContent()) && /Pristatymas ir apmokėjimas/.test(await page.locator("#payBtn").textContent()), "v41j: tarpinė suma ir „Pristatymas ir apmokėjimas“");
-  // Įsimintas paštomatas (grįžęs pirkėjas) - perduodamas apmokėjimui
-  const lkRow = await page.evaluate(async () => (await (await fetch("data/omniva.json")).json()).list.find(r => r[4] === "LT"));
-  const lkName = lkRow[1];
-  await page.evaluate(r => localStorage.setItem("vaidore_ship_v1", JSON.stringify({ country: "LT", method: "omniva", locker: { zip: r[0], name: r[1], addr: r[2], city: r[3], cc: "LT", carrier: "omniva" } })), lkRow);
-  await page.reload();
-  await page.waitForSelector("#cartRoot [data-line]");
+  // Pristatymas: paštomatas
+  await page.click('#cartRoot [data-ship="omniva"]');
+  // Paštomato langas atsidaro pats, jei paštomatas dar nepasirinktas
+  if (!(await until(() => page.locator("#lkQ").isVisible(), 1200))) await page.click("#cartRoot [data-pick-locker]");
+  await page.waitForSelector("#lkQ");
+  await page.fill("#lkQ", "Vilni");
+  await page.waitForTimeout(250);
+  const lk = page.locator("#sheetBody [data-locker]").first();
+  const lkName = (await lk.locator(".rowTxt").textContent()).trim();
+  await lk.click();
+  check(await until(async () => (await page.locator("#cartRoot").textContent()).includes(lkName.split("\n")[0].slice(0, 12))), "paštomatas pasirinktas");
   // Dovanų pakavimas
   await page.click("#cartRoot [data-gift]");
   await page.fill("#giftNote", "Su meile");
@@ -843,9 +842,6 @@ async function run(viewport) {
   else check((await page.locator("#ckThumbs .ckThumb").count()) === 3, "v41: kompiuteryje - visų prekių nuotraukos (3)");
   check((await page.locator("#ckCount").textContent()).trim() === String(await page.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1")).reduce((n, l) => n + l.qty, 0))), "v41c: „Peržiūrėti čekį“ - raudonas prekių skaičius");
   check((await page.locator("#ckShipBox .ckShipName").textContent()).length > 3 && (await page.locator("#ckShipBox .ckEta").count()) === 1, "v41c: pristatymas - būdas pavadinime ir laikas šalia");
-  check((await page.locator("#ckShipBox .cMark-omniva").count()) === 1, "v41g: vežėjo ženklas (Omniva) - apmokėjime");
-  check((await page.locator("#ckName").count()) === 0 && (await page.locator(".ckGroup #ckPhone").count()) === 1, "v41g: be vardo ir pavardės lauko; kontaktai - viena dėžutė su telefonu");
-  check(await page.evaluate(() => { const s = [...document.querySelectorAll("#ck .ckSec h3")].map(h => h.textContent); const k = s.findIndex(x => x.startsWith("Kontakt")); return s.indexOf("Pristatymas") > -1 && s.indexOf("Pristatymas") < k; }), "v41g: pristatymas - prieš kontaktus");
   check((await page.locator("#ckTotal").textContent()).includes("123,45"), "v41: mokėtina suma - iš Stripe sesijos");
   check((await page.locator("#ckBtn").textContent()).includes("123,45"), "v41: „Mokėti 123,45 €“");
   check((await page.locator(".ckShip").textContent()).includes(lkName.split("\n")[0].slice(0, 12)), "v41: paštomatas - pačiame pristatymo būde");
@@ -873,10 +869,14 @@ async function run(viewport) {
   check(await until(async () => (await page.locator("#ckEmail").getAttribute("class"))?.includes("bad")), "v41: be el. pašto - klaida prie lauko");
   await page.fill("#ckEmail", "ona@example.com");
   await page.fill("#ckPhone", "8 612 34567");
+  await page.fill("#ckName", "Ona");
+  await page.click("#ckBtn");
+  check(await until(async () => (await page.locator("#ckName").getAttribute("class"))?.includes("bad")), "v41: paštomatui - vardas ir pavardė privalomi");
+  await page.fill("#ckName", "Ona Onaitė");
   await page.click("#ckBtn");
   check(await until(() => page.locator("#ckErr").isVisible(), 3000), "v41: Stripe klaida rodoma virš „Mokėti“");
   const conf = await page.evaluate(() => ({ c: window.__stripe.confirms[0], n: window.__stripe.name }));
-  check(conf.c?.email === "ona@example.com" && conf.c?.phoneNumber === "+37061234567" && !conf.n, "v41: el. paštas ir telefonas (+370…) perduoti Stripe (v41g: vardo neklausiama)");
+  check(conf.c?.email === "ona@example.com" && conf.c?.phoneNumber === "+37061234567" && conf.n === "Ona Onaitė", "v41: el. paštas, telefonas (+370…) ir gavėjas perduoti Stripe");
   await page.click(".ckBack");
   check(await until(() => page.locator("#ckWrap").isHidden()), "v41: „Krepšelis“ - langas uždaromas");
   sb.opt.checkoutUi = null;
@@ -1078,19 +1078,6 @@ async function run(viewport) {
     await xp.click("#productRoot .pdBuy [data-add]");
     check(await until(() => xp.locator("#mini .xpSlot").isVisible(), 4000), "v41c: mini krepšelyje - Apple Pay");
     check(xsb.calls.some(c => c.body?.express === "cart" && c.body.items.length === 1), "v41c: mini krepšelis - visas krepšelis");
-    check(
-      (await xp.locator("#mini [data-ship]").count()) === 0 && /Pristatymas ir apmokėjimas/.test(await xp.locator("#mini [data-mini-pay]").innerText()) && (await xp.locator("#mini [data-mini-cart]").count()) === 1,
-      "v41j: mini krepšelyje - be pristatymo pasirinkimo, „Pristatymas ir apmokėjimas“ ir „Peržiūrėti krepšelį“"
-    );
-    const nPay = xsb.calls.filter(c => c.name === "checkout" && !c.body?.express).length;
-    await xp.click("#mini [data-mini-pay]");
-    check(
-      await until(async () => xsb.calls.filter(c => c.name === "checkout" && !c.body?.express).length > nPay, 4000) && (await xp.locator("#lkQ").count()) === 0,
-      "v41j: „Pristatymas ir apmokėjimas“ - iškart apmokėjimas (be paštomato pasirinkimo krepšelyje)"
-    );
-    check(!/krepselis/.test(xp.url()), "v41h: mini krepšelis - lieka tame pačiame puslapyje");
-    await shot(xp, `${tag}-mini-apmoketi`);
-    await open(xp, `${A}kvepalai/vanor`);
     await shot(xp, `${tag}-applepay-mini`);
     await open(xp, `${A}krepselis`);
     check(await until(() => xp.locator("#cartRoot .xpSlot").isVisible(), 4000), "v41c: krepšelio puslapyje - Apple Pay po „Apmokėti“");
@@ -1229,9 +1216,8 @@ await run({ width: 1440, height: 900 });
     const ccVisible = await page.locator("#sheetBody [data-cc]:visible").count();
     await page.click('#sheetBody [data-cc="DE"]');
     await page.waitForTimeout(250);
-    // v41j: krepšelyje - tik šalis, būdai - Stripe apmokėjime; „nuo“ kaina - pigiausias šalies būdas (Vokietijoje - DPD kurjeris)
-    const de = await page.evaluate(() => [document.querySelector("#cartRoot [data-ship-country]")?.textContent.replace(/\s+/g, " ").trim(), document.querySelector("#cartRoot .sum")?.textContent.replace(/\s+/g, " ")]);
-    check(ccVisible === 1 && /Germany/.test(de[0]) && /€18\.99/.test(de[1]), `EN ${tag}: šalis Vokietija (paieška „germ“) - pristatymas nuo €18.99 (DPD kurjeris) (${de.join(" | ")})`);
+    const de = await page.evaluate(() => [...document.querySelectorAll("#cartRoot [data-ship]")].map(b => b.textContent.replace(/\s+/g, " ").trim()));
+    check(ccVisible === 1 && de.length === 1 && /DPD courier to your door/.test(de[0]) && /€18\.99/.test(de[0]) && /3-4 business days/.test(de[0].replace(/\u2060/g, "")), `EN ${tag}: šalis Vokietija (paieška „germ“) - DPD kurjeris €18.99, 3-4 d. d. (LP Express - be kvepalų) (${de.join(" | ")})`);
     await open(page, `${A}en/perfumes/vanor`);
     check(/Contains alcohol: flammable/.test(await page.locator(".pdNotice").textContent()), `EN ${tag}: kvepalų puslapyje - įspėjimas apie alkoholį`);
     await page.evaluate(() => localStorage.setItem("vaidore_cart_v1", "[]"));
