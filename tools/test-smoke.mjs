@@ -826,6 +826,9 @@ async function run(viewport) {
   const lkName = (await lk.locator("b").textContent()).trim();
   await lk.click();
   check(await until(async () => (await page.locator("#cartRoot").textContent()).includes(lkName.split("\n")[0].slice(0, 12))), "paštomatas pasirinktas");
+  // v43b: paštomatui - telefonas krepšelyje
+  await page.fill("#shipPhone", "861234567");
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("vaidore_ship_v1")).phone === "+37061234567"), "v43b: paštomato telefonas išsaugotas (+370)");
   // Dovanų pakavimas
   await page.click("#cartRoot [data-gift]");
   await page.fill("#giftNote", "Su meile");
@@ -1216,6 +1219,11 @@ await run({ width: 1440, height: 900 });
     const ccVisible = await page.locator("#sheetBody [data-cc]:visible").count();
     await page.click('#sheetBody [data-cc="DE"]');
     await page.waitForTimeout(250);
+    // v42c: būdas nepasirenkamas pats - pirmiausia „Kurjeris“, tada vežėjai
+    if (await page.locator('#cartRoot [data-ship-kind="courier"]').count()) {
+      await page.click('#cartRoot [data-ship-kind="courier"]');
+      await page.waitForTimeout(200);
+    }
     const de = await page.evaluate(() => [...document.querySelectorAll("#cartRoot [data-ship]")].map(b => b.textContent.replace(/\s+/g, " ").trim()));
     check(ccVisible === 1 && de.length === 1 && /DPD courier to your door/.test(de[0]) && /€18\.99/.test(de[0]) && /3-4 business days/.test(de[0].replace(/\u2060/g, "")), `EN ${tag}: šalis Vokietija (paieška „germ“) - DPD kurjeris €18.99, 3-4 d. d. (LP Express - be kvepalų) (${de.join(" | ")})`);
     await open(page, `${A}en/perfumes/vanor`);

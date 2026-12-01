@@ -185,7 +185,7 @@ r = await res(
           { id: "vanor", ml: 2, qty: 1 },
           { id: D.id, qty: 1, picks: ["vanor", "arven", "safrane", "noirelle", "bellara"] }
         ],
-        shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno EXPRESS MARKET Donelaičio paštomatas", addr: "K. Donelaičio g. 44A", city: "Kauno m.", cc: "LT" } },
+        shipping: { method: "omniva", phone: "+37061234567", locker: { zip: "55512", name: "Kauno EXPRESS MARKET Donelaičio paštomatas", addr: "K. Donelaičio g. 44A", city: "Kauno m.", cc: "LT" } },
         gift: { on: true, note: "Su gimtadieniu!\n<b>" },
         site: "https://vakomb.github.io/vaidore"
       }
@@ -201,6 +201,7 @@ check(b.get("line_items[3][price_data][product_data][name]") === "Dovanų pakavi
 check(b.get("metadata[gift_note]") === "Su gimtadieniu! <b>", "checkout: rašteliukas metaduomenyse (be eilučių lūžių)");
 check(b.get("metadata[sample_credit_cents]") === String(Math.round(cat.products.find(p => p.id === "vanor").sample * 100) + Math.round(D.price * 100)), "checkout: mėginukų suma kodui");
 check(!b.has("shipping_address_collection[allowed_countries][0]") && /55512/.test(b.get("metadata[locker]")), "checkout: paštomatas - adreso neklausiama");
+check(b.get("phone_number_collection[enabled]") === "false" && b.get("metadata[phone]") === "+37061234567", "v43b checkout: paštomatas su telefonu iš krepšelio - Stripe telefono nebeklausia (nesidubliuoja „Kontaktinė informacija“)");
 check(b.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "0" && !b.has("shipping_options[1][shipping_rate_data][type]"), "checkout: tik pasirinktas būdas, nemokamai nuo 60 €");
 check(b.get("success_url") === "https://vakomb.github.io/vaidore/aciu?s={CHECKOUT_SESSION_ID}", "checkout: grįžimas į tą pačią svetainę (GitHub Pages)");
 check(!b.has("customer") && !b.has("metadata[user_id]"), "checkout: svečias - be paskyros");

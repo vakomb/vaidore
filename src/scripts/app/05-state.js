@@ -83,7 +83,9 @@ function sanitizeShip(v) {
     lk && (carrier === "omniva" ? /^\d{4,6}$/.test(String(lk.zip)) : String(lk.name || "").trim().length >= 3)
       ? { zip: String(lk.zip || ""), name: String(lk.name || "").slice(0, 120), addr: String(lk.addr || "").slice(0, 120), city: String(lk.city || "").slice(0, 60), cc: String(lk.cc || country || "").slice(0, 2), carrier }
       : null;
-  return { country, method, locker, picked: !!method };
+  // v43b: paštomatui - telefono numeris (SMS su atsiėmimo kodu) renkamas krepšelyje, Stripe jo nebeklausia
+  const phone = /^\+\d{8,15}$/.test(String(v?.phone || "")) ? String(v.phone) : "";
+  return { country, method, locker, picked: !!method, phone };
 }
 // Paštomatas tinka tik savo vežėjui ir šaliai
 const shipLocker = () => {
@@ -166,9 +168,16 @@ function clearCart() {
   saveCart();
 }
 function setShip(method, locker = state.ship.locker, country = state.ship.country) {
-  state.ship = sanitizeShip({ country, method, locker, picked: true });
+  state.ship = sanitizeShip({ country, method, locker, picked: true, phone: state.ship.phone });
   store.set(SHIP_KEY, state.ship);
   emit("ship");
+}
+// v43b: telefonas išsaugomas be persipiešimo (rašant laukas nepraranda žymeklio)
+function setShipPhone(raw) {
+  const phone = normPhone(raw, state.ship.country);
+  state.ship = { ...state.ship, phone: /^\+\d{8,15}$/.test(phone) ? phone : "" };
+  store.set(SHIP_KEY, state.ship);
+  return !!state.ship.phone;
 }
 function setGift(patch) {
   state.gift = sanitizeGift({ ...state.gift, ...patch });

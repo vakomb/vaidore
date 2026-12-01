@@ -538,7 +538,7 @@ export function createShop(env) {
       locale: lang === "en" ? "en-GB" : "lt",
       line_items: lines,
       shipping_options: (method ? [method] : allowed.filter(m => m.kind !== "locker")).map(o => rate(o)),
-      phone_number_collection: { enabled: true },
+      phone_number_collection: { enabled: true }, // v43b: paštomatui su telefonu iš krepšelio - išjungiama (žr. žemiau)
       // Stripe Tax ir paštomatas (be pristatymo adreso) - PVM šaliai nustatyti reikia mokėtojo adreso
       billing_address_collection: P.autoTax && locker ? "required" : "auto",
       // v39c: nuolaidų kodai - tik krepšelyje (promo.js); Stripe laukas „Pridėti kodą“ nerodomas
@@ -566,6 +566,12 @@ export function createShop(env) {
     {
       const days = String(S.dispatch || "").match(/\d+(?:\s*-\s*\d+)?/)?.[0]?.replace(/\s/g, "") || "1-2";
       params.custom_text.submit = { message: tx(lang, "trustNote", { days }) };
+    }
+    // v43b: paštomatui telefonas įrašytas krepšelyje - Stripe jo nebeklausia (kitaip „Kontaktinė informacija“ dubliuojasi)
+    const shipPhone = String(body?.shipping?.phone || "").replace(/[^\d+]/g, "");
+    if (locker && /^\+\d{8,15}$/.test(shipPhone)) {
+      params.phone_number_collection = { enabled: false };
+      metadata.phone = shipPhone;
     }
     if (method) metadata.ship_method = method.id;
     metadata.country = cc;
@@ -618,7 +624,7 @@ export function createShop(env) {
     // v41: apmokėjimas parduotuvėje (Stripe Elements) - ta pati sesija, tik be Stripe puslapio; nepavyko - Stripe puslapis
     if ((body?.ui === "elements" && P.inShop) || (express && P.express)) {
       // „Pirkti dabar“ prekės puslapyje - krepšelis po apmokėjimo neišvalomas (k=1)
-      const ep = { ...params, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
+      const ep = { ...params, phone_number_collection: { enabled: true }, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
       if (locker) ep.shipping_options = [rate(method, true)];
       for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection", "custom_fields"]) delete ep[k];
       // Paštomatui pristatymo adreso nėra - gavėjo vardas renkamas atskirai (kurjeriui - iš adreso)
@@ -708,7 +714,7 @@ export function createShop(env) {
       user_id: m.user_id || "",
       email: s.customer_details?.email || "",
       name: s.customer_details?.name || sd?.name || s.customer_details?.individual_name || "",
-      phone: s.customer_details?.phone || "",
+      phone: s.customer_details?.phone || m.phone || "",
       items,
       product_ids: [...ids],
       amount_total: s.amount_total || 0,

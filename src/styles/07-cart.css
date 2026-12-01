@@ -780,6 +780,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dKinds.need .dKind { animation: none; }
+  .dPhone.need { animation: none; }
 }
 
 /* v42e: atsiėmimo punktas - pačiame krepšelyje (paieška / įrašymas, rezultatai po lauku, pasirinkta - kortelė) */
@@ -1185,4 +1186,29 @@
 .dOsm a {
   color: inherit;
   text-decoration: underline;
+}
+
+/* v43b: paštomato telefono laukas krepšelyje */
+.dPhone input {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  outline: none;
+}
+.dPhone:focus-within {
+  border-color: var(--ink);
+}
+.dPhone.need {
+  border-color: var(--badge);
+  animation: dNeed 0.5s;
+}
+.dNote {
+  margin: 6px 2px 0;
+  font-size: 14px;
+  color: var(--ink2);
 }

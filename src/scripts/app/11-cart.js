@@ -74,8 +74,16 @@ function deliveryHTML() {
   };
   const via = kind ? sec(t("ship.via"), `<div class="dOpts" role="radiogroup" aria-label="${t("ship.via")}">${opts.map(optBtn).join("")}</div>`) : "";
   const point = m && needLocker() ? sec(t("ship.point"), `<div class="dPointBox" id="shipPoint">${pointHTML(m, lk)}</div>`) : "";
+  // v43b: paštomatui - telefono numeris čia (SMS su atsiėmimo kodu), todėl Stripe puslapyje lieka tik el. paštas
+  const phone =
+    m && needLocker()
+      ? sec(
+          t("ship.phoneTitle"),
+          `<label class="dSearch dPhone" id="shipPhoneBox"><input id="shipPhone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done" maxlength="20" placeholder="${t("ship.phonePh")}" value="${esc(state.ship.phone || "")}" aria-describedby="shipPhoneNote" /></label><p class="dNote" id="shipPhoneNote">${t("ship.phoneNote")}</p>`
+        )
+      : "";
   // v42b: be pastabų po pristatymu (kvepalų / adreso) - Vaido prašymu
-  return `${country}${kindSec}${via}${point}`;
+  return `${country}${kindSec}${via}${point}${phone}`;
 }
 // v42e: atsiėmimo punktas - pačiame krepšelyje, be iššokančio lango. Omniva - paieška sąraše (rezultatai iškart po
 // lauku, paspaudus - pasirinkta), DPD / LP Express - viešo sąrašo nėra: įrašomas pavadinimas ar adresas, „Išsaugoti“ / Enter.
@@ -434,6 +442,10 @@ function bindCart() {
       return;
     }
     if (e.target.dataset?.lkText !== undefined) $("#lkErr")?.setAttribute("hidden", "");
+    if (e.target.id === "shipPhone") {
+      if (setShipPhone(e.target.value)) $("#shipPhoneBox")?.classList.remove("need");
+      return;
+    }
     if (e.target.id === "giftNote") {
       state.gift = sanitizeGift({ ...state.gift, note: e.target.value });
       store.set(GIFT_KEY, state.gift);

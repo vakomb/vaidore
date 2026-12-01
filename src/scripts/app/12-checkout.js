@@ -28,6 +28,18 @@ async function startCheckout(btn, { hosted = false } = {}) {
     toast(t("locker.choose"), { icon: "info" });
     return ui.view === "cart" ? focusPoint() : navigate("krepselis");
   }
+  // v43b: paštomatui - telefonas (SMS su atsiėmimo kodu)
+  if (needLocker() && !state.ship.phone) {
+    toast(t("ship.phoneNeed"), { icon: "info" });
+    if (ui.view !== "cart") return navigate("krepselis");
+    const box = $("#shipPhoneBox");
+    box?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    box?.classList.remove("need");
+    void box?.offsetWidth;
+    box?.classList.add("need");
+    $("#shipPhone")?.focus({ preventScroll: true });
+    return;
+  }
   const label = btn.innerHTML;
   const inShop = !hosted && !!SB;
   if (inShop) loadStripeJs().catch(() => {}); // Stripe.js kraunasi kartu su sesija
@@ -40,7 +52,7 @@ async function startCheckout(btn, { hosted = false } = {}) {
         lang: LANG,
         items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : l.gift ? { id: l.id, ml: l.ml, qty: 1, gift: l.gift } : { id: l.id, ml: l.ml, qty: l.qty })),
         code: promoCodes()[0] || undefined,
-        shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker() },
+        shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker(), phone: needLocker() ? state.ship.phone : undefined },
         gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
         site: SITE_ROOT.replace(/\/$/, ""),
         ...(inShop ? { ui: "elements" } : {})
