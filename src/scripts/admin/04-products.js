@@ -44,11 +44,12 @@ const TYPE_FORM = {
   aliejai: { name: "Aromatinis aliejus LIBRADORE", tagline: "Gaivus citrusų aromatas difuzoriui", desc: "Kvapas, kaip naudoti, kiek užtenka", inci: "Sudėtis", inciPh: "Parfum, Dipropylene Glycol…", notes: "Kvapas" },
   "elektriniai-difuzoriai": { name: "Elektrinis difuzorius AROMA", tagline: "Tylus difuzorius su apšvietimu", desc: "Kaip veikia, kas komplekte", inci: null, notes: "Kvapas" },
   purskikliai: { name: "Namų purškiklis LIBRADORE", tagline: "Gėlių ir vanilės aromatas akimirksniu", desc: "Kvapas, kaip ir kur purkšti", inci: "Sudėtis", inciPh: "Aqua, Alcohol Denat., Parfum…", notes: "Kvapas" },
+  "automobiliu-kvapai": { name: "Automobilio kvapas LIBRADORE", tagline: "Levanda, apelsinmedžio žiedai ir vanilė", desc: "Kvapas, flakonas, kiek užtenka", inci: "Sudėtis", inciPh: "Parfum, Dipropylene Glycol…", notes: "Kvapas" },
   vaskai: { name: "Kaitinamas vaškas LIBRADORE", tagline: "Švelnus gėlių aromatas aromalempai", desc: "Kvapas, kiek kubelių, kaip naudoti", inci: "Sudėtis", inciPh: "Sojų vaškas, kvapioji kompozicija…", notes: "Kvapas" },
   aromalempos: { name: "Aromalempa RANKOS", tagline: "Keraminė aromalempa vaškui ir aliejams", desc: "Medžiaga, dydis, kaip naudoti", inci: null, notes: "Kvapas" }
 };
 // Trumpi pavadinimai kategorijos pasirinkimui
-const TYPE_SHORT = { "elektriniai-difuzoriai": "Elektriniai", purskikliai: "Purškikliai", vaskai: "Vaškai", aromalempos: "Aromalempos" };
+const TYPE_SHORT = { "elektriniai-difuzoriai": "Elektriniai", purskikliai: "Purškikliai", "automobiliu-kvapai": "Automobiliams", vaskai: "Vaškai", aromalempos: "Aromalempos" };
 // Katalogo perjungiklis (telefone ir planšetėje; kompiuteryje - šoniniame meniu)
 const catalogSeg = cur =>
   `<div class="axSeg axCatSeg" role="tablist" aria-label="Katalogas">${[
@@ -655,7 +656,7 @@ function paintSizes(form, sizes) {
           .map(
             s =>
               `<div class="admSize free" data-size-unit="${unit}"><label class="field"><span>${unit === "g" ? "Svoris, g" : "Tūris, ml"}</span><input inputmode="numeric" data-size-ml-in value="${esc(s.ml ?? "")}" placeholder="${
-                unit === "g" ? (type === "vaskai" ? 56 : 180) : type === "purskikliai" ? 250 : 100
+                unit === "g" ? (type === "vaskai" ? 56 : 180) : type === "purskikliai" ? 250 : type === "automobiliu-kvapai" ? 8 : 100
               }" /></label>${price(s)}</div>`
           )
           .join("");
@@ -864,7 +865,7 @@ const typeName = p => VD.TYPES.find(t => t.id === (p.type || "kvepalai"))?.one |
 // ── Tipo savybės (products.attrs, v15) - laukai pagal AF_ATTRS (13-autofill.js) ──
 // Taip / ne savybės - jungikliai; tekstinės - laisvas tekstas; kitos - skaičiai (v34: + purškikliai, vaškai, aromalempos)
 const ATTR_BOOL = new Set(["forDiffuser", "forTextile", "forBurner"]);
-const ATTR_TEXT = new Set(["wax", "wick", "power", "light", "material", "dims", "heat"]);
+const ATTR_TEXT = new Set(["wax", "wick", "power", "light", "material", "dims", "heat", "days", "glass", "cap"]);
 const ATTR_PH = { material: "Keramika", dims: "10 × 12", heat: "Arbatinė žvakutė", wax: "Sojų vaškas", pieces: "6" };
 function paintAttrs(form, attrs) {
   const box = $("#attrsBox", form);

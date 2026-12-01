@@ -21,6 +21,7 @@ const TYPE_ONE = {
   aliejai: "Aromatinis aliejus",
   "elektriniai-difuzoriai": "Elektrinis difuzorius",
   purskikliai: "Namų purškiklis",
+  "automobiliu-kvapai": "Automobilio kvapas",
   vaskai: "Kaitinamas vaškas",
   aromalempos: "Aromalempa"
 };
@@ -38,6 +39,7 @@ export const EN_PATHS = {
   difuzoriai: "reed-diffusers",
   "elektriniai-difuzoriai": "electric-diffusers",
   purskikliai: "room-sprays",
+  "automobiliu-kvapai": "car-diffusers",
   vaskai: "wax-melts",
   aromalempos: "wax-burners"
 };
@@ -46,7 +48,7 @@ const pathFor = (lang, lt) =>
     ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", privatumas: "privacy", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
     : lt;
 const productPath = (lang, p) => (lang === "en" ? `en/${EN_PATHS[typePath(p)]}/${p.id}` : `${typePath(p)}/${p.id}`);
-const TYPE_ONE_EN = { difuzoriai: "Reed diffuser", zvakes: "Scented candle", aliejai: "Fragrance oil", "elektriniai-difuzoriai": "Electric diffuser", purskikliai: "Room spray", vaskai: "Wax melt", aromalempos: "Wax burner" };
+const TYPE_ONE_EN = { difuzoriai: "Reed diffuser", zvakes: "Scented candle", aliejai: "Fragrance oil", "elektriniai-difuzoriai": "Electric diffuser", purskikliai: "Room spray", "automobiliu-kvapai": "Car diffuser", vaskai: "Wax melt", aromalempos: "Wax burner" };
 export const TXT = {
   lt: {
     sample: "mėginukas 2 ml",

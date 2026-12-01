@@ -1297,6 +1297,55 @@ await run({ width: 1440, height: 900 });
   await hp.context().close();
   serverH.close();
 }
+// ── v46: automobilių kvapai - kategorija, piešinys, savybės, 4 žingsnių „Kaip naudoti“, tas pats kvapas kitomis formomis ──
+{
+  const base = cat.products.find(p => p.id === "vanor");
+  const mk = o => ({ ...structuredClone(base), inspired: "", images: [], sample: 0, badge: null, reviews: [], ...o });
+  const carCat = structuredClone(cat);
+  carCat.products.push(
+    mk({ id: "automobilio-kvapas-test", name: "Automobilio kvapas VANOR", type: "automobiliu-kvapai", scent: "vanor", sizes: [{ ml: 8, price: 9.99 }], attrs: { days: "30-45", glass: "Dūminis stiklas", cap: "Juodas medis" }, rank: 310 }),
+    mk({ id: "kvapni-zvake-test", name: "Kvapni žvakė VANOR", type: "zvakes", scent: "vanor", sizes: [{ ml: 180, price: 14.99, unit: "g" }], rank: 311 })
+  );
+  const carFile = path.join(verify, "catalog-car.json");
+  fs.writeFileSync(carFile, JSON.stringify(carCat));
+  const siteC = path.join(verify, "site-car");
+  build(siteC, { CATALOG: carFile });
+  const serverC = await startServer(siteC, 4187);
+  const { page: cp } = await newPage(siteC, { width: 430, height: 932 }, carCat);
+  await open(cp, "http://localhost:4187/automobiliu-kvapai/automobilio-kvapas-test");
+  await cp.waitForSelector("#productRoot [data-demo]");
+  const v46 = [
+    await cp.locator("#productRoot .pdGal svg.car").count(),
+    await cp.locator("#productRoot .pdSpecs").textContent().catch(() => "-"),
+    await cp.locator('#productRoot .pbDemo [data-kind="automobiliu-kvapai"] .demoStep').count(),
+    /antžeminiu/.test(await cp.locator("#productRoot .accs").textContent().catch(() => ""))
+  ];
+  console.log("v46 debug", JSON.stringify(v46));
+  check(
+    (await cp.locator("#productRoot .pdGal svg.car").count()) === 1 &&
+      (await cp.locator("#productRoot .pdSpecs").textContent()).replace(/ |⁠/g, " ").includes("30-45 d.") &&
+      (await cp.locator("#productRoot .pdSpecs").textContent()).includes("Dūminis stiklas") &&
+      (await cp.locator('#productRoot .pbDemo [data-kind="automobiliu-kvapai"] .demoStep').count()) === 4 &&
+      !/antžeminiu/.test(await cp.locator("#productRoot .accs").textContent()),
+    "v46 automobilio kvapas: piešinys, savybės (30-45 d., dūminis stiklas), 4 žingsniai, ne tik antžeminiu transportu"
+  );
+  await cp.click('#productRoot [data-demo-step="3"]');
+  check((await cp.evaluate(() => document.querySelector("[data-demo]").dataset.step)) === "3" && /veidrodėlio/.test(await cp.locator(".demoCap").textContent()), "v46: 3 žingsnis - pakabinti ant veidrodėlio");
+  await cp.locator("#productRoot .pbDemo").scrollIntoViewIfNeeded();
+  await cp.screenshot({ path: path.join(verify, "v46-car-demo.png") });
+  await open(cp, "http://localhost:4187/zvakes/kvapni-zvake-test");
+  await cp.waitForSelector("#productRoot [data-add]");
+  check(/Automobilio kvapas VANOR/.test(await cp.locator("#productRoot").textContent()), "v46: žvakės puslapyje - tas pats kvapas automobiliui");
+  await open(cp, "http://localhost:4187/automobiliu-kvapai");
+  await cp.waitForSelector("#shopGrid .card, .grid .card");
+  await cp.screenshot({ path: path.join(verify, "v46-car-list.png") });
+  check((await cp.locator("h1").first().textContent()).includes("Automobilių kvapai"), "v46: kategorijos puslapis „Automobilių kvapai“");
+  await open(cp, "http://localhost:4187/en/car-diffusers/automobilio-kvapas-test");
+  await cp.waitForSelector("#productRoot [data-demo]");
+  check((await cp.locator("#productRoot .pbDemo .demoStep").count()) === 4, "v46 EN: /en/car-diffusers - 4 žingsniai");
+  await cp.context().close();
+  serverC.close();
+}
 // ── v36 + v40: parduotuvė be kvepalų (visi kvepalai paslėpti) - „Kvapai“ pagal lytį, be mėginukų / rinkinio / testo;
 // v40: „Atrasti“ - tik kvapo rinkiniai (bendra nuotrauka, varnelės, pakopų nuolaida), nuolaidos krepšelyje, dovana, kodas ──
 {

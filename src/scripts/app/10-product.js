@@ -80,7 +80,11 @@ const SPEC_FMT = {
   pieces: v => [`${v} ${t("unit.pcs")}`, t("spec.pieces")],
   material: v => [attrVal(v), t("spec.material")],
   dims: v => [`${v} cm`, t("spec.dims")],
-  heat: v => [attrVal(v), t("spec.heat")]
+  heat: v => [attrVal(v), t("spec.heat")],
+  // v46: automobilio kvapas - „30-45 d.“ / dūminis stiklas / juodas medis
+  days: v => [`${v} ${t("unit.days")}`, t("spec.days")],
+  glass: v => [attrVal(v), t("spec.glass")],
+  cap: v => [attrVal(v), t("spec.cap")]
 };
 // Taip / ne savybės - viena aiški eilutė su varnele po kaina (v28b), ne kortelė
 const SPEC_LINE = { forDiffuser: t("spec.forDiffuser"), forTextile: t("spec.forTextile"), forBurner: t("spec.forBurner") };

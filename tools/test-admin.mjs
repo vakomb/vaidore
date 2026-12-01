@@ -744,7 +744,7 @@ await page.click("[data-he-save]");
 check(await until(() => sb.db.settings[0].data.topbar?.items?.[0]?.text === "Žiemos akcija - *-20 %*"), "juosta išsaugota");
 // Plytelės
 await go(page, "admin/vitrina/plyteles");
-check((await page.locator("#heTiles [data-he-tile]").evaluateAll(a => a.map(x => x.dataset.heTile))).join() === "kvepalai,difuzoriai,zvakes,aliejai,elektriniai-difuzoriai,purskikliai,vaskai,aromalempos", "plytelės: numatytosios - 8 prekių tipai (v34: + purškikliai, vaškai, aromalempos)");
+check((await page.locator("#heTiles [data-he-tile]").evaluateAll(a => a.map(x => x.dataset.heTile))).join() === "kvepalai,difuzoriai,zvakes,aliejai,purskikliai,vaskai,aromalempos,automobiliu-kvapai,elektriniai-difuzoriai", "plytelės: numatytosios - 9 prekių tipai (v46: + automobilių kvapai; el. difuzoriai - paskutiniai)");
 await page.locator('#heTiles [data-he-tile="aliejai"] [data-he-on]').click();
 await page.click("[data-he-addtile-menu]");
 await page.click('[data-sheet-act="kat-vakarui"]');

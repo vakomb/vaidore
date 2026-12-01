@@ -23,6 +23,7 @@ const TYPES = [
   { id: "aliejai", scented: true },
   { id: "elektriniai-difuzoriai", scented: false },
   { id: "purskikliai", scented: true },
+  { id: "automobiliu-kvapai", scented: true }, // v46: automobilių kvapai (8 ml pakabinamas flakonas)
   { id: "vaskai", scented: true },
   { id: "aromalempos", scented: false }
 ].map(x => ({ ...x, name: t(`type.${x.id}.name`), one: t(`type.${x.id}.single`), title: t(`type.${x.id}.title`) }));
@@ -68,6 +69,11 @@ const ATTR_DEFS = {
     ["light", t("attr.light"), ""]
   ],
   purskikliai: [["forTextile", t("attr.forTextile"), ""]],
+  "automobiliu-kvapai": [
+    ["days", t("attr.days"), t("unit.days")],
+    ["glass", t("attr.glass"), ""],
+    ["cap", t("attr.cap"), ""]
+  ],
   vaskai: [
     ["pieces", t("attr.pieces"), t("unit.pcs")],
     ["wax", t("attr.wax"), ""],
@@ -97,9 +103,10 @@ const LT_PREFIX_TYPE = {
   "elektrinis difuzorius": "elektriniai-difuzoriai",
   "namų purškiklis": "purskikliai",
   "kaitinamas vaškas": "vaskai",
+  "automobilio kvapas": "automobiliu-kvapai",
   aromalempa: "aromalempos"
 };
-const LT_NAME_PREFIX = /^(kvapni žvakė|aromatinis aliejus|namų kvapų difuzorius|elektrinis difuzorius|difuzorius|namų purškiklis|kaitinamas vaškas|aromalempa)(?=\s)/i;
+const LT_NAME_PREFIX = /^(kvapni žvakė|aromatinis aliejus|namų kvapų difuzorius|elektrinis difuzorius|difuzorius|namų purškiklis|kaitinamas vaškas|automobilio kvapas|aromalempa)(?=\s)/i;
 function localizeCatalog(c) {
   c = JSON.parse(JSON.stringify(c));
   const over = o => {

@@ -401,6 +401,7 @@ const TX = {
       aliejai: { name: "Aromatiniai aliejai difuzoriams", one: "Aromatinis aliejus", what: "aliejai" },
       "elektriniai-difuzoriai": { name: "Elektriniai difuzoriai", one: "Elektrinis difuzorius", what: "difuzoriai" },
       purskikliai: { name: "Namų kvapų purškikliai", one: "Namų purškiklis", what: "purškikliai" },
+      "automobiliu-kvapai": { name: "Automobilių kvapai", one: "Automobilio kvapas", what: "automobilių kvapai" },
       vaskai: { name: "Kaitinami kvapnūs vaškai", one: "Kaitinamas vaškas", what: "vaškai" },
       aromalempos: { name: "Aromalempos", one: "Aromalempa", what: "aromalempos" }
     },
@@ -443,6 +444,7 @@ const TX = {
       aliejai: { name: "Fragrance oils for diffusers", one: "Fragrance oil", what: "oils" },
       "elektriniai-difuzoriai": { name: "Electric diffusers", one: "Electric diffuser", what: "diffusers" },
       purskikliai: { name: "Room sprays", one: "Room spray", what: "room sprays" },
+      "automobiliu-kvapai": { name: "Car diffusers", one: "Car diffuser", what: "car diffusers" },
       vaskai: { name: "Scented wax melts", one: "Wax melt", what: "wax melts" },
       aromalempos: { name: "Wax burners", one: "Wax burner", what: "wax burners" }
     },
@@ -528,6 +530,7 @@ const SEO_TX = {
       aliejai: "Aromatiniai aliejai difuzoriams ir drėkintuvams",
       "elektriniai-difuzoriai": "Elektriniai aromatų difuzoriai",
       purskikliai: "Namų kvapų purškikliai",
+      "automobiliu-kvapai": "Automobilių kvapai, įkvėpti prabangių kvepalų",
       vaskai: "Kaitinami kvapnūs vaškai aromalempoms",
       aromalempos: "Aromalempos kvapniems vaškams"
     },
@@ -538,6 +541,7 @@ const SEO_TX = {
       aliejai: "Aromatiniai aliejai elektriniams difuzoriams ir drėkintuvams - užtenka kelių lašų, kad kambarys prisipildytų kvapo.",
       "elektriniai-difuzoriai": "Elektriniai difuzoriai aromatiniams aliejams - švelni kvapni migla be ugnies.",
       purskikliai: "Namų kvapų purškikliai - mėgstamas kvapas kambaryje akimirksniu.",
+      "automobiliu-kvapai": "Pakabinami automobilių kvapai 8 ml dūminio stiklo flakonuose - mėgstamas kvapas lydi kiekvienoje kelionėje iki 30-45 dienų.",
       vaskai: "Kvapnūs sojų vaško gabalėliai aromalempoms - ištirpę jie pripildo kambarį kvapo.",
       aromalempos: "Aromalempos kvapniems vaškams ir aromatiniams aliejams."
     }
@@ -575,6 +579,7 @@ const SEO_TX = {
       aliejai: "Fragrance oils for diffusers and humidifiers",
       "elektriniai-difuzoriai": "Electric aroma diffusers",
       purskikliai: "Room sprays",
+      "automobiliu-kvapai": "Car diffusers inspired by luxury perfumes",
       vaskai: "Scented wax melts for wax burners",
       aromalempos: "Wax burners for scented wax melts"
     },
@@ -585,6 +590,7 @@ const SEO_TX = {
       aliejai: "Fragrance oils for electric diffusers and humidifiers - a few drops are enough to scent a room.",
       "elektriniai-difuzoriai": "Electric diffusers for fragrance oils - a soft scented mist with no flame.",
       purskikliai: "Room sprays - your favourite scent in the room in an instant.",
+      "automobiliu-kvapai": "Hanging car diffusers in 8 ml smoked glass bottles - your favourite scent on every journey for up to 30-45 days.",
       vaskai: "Scented soy wax melts for wax burners - as they melt, they fill the room with scent.",
       aromalempos: "Wax burners for scented wax melts and fragrance oils."
     }

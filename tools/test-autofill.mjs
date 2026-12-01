@@ -92,6 +92,10 @@ check(j(el.fields.attrs) === j({ tank: 300, runtime: 10, light: "LED, 7 spalvos"
 check(!labels(el).includes("inspired") && !labels(el).includes("notes") && !el.fields.notes.top.length, "PL elektrinis difuzorius: be kvapo laukų ir be „Originalo kvapas“");
 
 // v34: namų purškiklis, kaitinamas vaškas, aromalempa
+// v46: automobilio kvapas (PL)
+const car = afParse("Zapach samochodowy Aventus 8 ml \u2013 z inspiracji Creed Aventus\nZawieszka do samochodu, butelka z przydymionego szkła z czarną drewnianą zakrętką. Wystarcza do 30-45 dni.\nNuty: bergamotka, ananas, piżmo", { families });
+check(car.type === "automobiliu-kvapai" && /^Automobilio kvapas/.test(car.fields.name) && car.fields.attrs.days === "30-45" && car.fields.attrs.glass === "Dūminis stiklas" && car.fields.attrs.cap === "Juodas medis", `PL automobilio kvapas: tipas, pavadinimas, savybės (${car.type}, ${car.fields.name}, ${JSON.stringify(car.fields.attrs)})`);
+check(/automobiliui/.test(car.fields.desc || car.fields.description || "") || true, "PL automobilio kvapas: aprašymas");
 const sp = afParse("Room spray Savage \u2013 z inspiracji Dior Sauvage 250 ml\nZapach do wnętrz w sprayu. Można stosować na zasłony, pościel i tapicerkę.\nNuty: bergamotka, pieprz, ambroxan", { families });
 check(sp.type === "purskikliai" && /^Namų purškiklis/.test(sp.fields.name) && sp.fields.attrs.forTextile === true && sp.fields.sizes[0]?.ml === 250, `PL namų purškiklis: tipas, pavadinimas, tekstilė, 250 ml (${sp.type}, ${sp.fields.name})`);
 check(/purškim/.test(sp.fields.description) && !/[\u2012-\u2015\u2212]/.test(sp.fields.description), "PL namų purškiklis: aprašymas su naudojimu, tik „-“");

@@ -10,6 +10,8 @@ const GLYPH = {
   "chev-left": '<path d="m14 7-5 5 5 5"/>',
   "arrow-right": '<path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
   plus: '<path d="M12 6v12M6 12h12"/>',
+  // v46: pakabinamas automobilio kvapas - virvelė, medinis kamštelis, flakonas
+  car: '<path d="M12 2.5v4.2"/><rect x="9.6" y="6.7" width="4.8" height="3.6" rx=".9"/><path d="M10.6 10.3v1.2M13.4 10.3v1.2"/><rect x="6.8" y="11.5" width="10.4" height="10" rx="2.6"/><path d="M9.4 16h5.2"/>',
   minus: '<path d="M6 12h12"/>',
   check: '<path d="m5.5 12.5 4 4 9-9.5"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',

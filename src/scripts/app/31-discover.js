@@ -81,7 +81,7 @@ function maxSetPct(s) {
 
 // ── Bendra rinkinio nuotrauka ──
 // Formos aukštis kompozicijoje: aukščiausios - centre
-const SHOT_H = { purskikliai: 5, difuzoriai: 4, "elektriniai-difuzoriai": 4, kvepalai: 3, zvakes: 3, aromalempos: 3, vaskai: 2, aliejai: 1 };
+const SHOT_H = { "automobiliu-kvapai": 2, purskikliai: 5, difuzoriai: 4, "elektriniai-difuzoriai": 4, kvepalai: 3, zvakes: 3, aromalempos: 3, vaskai: 2, aliejai: 1 };
 // k formų: dėžutės plotis (stage pločio dalis), žingsnis (dėžutės dalis)
 const SHOT_W = [0, 0.62, 0.52, 0.46, 0.41, 0.38, 0.35, 0.32];
 const SHOT_STEP = [0, 0, 0.66, 0.6, 0.55, 0.5, 0.48, 0.46];

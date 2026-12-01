@@ -353,5 +353,56 @@
       "title": "Safety and care",
       "text": "Place on a flat, heat-resistant surface away from curtains. Never leave a burning tealight unattended. Replace the wax once cool: set wax pops out easily, and a paper towel is enough to wipe the bowl."
     }
+  },
+  "automobiliu-kvapai": {
+    "sub": "Car diffuser",
+    "notes": {
+      "title": "Fragrance notes"
+    },
+    "steps": {
+      "title": "How to use",
+      "items": [
+        {
+          "ico": "cap",
+          "title": "Open",
+          "text": "Unscrew the wooden cap and remove the protective plastic stopper."
+        },
+        {
+          "ico": "flip",
+          "title": "Let it soak",
+          "text": "Screw the cap back on and gently turn the bottle upside down for 2-3 seconds so the wood absorbs the fragrance."
+        },
+        {
+          "ico": "car",
+          "title": "Hang it",
+          "text": "Hang it on the rear-view mirror so the bottle does not touch glass or plastic."
+        },
+        {
+          "ico": "drops",
+          "title": "Refresh",
+          "text": "Whenever you want a stronger scent, simply tip the bottle over again for a moment."
+        }
+      ]
+    },
+    "where": {
+      "title": "Where to use",
+      "items": [
+        {
+          "ico": "car",
+          "label": "Car"
+        },
+        {
+          "ico": "wardrobe",
+          "label": "Wardrobe"
+        },
+        {
+          "ico": "office",
+          "label": "Workplace"
+        }
+      ]
+    },
+    "note": {
+      "text": "Keep the fragrance liquid away from your car's plastic, leather and painted surfaces - it may damage them. Only tip the bottle when parked, and do not leave it in heat or direct sunlight. Keep out of reach of children."
+    }
   }
 }

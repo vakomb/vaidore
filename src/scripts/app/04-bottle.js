@@ -98,5 +98,37 @@ ${cubes}
 <text x="60" y="69.5" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="8.6" letter-spacing=".6" fill="#D9B86A"${fit}>${esc(name)}</text>
 </svg>`;
 }
-// Paveikslas be nuotraukos: vaškui - plokštelė, kitiems - buteliukas
-const artSVG = p => (typeOf(p) === "vaskai" ? waxSVG(p) : typeOf(p) === "aromalempos" ? burnerScene(p) : bottleSVG(p));
+// v46: automobilio kvapas be nuotraukos - pakabinamas dūminio juodo stiklo 8 ml flakonas su juodo medžio kamšteliu
+function carSVG(p, cls = "") {
+  const id = `vc${++bottleSeq}`;
+  const liq = p.look?.liquid || "#c9a27a";
+  const name = String(p.name || "")
+    .replace(/^(automobilio kvapas|car diffuser)\s+/i, "")
+    .toUpperCase();
+  const fit = name.length * 4.6 > 40 ? ` textLength="40" lengthAdjust="spacingAndGlyphs"` : "";
+  return `<svg class="bottle car ${cls}" viewBox="0 0 120 200" role="img" aria-label="${esc(p.name)}">
+<defs>
+<linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#151515"/><stop offset=".22" stop-color="#3b3b3b"/><stop offset=".5" stop-color="#1c1c1c"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient>
+<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="#0f0d0b"/><stop offset=".35" stop-color="#3a322b"/><stop offset=".6" stop-color="#1d1915"/><stop offset="1" stop-color="#0a0908"/></linearGradient>
+<linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(liq, 0.1)}" stop-opacity=".55"/><stop offset="1" stop-color="${shade(liq, -0.25)}" stop-opacity=".7"/></linearGradient>
+</defs>
+<ellipse cx="60" cy="192" rx="30" ry="3.6" fill="#0F172A" fill-opacity=".1"/>
+<path d="M60 4v40" stroke="#1b1b1b" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M60 4c-7 0-10 5-10 10" fill="none" stroke="#1b1b1b" stroke-width="1.4" stroke-linecap="round"/>
+<rect x="45" y="44" width="30" height="40" rx="5" fill="url(#${id}w)"/>
+<path d="M50 48v32M56 47v34M64 47v34M70 48v32" stroke="#fff" stroke-opacity=".06" stroke-width="1"/>
+<rect x="45" y="80" width="30" height="4" fill="#000" fill-opacity=".35"/>
+<rect x="51" y="84" width="18" height="10" rx="1.5" fill="url(#${id}g)"/>
+<rect x="28" y="93" width="64" height="94" rx="15" fill="url(#${id}g)"/>
+<path d="M32 128h56v41a14 14 0 0 1-14 14H46a14 14 0 0 1-14-14z" fill="url(#${id}l)"/>
+<path d="M35 104c1-5 4-8 8-9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M36 112v52" stroke="#fff" stroke-opacity=".12" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="38" y="118" width="44" height="40" rx="2.5" fill="#111" stroke="#C9A35A" stroke-opacity=".35" stroke-width=".5"/>
+<rect x="41" y="121" width="38" height="34" rx="1.8" fill="none" stroke="#C9A35A" stroke-width=".55"/>
+<text x="60" y="133" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="5.4" letter-spacing="1.3" fill="#D9B86A">VAIDORE</text>
+<text x="60" y="144.5" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="7.2" letter-spacing=".5" fill="#D9B86A"${fit}>${esc(name)}</text>
+<text x="60" y="151.5" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="3.6" letter-spacing=".9" fill="#D9B86A" fill-opacity=".8">8 ML</text>
+</svg>`;
+}
+// Paveikslas be nuotraukos: vaškui - plokštelė, automobilio kvapui - pakabinamas flakonas, kitiems - buteliukas
+const artSVG = p => (typeOf(p) === "vaskai" ? waxSVG(p) : typeOf(p) === "aromalempos" ? burnerScene(p) : typeOf(p) === "automobiliu-kvapai" ? carSVG(p) : bottleSVG(p));

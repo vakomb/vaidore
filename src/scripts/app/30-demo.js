@@ -143,6 +143,32 @@ ${demoWaves(186, -2)}${demoWaves(112, -10, "dWaves dWaves2")}
 ${demoClock(130, 168)}
 </svg>`;
 }
+// v46: automobilio kvapas (4 žingsniai „Kaip naudoti“): 1 - atsukamas medinis kamštelis, išimamas plastikinis kamštukas;
+// 2 - užsukamas ir apverčiamas 2-3 s (mediena prisigeria, laikrodis); 3 - pakabinamas ant galinio vaizdo veidrodėlio
+// (švelniai sūpuojasi, kvapas sklinda); 4 - trumpam apverčiamas vėl - kvapas sustiprėja (rodyklė)
+function carScene(p) {
+  const id = `vdv${++burnerSeq}`;
+  const liq = p?.look?.liquid || "#c9a27a";
+  return `<svg class="demoSvg" ${DEMO_VB} role="img" aria-label="${esc(t("story.how"))}">
+<defs><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#141414"/><stop offset=".25" stop-color="#3a3a3a"/><stop offset=".55" stop-color="#1b1b1b"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>
+<linearGradient id="${id}w" x1="0" x2="1"><stop offset="0" stop-color="#100e0c"/><stop offset=".4" stop-color="#3b332c"/><stop offset="1" stop-color="#0c0a09"/></linearGradient></defs>
+<g class="dMirror"><path d="M120 24v10" stroke="#0F172A" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><rect x="52" y="34" width="136" height="30" rx="13" fill="#1d1d1d"/><rect x="58" y="39" width="124" height="20" rx="9" fill="#dfe6ea"/><path d="M66 55 84 41M80 56l16-13" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/></g>
+<ellipse class="dFloor" cx="120" cy="207" rx="34" ry="4.5" fill="#0F172A" fill-opacity=".1"/>
+<g class="dHang"><path class="dString" d="M120 64v34" stroke="#1b1b1b" stroke-width="1.6" stroke-linecap="round"/>
+<g class="dBottle"><g class="dMove">
+<g class="dPlug"><rect x="112" y="116" width="16" height="7" rx="2" fill="#f4f1ea" stroke="#0F172A" stroke-opacity=".25"/></g>
+<rect x="111" y="122" width="18" height="10" rx="1.5" fill="url(#${id}g)"/>
+<rect x="88" y="131" width="64" height="74" rx="15" fill="url(#${id}g)"/>
+<path d="M92 160h56v31a13 13 0 0 1-13 13h-30a13 13 0 0 1-13-13z" fill="${liq}" fill-opacity=".45"/>
+<path d="M95 142c1-5 4-8 8-9" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+${demoLabel(100, 156, 40, 20, 5.2)}
+<g class="dCapW"><rect x="106" y="96" width="28" height="26" rx="4.5" fill="url(#${id}w)"/><path d="M111 100v18M117 99v20M123 99v20M129 100v18" stroke="#fff" stroke-opacity=".07"/><rect class="dSoakCap" x="106" y="110" width="28" height="12" rx="3" fill="${shade(liq, -0.45)}" fill-opacity=".55"/></g>
+</g></g></g>
+<g class="dFlip"><g fill="none" stroke="#0F172A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M200 132a16 16 0 1 1-5-11.6"/><path d="M196 112v9h-9"/></g></g>
+${demoWaves(62, 52)}${demoWaves(178, 52, "dWaves dWaves2")}
+${demoClock(192, 112)}
+</svg>`;
+}
 // Kategorija → scena ir pamokos; aromalempa - dvi pamokos (vaškas / aliejus) su žodyno tekstais
 const DEMO_KINDS = {
   aromalempos: { scene: burnerScene, modes: ["wax", "oil"] },
@@ -151,7 +177,8 @@ const DEMO_KINDS = {
   difuzoriai: { scene: reedScene },
   aliejai: { scene: mistScene },
   "elektriniai-difuzoriai": { scene: mistScene },
-  purskikliai: { scene: sprayScene }
+  purskikliai: { scene: sprayScene },
+  "automobiliu-kvapai": { scene: carScene, max: 4 }
 };
 const DEMO_STEPS = { wax: ["wax.1", "wax.2", "wax.3"], oil: ["oil.1", "wax.2", "oil.3"] };
 function demoBlockHTML(p, cfg) {
@@ -160,7 +187,7 @@ function demoBlockHTML(p, cfg) {
   if (!def || (cfg.demo && cfg.demo.on === false)) return "";
   const modes = def.modes || [];
   // Žingsniai: aromalempai / vaškui - žodynas (pagal pamoką), kitiems - „Kaip naudoti“ tekstai (iki 3)
-  const own = modes.length ? null : (cfg.steps?.items || []).filter(x => x?.title || x?.text).slice(0, 3);
+  const own = modes.length ? null : (cfg.steps?.items || []).filter(x => x?.title || x?.text).slice(0, def.max || 3);
   if (own && (!blockOn(cfg.steps) || !own.length)) return "";
   const cap = (k, f) => esc(nb(t(`demo.${k}.${f}`)));
   const steps = (own || DEMO_STEPS.wax.map(() => ({})))

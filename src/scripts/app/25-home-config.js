@@ -24,7 +24,7 @@ const DEFAULT_SLIDES = [
   { id: "dovana", on: true, preset: "gift" },
   { id: "teiginiai", on: true, preset: "claims" }
 ];
-const DEFAULT_TILES = ["kvepalai", "difuzoriai", "zvakes", "aliejai", "purskikliai", "vaskai", "aromalempos", "elektriniai-difuzoriai"].map(key => ({ key, on: true }));
+const DEFAULT_TILES = ["kvepalai", "difuzoriai", "zvakes", "aliejai", "purskikliai", "vaskai", "aromalempos", "automobiliu-kvapai", "elektriniai-difuzoriai"].map(key => ({ key, on: true }));
 // Numatytieji skyriai - tokie pat kaip iki v15 (naujienos, moterims, vyrams, unisex, nuolaidos)
 const DEFAULT_RAILS = [
   { id: "naujienos", on: true, title: t("rail.new"), line: "", mode: "auto", rule: { type: "kvepalai", sort: "new" }, limit: 8 },
@@ -80,6 +80,7 @@ const RAIL_LINES = {
   purskikliai: t("railLine.purskikliai"),
   vaskai: t("railLine.vaskai"),
   aromalempos: t("railLine.aromalempos"),
+  "automobiliu-kvapai": t("railLine.automobiliu-kvapai"),
   moterims: t("railLine.moterims"),
   vyrams: t("railLine.vyrams"),
   unisex: t("railLine.unisex"),
@@ -235,7 +236,7 @@ function tilePreset(key) {
   // Prekių tipas - be įkeltos plytelės nuotraukos rodoma pirmos to tipo prekės nuotrauka
   if (TYPE.has(key)) {
     const list = byRank.filter(p => typeOf(p) === key);
-    return { name: TYPE.get(key).name, href: key, stage: { kvepalai: "unisex", difuzoriai: "fresh", zvakes: "set", aliejai: "vials", "elektriniai-difuzoriai": "fresh", purskikliai: "fresh", vaskai: "set", aromalempos: "set" }[key], list, image: list.find(p => p.images?.[0])?.images[0] || "" };
+    return { name: TYPE.get(key).name, href: key, stage: { kvepalai: "unisex", difuzoriai: "fresh", zvakes: "set", aliejai: "vials", "elektriniai-difuzoriai": "fresh", purskikliai: "fresh", vaskai: "set", aromalempos: "set", "automobiliu-kvapai": "vials" }[key], list, image: list.find(p => p.images?.[0])?.images[0] || "" };
   }
   if (key === "moterims" || key === "vyrams" || key === "unisex") {
     const st = { moterims: "women", vyrams: "men", unisex: "unisex" }[key];

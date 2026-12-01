@@ -8,8 +8,8 @@
 //   Iš šaltinio imami tik faktai; aprašymas ir šūkis - savi (šablonai), be pardavėjo teiginių ir prekės ženklų.
 //   Rezultatas deterministinis: sakinių variantai parenkami pagal pavadinimą (afPick).
 
-const AF_TYPE_IDS = ["kvepalai", "difuzoriai", "zvakes", "aliejai", "elektriniai-difuzoriai", "purskikliai", "vaskai", "aromalempos"];
-const AF_SCENTED = new Set(["kvepalai", "difuzoriai", "zvakes", "aliejai", "purskikliai", "vaskai"]);
+const AF_TYPE_IDS = ["kvepalai", "difuzoriai", "zvakes", "aliejai", "elektriniai-difuzoriai", "purskikliai", "automobiliu-kvapai", "vaskai", "aromalempos"];
+const AF_SCENTED = new Set(["kvepalai", "difuzoriai", "zvakes", "aliejai", "purskikliai", "automobiliu-kvapai", "vaskai"]);
 // Prietaisai be kvapo (v34): viena eilutė „1 vnt.“, pavadinimas - iš aprašymo, ne iš kvapo
 const AF_DEVICE = new Set(["elektriniai-difuzoriai", "aromalempos"]);
 const AF_NAME_PREFIX = {
@@ -19,6 +19,7 @@ const AF_NAME_PREFIX = {
   aliejai: "Aromatinis aliejus",
   "elektriniai-difuzoriai": "Elektrinis difuzorius",
   purskikliai: "Namų purškiklis",
+  "automobiliu-kvapai": "Automobilio kvapas",
   vaskai: "Kaitinamas vaškas",
   aromalempos: "Aromalempa"
 };
@@ -44,6 +45,11 @@ const AF_ATTRS = {
     ["light", "Apšvietimas", ""]
   ],
   purskikliai: [["forTextile", "Tinka tekstilei", ""]],
+  "automobiliu-kvapai": [
+    ["days", "Kvapo užtenka", "d."],
+    ["glass", "Flakonas", ""],
+    ["cap", "Kamštelis", ""]
+  ],
   vaskai: [
     ["pieces", "Kubelių", "vnt."],
     ["wax", "Vaškas", ""],
@@ -175,6 +181,7 @@ function afDetectType(text) {
   const t = String(text).toLowerCase();
   const n = re => (t.match(re) || []).length;
   const score = {
+    "automobiliu-kvapai": 5 * n(/car (?:air )?fresheners?|car diffusers?|car (?:perfume|fragrance|scent)|hanging (?:car )?diffuser|zapach\w* (?:do )?samochod\w*|samochodow\w* (?:zapach|dyfuzor|od[śs]wie)|od[śs]wie[żz]acz\w* (?:do )?samochod|automobil\w* kvap|kvap\w* automobil/g),
     aromalempos: 4 * n(/kominek|kominki|wax burner|oil burner|aroma lamp|tealight burner|aromalemp|vaško kaitintuv/g),
     vaskai: 4 * n(/wosk\w* (?:zapach|do komink)|wosk(?:i|ów)? do komink|wax melts?|scented wax|kaitinam\w* va[šs]k|kvapn\w* va[šs]k/g),
     purskikliai: 4 * n(/room spray|home spray|linen spray|od[śs]wie[żz]acz|spray do (?:wn[ęe]trz|pomieszcze|tkanin)|zapach do wn[ęe]trz w sprayu|nam\w* pur[šs]kikl|kvap\w* pur[šs]kikl/g),
@@ -189,6 +196,8 @@ function afDetectType(text) {
   if (score.aromalempos) score.vaskai = score.aliejai = score.zvakes = 0;
   if (score.vaskai) score.zvakes = 0;
   if (score.purskikliai) score.kvepalai = 0;
+  // v46: automobilio kvapas - ne aliejus, ne difuzorius, ne kvepalai
+  if (score["automobiliu-kvapai"]) score.aliejai = score.difuzoriai = score.kvepalai = score.purskikliai = 0;
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
   return best[1] > 0 ? best[0] : null;
 }
@@ -438,6 +447,7 @@ function afDescribe(f) {
       zvakes: `${f.name} - ${home} jaukiai namų atmosferai.`,
       aliejai: `${f.name} - ${home} elektriniams difuzoriams ir drėkintuvams.`,
       purskikliai: `${f.name} - ${home} jūsų namams akimirksniu.`,
+      "automobiliu-kvapai": `${f.name} - ${home} jūsų automobiliui.`,
       vaskai: `${f.name} - ${home} aromalempai.`
     }[f.type];
     S.push(intro);
@@ -455,6 +465,9 @@ function afDescribe(f) {
       S.push("Pirmą kartą uždekite bent valandai, kad vaškas tolygiai išsilydytų visu paviršiumi.");
     } else if (f.type === "purskikliai") {
       S.push("Užtenka 1-2 purškimų į orą arba ant užuolaidų, patalynės ir minkštų baldų iš maždaug 30 cm atstumo - kvapas ilgai išlieka ore ir audiniuose.");
+    } else if (f.type === "automobiliu-kvapai") {
+      S.push(`Dūminio juodo stiklo ${f.sizes?.[0]?.ml || 8} ml flakonas su natūralaus juodo medžio kamšteliu: kvapas garuoja lėtai ir tolygiai${a.days ? ` iki ${a.days} dienų` : ""}.`);
+      S.push("Pakabinkite ant galinio vaizdo veidrodėlio taip, kad buteliukas nesiliestų su stiklu ar plastiku.");
     } else if (f.type === "vaskai") {
       S.push(`Įdėkite 1-2 kubelius į aromalempos dubenėlį ir uždekite arbatinę žvakutę - vaškas pamažu ištirpsta ir ilgai skleidžia kvapą.${a.wax === "Sojų vaškas" ? " Pagamintas iš sojų vaško." : ""}`);
       if (a.pieces) S.push(`Pakuotėje - ${a.pieces} ${afPlural(a.pieces, "kubelis", "kubeliai", "kubelių")}.`);
@@ -578,6 +591,11 @@ function afParse(text, opts = {}) {
     if (wk) attrs.weeks = wk;
   } else if (type === "purskikliai") {
     if (/tkanin|fabric|textile|zas[łl]on|po[śs]ciel|linen|tapicer|upholster|audin|patalyn|užuolaid/i.test(all)) attrs.forTextile = true;
+  } else if (type === "automobiliu-kvapai") {
+    const dd = all.match(/(\d+)\s*(?:-|\u2013|\u2014|do|iki|to)\s*(\d+)\s*(?:dni|dien\w*|days?)/i) || all.match(/(?:do|iki|up to)\s*(\d+)\s*(?:dni|dien\w*|days?)/i);
+    if (dd) attrs.days = dd[2] ? `${dd[1]}-${dd[2]}` : dd[1];
+    if (/szk[łl]|glass|stikl/i.test(all)) attrs.glass = /dym|smok|d[ūu]min/i.test(all) ? "Dūminis stiklas" : "Stiklas";
+    if (/drewn|wood|med[ižž]/i.test(all)) attrs.cap = /czarn|black|juod/i.test(all) ? "Juodas medis" : "Medis";
   } else if (type === "vaskai") {
     attrs.forBurner = true;
     const pc = all.match(/(\d+)\s*(?:kostek|kostki|kostka|cubes?|kubel\w*|szt\.?|pcs)/i);

@@ -444,5 +444,65 @@
       "title": "Saugumas ir priežiūra",
       "text": "Statykite ant lygaus, karščiui atsparaus paviršiaus, atokiau nuo užuolaidų. Nepalikite degančios žvakutės be priežiūros. Vašką keiskite atvėsusį: sustingęs jis lengvai iškrenta, o dubenėlį pakanka nušluostyti popieriniu rankšluosčiu."
     }
+  },
+  "automobiliu-kvapai": {
+    "sub": "Automobilio kvapas",
+    "notes": {
+      "on": true,
+      "title": "Kvapo natos"
+    },
+    "mood": {
+      "on": true
+    },
+    "steps": {
+      "on": true,
+      "title": "Kaip naudoti",
+      "items": [
+        {
+          "ico": "cap",
+          "title": "Atidarykite",
+          "text": "Atsukite medinį kamštelį ir išimkite apsauginį plastikinį kamštuką."
+        },
+        {
+          "ico": "flip",
+          "title": "Leiskite prisigerti",
+          "text": "Užsukite kamštelį atgal ir švelniai apverskite buteliuką 2-3 sekundėms, kad mediena prisigertų kvapo."
+        },
+        {
+          "ico": "car",
+          "title": "Pakabinkite",
+          "text": "Pakabinkite ant galinio vaizdo veidrodėlio taip, kad buteliukas nesiliestų su stiklu ar plastiku."
+        },
+        {
+          "ico": "drops",
+          "title": "Sustiprinkite",
+          "text": "Kai norėsite intensyvesnio aromato - tiesiog trumpam apverskite buteliuką vėl."
+        }
+      ]
+    },
+    "where": {
+      "on": true,
+      "title": "Kur naudoti",
+      "text": "",
+      "items": [
+        {
+          "ico": "car",
+          "label": "Automobilis"
+        },
+        {
+          "ico": "wardrobe",
+          "label": "Drabužių spinta"
+        },
+        {
+          "ico": "office",
+          "label": "Darbo vieta"
+        }
+      ]
+    },
+    "note": {
+      "on": true,
+      "title": "",
+      "text": "Saugokite, kad kvapusis skystis nepatektų ant automobilio plastiko, odos ar lakuotų paviršių - jis gali juos pažeisti. Buteliuką apverskite tik sustoję, nepalikite karštyje ar tiesioginiuose saulės spinduliuose. Laikykite vaikams nepasiekiamoje vietoje."
+    }
   }
 }
