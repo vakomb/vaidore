@@ -221,6 +221,7 @@ function parseOsmLp(raw, countries) {
     const city = String(t["addr:city"] || t["addr:town"] || t["addr:village"] || "").trim();
     let name = String(t.name || "").trim();
     if (!name || /^(lp ?express|unisend|lietuvos pa[sš]tas)( pa[sš]tomatas| terminal)?$/i.test(name)) name = "";
+    name = name.replace(/^lp ?express\s+/i, "").trim();
     const lat = Math.round(Number(e.lat ?? e.center?.lat) * 1e5) / 1e5 || null;
     const lng = Math.round(Number(e.lon ?? e.center?.lon) * 1e5) / 1e5 || null;
     if (!street && !name) continue;
@@ -231,43 +232,38 @@ function parseOsmLp(raw, countries) {
 }
 async function lpexpress() {
   if (process.env.LPEXPRESS === "0") return 0;
-  const countries = new Set((S.countries || []).filter(c => ["LT", "LV", "EE"].includes(c)));
+  const countries = new Set((S.countries || []).filter(c => c === "LT"));
   if (!countries.size) return 0;
   let list;
   try {
     let raw;
     if (process.env.LPEXPRESS_FILE) raw = JSON.parse(fs.readFileSync(process.env.LPEXPRESS_FILE, "utf8"));
     else {
-      // kiekvienos šalies paštomatai atskirai (šalis - pagal sritį, jei OSM žymoje jos nėra); Overpass serveriai
-      // būna perkrauti (502 / 504) - bandomi keli veidrodžiai, nepavykusi šalis praleidžiama
-      raw = { elements: [] };
-      const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
-      for (const cc of countries) {
-        const q = `[out:json][timeout:60];area["ISO3166-1"="${cc}"][admin_level=2]->.a;nwr["amenity"="parcel_locker"][~"^(brand|operator|name|network)$"~"lp ?express|unisend|lietuvos pa",i](area.a);out center tags;`;
-        let d = null;
-        let last = "";
-        for (const url of MIRRORS) {
-          try {
-            d = await fetch(url, {
-              method: "POST",
-              headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "VaidoreBuild/1.0" },
-              body: `data=${encodeURIComponent(q)}`,
-              signal: AbortSignal.timeout(45000)
-            }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
-            break;
-          } catch (err) {
-            last = `${new URL(url).host}: ${err.message}`;
-          }
+      // v42l: tik Lietuva (LP Express), lengva užklausa pagal stačiakampį; Overpass serveriai būna perkrauti (502 / 504) -
+      // du bandymai po 30 s, kad surinkimas neužtruktų. Nepavyko - naudojama repozitorijos kopija src/data/lpexpress-osm.json
+      raw = null;
+      const q = `[out:json][timeout:30];nwr["amenity"="parcel_locker"](53.89,20.93,56.46,26.84);out center tags;`;
+      let last = "";
+      for (const url of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+        try {
+          raw = await fetch(`${url}?data=${encodeURIComponent(q)}`, { headers: { "user-agent": "VaidoreBuild/1.0" }, signal: AbortSignal.timeout(30000) }).then(r =>
+            r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))
+          );
+          break;
+        } catch (err) {
+          last = `${new URL(url).host}: ${err.message}`;
         }
-        if (!d) {
-          console.warn(`! LP Express paštomatai (${cc}) - ${last}`);
-          continue;
-        }
-        for (const e of d.elements || []) raw.elements.push({ ...e, cc });
+      }
+      if (raw) for (const e of raw.elements || []) e.cc = "LT";
+      else {
+        const snap = path.join(root, "src", "data", "lpexpress-osm.json");
+        if (!fs.existsSync(snap)) throw new Error(last);
+        console.warn(`! LP Express paštomatai - Overpass nepasiekiamas (${last}), naudojama kopija`);
+        raw = { elements: JSON.parse(fs.readFileSync(snap, "utf8")).list.map(([name, street, city, lat, lon]) => ({ cc: "LT", lat, lon, tags: { brand: "LP Express", name, "addr:street": street, "addr:city": city } })) };
       }
     }
     list = parseOsmLp(raw, countries);
-    if (list.length < 30) throw new Error(`tik ${list.length} paštomatų`);
+    if (list.length < 20) throw new Error(`tik ${list.length} paštomatų`);
   } catch (err) {
     console.warn(`! LP Express paštomatų parsiųsti nepavyko (${err.message}) - pirkėjas įrašys paštomatą ranka`);
     return 0;
