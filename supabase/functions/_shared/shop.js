@@ -43,7 +43,7 @@ export const EN_PATHS = {
 };
 const pathFor = (lang, lt) =>
   lang === "en"
-    ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
+    ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", privatumas: "privacy", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
     : lt;
 const productPath = (lang, p) => (lang === "en" ? `en/${EN_PATHS[typePath(p)]}/${p.id}` : `${typePath(p)}/${p.id}`);
 const TYPE_ONE_EN = { difuzoriai: "Reed diffuser", zvakes: "Scented candle", aliejai: "Fragrance oil", "elektriniai-difuzoriai": "Electric diffuser", purskikliai: "Room spray", vaskai: "Wax melt", aromalempos: "Wax burner" };
@@ -95,8 +95,8 @@ export const TXT = {
     visit: "Apsilankyti {shop}",
     newsFoot: "Gavote šį laišką, nes užsiprenumeravote {shop} naujienlaiškį.",
     unsubscribe: "Atsisakyti",
-    termsAccept: "Sutinku su [pirkimo sąlygomis]({url})",
-    termsNote: "Apmokėdami sutinkate su [pirkimo sąlygomis]({url}). Nepatikusią prekę galite grąžinti per {days} d.",
+    termsAccept: "Sutinku su [pirkimo sąlygomis]({url}) ir [privatumo politika]({privacy})",
+    termsNote: "Apmokėdami sutinkate su [pirkimo sąlygomis]({url}) ir [privatumo politika]({privacy}). Nepatikusią prekę galite grąžinti per {days} d.",
     confirmSubject: "{shop}: užsakymas {ref} gautas",
     confirmHead: "Ačiū už užsakymą!",
     confirmBody: "Gavome jūsų apmokėjimą. Užsakymą <b>{ref}</b> supakuosime ir išsiųsime per {days} d. d., o kai siunta iškeliaus, atsiųsime siuntos numerį.",
@@ -169,8 +169,8 @@ export const TXT = {
     visit: "Visit {shop}",
     newsFoot: "You're receiving this email because you subscribed to the {shop} newsletter.",
     unsubscribe: "Unsubscribe",
-    termsAccept: "I agree to the [terms of sale]({url})",
-    termsNote: "By paying you agree to our [terms of sale]({url}). You can return items within {days} days.",
+    termsAccept: "I agree to the [terms of sale]({url}) and [privacy policy]({privacy})",
+    termsNote: "By paying you agree to our [terms of sale]({url}) and [privacy policy]({privacy}). You can return items within {days} days.",
     confirmSubject: "{shop}: order {ref} received",
     confirmHead: "Thank you for your order!",
     confirmBody: "We've received your payment. We'll pack and ship order <b>{ref}</b> within {days} business days and email you the tracking number once it's on its way.",
@@ -350,6 +350,14 @@ export function createShop(env) {
     const { S, BY_ID } = await loadShop();
     const DISC = S.discovery || null;
     const currency = S.currency || "eur";
+    // v39c: prekės nuotrauka Stripe sąraše („Duomenys“) - absoliutus https adresas (Stripe jį parsisiunčia pats)
+    const imgBase = pickSite(body?.site);
+    const imagesOf = x => {
+      const src = (Array.isArray(x?.images) ? x.images : [x?.image]).find(Boolean);
+      if (!src) return undefined;
+      const url = /^https:\/\//.test(src) ? src : /^\/\//.test(src) ? `https:${src}` : `${imgBase}/${String(src).replace(/^\.?\//, "")}`;
+      return /^https:\/\/[^/]+\.[^/]+\//.test(url) && url.length < 2000 ? [url] : undefined;
+    };
     const maxQty = S.maxQty || 10;
     const items = Array.isArray(body?.items) ? body.items.slice(0, 30) : [];
     const lines = [];
@@ -376,8 +384,9 @@ export function createShop(env) {
             currency,
             unit_amount: cents(DISC.price),
             product_data: {
-              name: plain(`${S.shop || "Vaidore"} ${setLoc(lang, S, ["discovery", "name"], DISC.name)} · ${DISC.count} × 2 ml`),
+              name: plain(`${setLoc(lang, S, ["discovery", "name"], DISC.name)} · ${DISC.count} × 2 ml`),
               description: plain(picks.map(id => loc(lang, BY_ID.get(id), "name")).join(", ")),
+              images: imagesOf(DISC) || imagesOf(BY_ID.get(picks[0])),
               metadata: { product_id: DISC.id, picks: picks.join(",") }
             }
           }
@@ -401,8 +410,9 @@ export function createShop(env) {
           currency,
           unit_amount: cents(price),
           product_data: {
-            name: plain(`${S.shop || "Vaidore"} ${loc(lang, p, "name")} · ${sizeName(p, ml, lang)}`),
+            name: plain(`${loc(lang, p, "name")} · ${sizeName(p, ml, lang)}`),
             description: plain(`${(lang === "en" ? TYPE_ONE_EN : TYPE_ONE)[p.type] || p.conc}${loc(lang, p, "tagline") ? ` · ${loc(lang, p, "tagline")}` : ""}`).slice(0, 250),
+            images: imagesOf(p),
             metadata: { product_id: p.id, ml: String(ml) }
           }
         }
@@ -446,7 +456,7 @@ export function createShop(env) {
     }
 
     const metadata = { shop: S.shop || "Vaidore", lang };
-    if (body?.gift?.on && S.gift) {
+    if (body?.gift?.on && S.gift && S.gift.on !== false) {
       lines.push({ quantity: 1, price_data: { currency, unit_amount: cents(S.gift.price), product_data: { name: tx(lang, "gift") } } });
       metadata.gift = "taip";
       const note = clean(body.gift.note, Math.min(S.gift.noteMax || 200, 490));
@@ -506,7 +516,8 @@ export function createShop(env) {
       phone_number_collection: { enabled: true },
       // Stripe Tax ir paštomatas (be pristatymo adreso) - PVM šaliai nustatyti reikia mokėtojo adreso
       billing_address_collection: P.autoTax && locker ? "required" : "auto",
-      allow_promotion_codes: true,
+      // v39c: nuolaidų kodai - tik krepšelyje (promo.js); Stripe laukas „Pridėti kodą“ nerodomas
+      allow_promotion_codes: false,
       // v39: apmokėjimo langas galioja 35 min. - likučiai tikrinami kuriant sesiją, todėl senas langas neperparduoda
       expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
       success_url: `${site}/${pathFor(lang, "aciu")}?s={CHECKOUT_SESSION_ID}`,
@@ -521,7 +532,7 @@ export function createShop(env) {
     // arba - tekstas su nuoroda po mygtuku
     const terms = `${site}/${pathFor(lang, "salygos")}`;
     if (P.terms) params.consent_collection = { terms_of_service: "required" };
-    params.custom_text = { [P.terms ? "terms_of_service_acceptance" : "after_submit"]: { message: tx(lang, P.terms ? "termsAccept" : "termsNote", { url: terms, days: Number(S.returnDays) || 14 }) } };
+    params.custom_text = { [P.terms ? "terms_of_service_acceptance" : "after_submit"]: { message: tx(lang, P.terms ? "termsAccept" : "termsNote", { url: terms, privacy: `${site}/${pathFor(lang, "privatumas")}`, days: Number(S.returnDays) || 14 }) } };
     if (method) metadata.ship_method = method.id;
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
