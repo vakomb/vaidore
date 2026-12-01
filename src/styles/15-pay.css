@@ -711,18 +711,18 @@
   font-size: 14px;
   color: var(--ink3);
 }
-/* v41c: Apple Pay / Google Pay mygtukai prekės puslapyje ir krepšeliuose (35-express.js) - atsiranda, kai piniginė yra */
-.xpSlot {
-  min-height: 50px;
-  animation: vdFade 0.3s ease both;
-}
+/* v41c: Apple Pay / Google Pay mygtukai prekės puslapyje ir krepšeliuose (35-express.js) - atsiranda, kai piniginė yra;
+   v41f: be piniginės Stripe langelis ~2 px - tarpai tik su nupieštu mygtuku (.on) */
 .xpSlot[hidden] {
   display: none;
 }
-.pdBuy .xpSlot {
+.xpSlot.on {
+  animation: vdFade 0.3s ease both;
+}
+.pdBuy .xpSlot.on {
   margin-top: -12px;
 }
-.payBox .xpSlot {
+.payBox .xpSlot.on {
   margin-top: 10px;
 }
 @media (prefers-reduced-motion: reduce) {

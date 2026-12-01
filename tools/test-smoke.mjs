@@ -202,7 +202,7 @@ check(!appHtml.includes("VDAdmin = {") && !appHtml.includes("renderOrders"), "pi
 // v41: Stripe.js imitacija (apmokėjimas parduotuvėje): elementai - tušti blokai, confirm - įrašo duomenis ir grąžina klaidą
 const STRIPE_STUB = `window.Stripe = function (pk, o) {
   const S = (window.__stripe = { pk, o, confirms: [], mounted: [] });
-  const el = kind => ({ on(ev, fn) { if (ev === "ready") setTimeout(() => fn({ elementType: kind }), 10); if (ev === "availablepaymentmethodschange") setTimeout(() => fn({ paymentMethods: { applePay: true } }), 20); }, mount(sel) { S.mounted.push(kind); const n = typeof sel === "string" ? document.querySelector(sel) : sel; n.innerHTML = '<div class="stubEl" style="height:56px;border:1px dashed #bbb;border-radius:12px;display:grid;place-items:center;font:14px sans-serif;color:#777">' + kind + '</div>'; }, destroy() {} });
+  const el = kind => ({ on(ev, fn) { if (ev === "ready") setTimeout(() => fn({ elementType: kind }), 10); if (ev === "availablepaymentmethodschange" && !window.__stubNoAvail) setTimeout(() => fn({ paymentMethods: { applePay: true } }), 20); }, mount(sel) { S.mounted.push(kind); const n = typeof sel === "string" ? document.querySelector(sel) : sel; n.innerHTML = '<div class="stubEl" style="height:56px;border:1px dashed #bbb;border-radius:12px;display:grid;place-items:center;font:14px sans-serif;color:#777">' + kind + '</div>'; }, destroy() {} });
   return { initCheckoutElementsSdk(c) { S.secret = c.clientSecret; S.appearance = c.elementsOptions && c.elementsOptions.appearance; return {
     createExpressCheckoutElement: () => el("Apple Pay"), createShippingAddressElement: () => el("adresas"), createPaymentElement: o => { const r = o && o.layout && o.layout.radios; if (r !== undefined && !["always", "never", "auto", "if_multiple"].includes(r)) throw new Error("IntegrationError: options.layout.radios"); return el("kortelė"); }, createTaxIdElement: () => el("PVM kodas"), on() {},
     loadActions: async () => ({ type: "success", actions: { getSession: () => ({ total: { total: { minorUnitsAmount: 12345 }, shippingRate: { minorUnitsAmount: 0 } } }),
@@ -1067,8 +1067,9 @@ async function run(viewport) {
   {
     const { page: xp, sb: xsb } = await newPage(siteA, viewport, shopCat);
     xsb.opt.express = true;
+    await xp.addInitScript(() => (window.__stubNoAvail = true)); // v41f: Safari / Stripe.js be availablepaymentmethodschange
     await open(xp, `${A}kvepalai/vanor`);
-    check(await until(() => xp.locator("#productRoot .xpSlot").isVisible(), 4000), "v41c: prekės puslapyje - Apple Pay po „Į krepšelį“");
+    check(await until(() => xp.locator("#productRoot .xpSlot.on").isVisible(), 4000), "v41c: prekės puslapyje - Apple Pay po „Į krepšelį“ (v41f: ir be piniginių įvykio)");
     const c1 = xsb.calls.filter(c => c.name === "checkout" && c.body?.express === "product").pop();
     check(c1?.body.items.length === 1 && c1.body.items[0].id === "vanor" && c1.body.items[0].qty === 1 && !("price" in c1.body.items[0]), "v41c: „Pirkti dabar“ - tik ši prekė (id, talpa, kiekis; be kainų)");
     await xp.click('#productRoot .pdBuy [data-qty-step="1"]');

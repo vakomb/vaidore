@@ -45,6 +45,7 @@ function xpDrop(name) {
   const s = XP.slots.get(name);
   if (!s) return;
   clearTimeout(s.timer);
+  s.ro?.disconnect();
   try {
     s.el?.destroy?.();
   } catch {}
@@ -92,12 +93,12 @@ async function xpStart(name, s, body, kind) {
       layout: { maxColumns: 1, maxRows: 1, overflow: "never" }
     });
     s.el = el;
-    // v41e: kurios piniginės yra - availablepaymentmethodschange (paymentMethods); senesnis Stripe.js - ready
+    // v41f: mygtukas rodomas pagal tai, ką Stripe nupiešė (be piniginės jo langelis susitraukia iki ~2 px) - nepriklauso
+    // nuo įvykių, kurių Safari / Stripe.js versija gali neperduoti. Įvykis, kad piniginės nėra, - tik kad nekurtume sesijų.
     const avail = pm => {
-      if (!pm || !live()) return;
-      const any = Object.values(pm).some(Boolean);
-      if (!any) XP.off = true; // šioje naršyklėje piniginės nėra - sesijų daugiau nekuriame
-      s.host.hidden = !any;
+      if (!pm || !live() || Object.values(pm).some(Boolean)) return;
+      XP.off = true;
+      s.host.hidden = true;
     };
     el.on("availablepaymentmethodschange", e => avail(e?.paymentMethods));
     el.on("ready", e => avail(e?.availablePaymentMethods));
@@ -113,7 +114,10 @@ async function xpStart(name, s, body, kind) {
       }
     });
     s.host.innerHTML = "";
+    s.host.hidden = false;
     el.mount(s.host);
+    s.ro = new ResizeObserver(() => s.host.classList.toggle("on", s.host.offsetHeight > 20));
+    s.ro.observe(s.host);
     const lr = await co.loadActions();
     if (lr.type === "success") actions = lr.actions;
     // Sesija pasensta - nauja tame pačiame lange
