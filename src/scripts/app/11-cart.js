@@ -89,32 +89,40 @@ function pointHTML(m, cur) {
   const cancel = cur ? `<button class="dChange" type="button" data-lk-cancel>${t("common.cancel")}</button>` : "";
   // v42f: Omniva - išskleidžiama lentelė (be iššokančio lango): paieška, „Rasti artimiausius“, visas sąrašas
   // v42h: DPD (Lietuva) - tokia pat lentelė (be „Rasti artimiausius“ - DPD sąraše koordinačių nėra)
-  if (lockerList(m) && !lk.fail[m.carrier]) {
-    const open = lk.edit;
-    return `<button class="dSelect dPoint${open ? " on" : ""}" type="button" aria-expanded="${open}" aria-controls="lkDrop" data-lk-toggle>${glyph("pin")}<span class="dSelTxt"><span class="dPh">${t("ship.pointPick")}</span></span>${glyph("chev-down")}</button>
-<div class="dDrop${open ? " open" : ""}" id="lkDrop"><div class="dDropIn"><div class="dDropPad"><div class="dSearch">${glyph("search")}<input id="lkIn" type="search" placeholder="${t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-controls="lkRes" data-lk-find />${cancel}</div>
-${lockerNear(m) ? `<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button>` : ""}</div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
-  }
-  const ph = state.ship.country === "LT" && m.carrier === "lpexpress" ? t("locker.lpPh") : t("locker.anyPh");
-  return `<p class="dHint">${t("locker.lpText")}</p><div class="dSearch dSave">${glyph("locker")}<input id="lkIn" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" value="${esc(cur?.name || "")}" data-lk-text /><button class="dSaveBtn" type="button" data-lk-save>${t("common.save")}</button></div><p class="formErr" id="lkErr" role="alert" hidden></p>${cancel ? `<div class="dCancel">${cancel}</div>` : ""}`;
+  // v42j: visi vežėjai - vienodai: „Pasirinkite atsiėmimo punktą“ → išskleidžiama lentelė. Be sąrašo (LP Express) -
+  // įrašytas pavadinimas / adresas pasirenkamas eilute po lauku (be paaiškinimo teksto)
+  const manual = lockerManual(m);
+  const open = lk.edit;
+  return `<button class="dSelect dPoint${open ? " on" : ""}" type="button" aria-expanded="${open}" aria-controls="lkDrop" data-lk-toggle>${glyph("pin")}<span class="dSelTxt"><span class="dPh">${t("ship.pointPick")}</span></span>${glyph("chev-down")}</button>
+<div class="dDrop${open ? " open" : ""}" id="lkDrop"><div class="dDropIn"><div class="dDropPad"><div class="dSearch">${glyph(manual ? "locker" : "search")}<input id="lkIn" type="search" placeholder="${manual ? t("locker.manualPh") : t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="${manual ? "done" : "search"}" maxlength="120" aria-controls="lkRes" data-lk-find${manual && cur ? ` value="${esc(cur.name)}"` : ""} />${cancel}</div>
+${!manual && lockerNear(m) ? `<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button>` : ""}</div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
 }
+// v42j: be paštomatų sąrašo (LP Express; DPD - jei sąrašas neįsikėlė) - pavadinimas / adresas įrašomas ranka
+const lockerManual = m => !(lockerList(m) && !lk.fail[m?.carrier]);
 // Omniva rezultatai - piešiami tik sąraše (krepšelis nepersipiešia, žymeklis lieka lauke)
 async function drawLockers() {
   const res = $("#lkRes");
   const q = $("#lkIn");
   const carrier = curMethod()?.carrier || "omniva";
   if (!res || !q) return;
+  if (lockerManual(curMethod())) {
+    const v = q.value.trim();
+    res.innerHTML =
+      v.length >= 3
+        ? `<button class="dResRow" type="button" role="option" aria-selected="false" data-lk-manual>${glyph("pin")}<span class="dSelTxt"><b>${esc(v)}</b><small>${t("locker.useThis")}</small></span></button>`
+        : "";
+    return;
+  }
   if (!lk.lists[carrier]) {
     res.innerHTML = `<p class="dHint">${t("locker.loading")}</p>`;
     try {
       lk.lists[carrier] = await loadLockers(carrier);
     } catch (err) {
       logError("lockers", err);
-      // DPD sąrašas nepasiekiamas - paštomatą pirkėjas įrašo ranka
+      // DPD sąrašas nepasiekiamas - paštomatą pirkėjas įrašo ranka (ta pati lentelė)
       if (carrier !== "omniva") {
         lk.fail[carrier] = true;
-        renderCart();
-        return focusPoint();
+        return drawLockers();
       }
       res.innerHTML = `<p class="dHint">${t("locker.unavailable")}</p>`;
       return;
@@ -360,7 +368,7 @@ function bindCart() {
       lk.near = null;
       return renderCart();
     }
-    if (tx?.closest("[data-lk-save]")) return saveLpLocker();
+    if (tx?.closest("[data-lk-save]") || tx?.closest("[data-lk-manual]")) return saveLpLocker();
     const nearBtn = tx?.closest("[data-lk-near]");
     if (nearBtn) {
       if (!navigator.geolocation) return toast(t("locker.noGeo"), { icon: "info" });
@@ -406,7 +414,7 @@ function bindCart() {
       saveLpLocker();
     } else if (e.target.dataset.lkFind !== undefined) {
       e.preventDefault();
-      $("#lkRes [data-lk-pick]")?.click();
+      $("#lkRes [data-lk-pick], #lkRes [data-lk-manual]")?.click();
     }
   });
   root.addEventListener("input", e => {
