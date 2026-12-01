@@ -73,17 +73,87 @@ function deliveryHTML() {
     return `<button class="dOpt" type="button" role="radio" aria-checked="${on}" data-ship="${esc(o.id)}">${carrierMark(o, "dMark")}<span class="dOptTxt"><b>${esc(methodName(o))}</b><small>${esc(methodDays(o))}</small></span><b class="dPrice money">${free ? `<span class="dFree">${t("common.free")}</span>` : eur(Number(o.price))}</b>${on ? tick : ""}</button>`;
   };
   const via = kind ? sec(t("ship.via"), `<div class="dOpts" role="radiogroup" aria-label="${t("ship.via")}">${opts.map(optBtn).join("")}</div>`) : "";
-  let point = "";
-  if (m && isLocker(m) && (m.carrier !== "omniva" || LOCKERS_N)) {
-    point = sec(
-      t("ship.point"),
-      `<button class="dSelect dPoint${lk ? " set" : ""}" type="button" data-pick-locker>${glyph("pin")}<span class="dSelTxt">${
-        lk ? `<b>${esc(lk.name)}</b>${lk.addr || lk.city ? `<small>${esc([lk.addr, lk.city].filter(Boolean).join(", "))}</small>` : ""}` : `<span class="dPh">${t("ship.pointPick")}</span>`
-      }</span>${glyph("chev-down")}</button>`
-    );
-  }
+  const point = m && needLocker() ? sec(t("ship.point"), `<div class="dPointBox" id="shipPoint">${pointHTML(m, lk)}</div>`) : "";
   // v42b: be pastabų po pristatymu (kvepalų / adreso) - Vaido prašymu
   return `${country}${kindSec}${via}${point}`;
+}
+// v42e: atsiėmimo punktas - pačiame krepšelyje, be iššokančio lango. Omniva - paieška sąraše (rezultatai iškart po
+// lauku, paspaudus - pasirinkta), DPD / LP Express - viešo sąrašo nėra: įrašomas pavadinimas ar adresas, „Išsaugoti“ / Enter.
+// Pasirinktas - kortelė su „Keisti“.
+const lk = { edit: false, near: null, all: null };
+function pointHTML(m, cur) {
+  if (cur && !lk.edit) {
+    const sub = [cur.addr, cur.city].filter(Boolean).join(", ");
+    return `<div class="dPicked">${carrierMark(m, "dMark")}<span class="dSelTxt"><b>${esc(cur.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><button class="dChange" type="button" data-lk-edit>${t("common.change")}</button></div>`;
+  }
+  const cancel = cur ? `<button class="dChange" type="button" data-lk-cancel>${t("common.cancel")}</button>` : "";
+  if (m.carrier === "omniva") {
+    return `<div class="dSearch">${glyph("search")}<input id="lkIn" type="search" placeholder="${t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-controls="lkRes" data-lk-find />${cancel}</div>
+<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div>`;
+  }
+  const ph = state.ship.country === "LT" && m.carrier === "lpexpress" ? t("locker.lpPh") : t("locker.anyPh");
+  return `<p class="dHint">${t("locker.lpText")}</p><div class="dSearch dSave">${glyph("locker")}<input id="lkIn" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" value="${esc(cur?.name || "")}" data-lk-text /><button class="dSaveBtn" type="button" data-lk-save>${t("common.save")}</button></div><p class="formErr" id="lkErr" role="alert" hidden></p>${cancel ? `<div class="dCancel">${cancel}</div>` : ""}`;
+}
+// Omniva rezultatai - piešiami tik sąraše (krepšelis nepersipiešia, žymeklis lieka lauke)
+async function drawLockers() {
+  const res = $("#lkRes");
+  const q = $("#lkIn");
+  if (!res || !q) return;
+  if (!lk.all) {
+    res.innerHTML = `<p class="dHint">${t("locker.loading")}</p>`;
+    try {
+      lk.all = await loadLockers();
+    } catch (err) {
+      logError("lockers", err);
+      res.innerHTML = `<p class="dHint">${t("locker.unavailable")}</p>`;
+      return;
+    }
+    if (!res.isConnected) return;
+  }
+  const all = lk.all.filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
+  const words = fold(q.value.trim()).split(/\s+/).filter(Boolean).map(stem);
+  const list = words.length ? all.filter(l => words.every(w => l.ix.includes(w))) : lk.near || [];
+  if (!words.length && !lk.near) {
+    res.innerHTML = `<p class="dHint">${tn("locker.count", all.length, { country: regionName(state.ship.country || "LT") })}</p>`;
+    return;
+  }
+  const cur = state.ship.locker;
+  res.innerHTML = list.length
+    ? `${list
+        .slice(0, 8)
+        .map(
+          l =>
+            `<button class="dResRow" type="button" role="option" aria-selected="${cur?.zip === l.zip}" data-lk-pick="${esc(l.zip)}">${glyph("pin")}<span class="dSelTxt"><b>${esc(l.name)}</b><small>${esc([l.addr, l.city].filter(Boolean).join(", "))}</small></span></button>`
+        )
+        .join("")}${list.length > 8 ? `<p class="dHint">${t("locker.shown", { n: list.length })}</p>` : ""}`
+    : `<p class="dHint">${t("locker.none")}</p>`;
+}
+function saveLpLocker() {
+  const q = $("#lkIn");
+  const m = curMethod();
+  if (!q || !m) return;
+  const v = q.value.trim();
+  if (v.length < 3) {
+    const err = $("#lkErr");
+    if (err) {
+      err.textContent = t("locker.lpShort");
+      err.hidden = false;
+    }
+    return q.focus();
+  }
+  lk.edit = false;
+  setShip(state.ship.method, { zip: "", name: v, addr: "", city: "", cc: state.ship.country, carrier: m.carrier });
+}
+// Paštomato laukas - į ekrano vidurį ir žymeklis jame (vietoj iššokančio lango)
+function focusPoint() {
+  requestAnimationFrame(() => {
+    const box = $("#shipPoint");
+    if (!box) return;
+    box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    const q = $("#lkIn", box);
+    q?.focus({ preventScroll: true });
+    if (q?.dataset.lkFind !== undefined) drawLockers();
+  });
 }
 // Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška)
 function openCountryPicker() {
@@ -220,8 +290,9 @@ function bindCart() {
     const tx = e.target instanceof Element ? e.target : null;
     const ship = tx?.closest("[data-ship]");
     if (ship) {
+      lk.edit = false;
       setShip(ship.dataset.ship);
-      if (needLocker() && !shipLocker()) openLockerPicker();
+      if (needLocker() && !shipLocker()) focusPoint();
       return;
     }
     // v41p: atsiėmimo punktas / kurjeris - tos rūšies vežėjas (tas pats vežėjas, jei yra; kitaip - pirmas)
@@ -231,15 +302,61 @@ function bindCart() {
       const cur = curMethod();
       shipKindUI = kb.dataset.shipKind;
       // v42b: atsiėmimo punktas - iškart atidaromas paštomato pasirinkimas
-      if (cur && isLocker(cur) === want) return want && needLocker() ? openLockerPicker() : undefined;
+      if (cur && isLocker(cur) === want) return want && needLocker() && !shipLocker() ? focusPoint() : undefined;
       // v42c: vežėjas parenkamas tik jei jis vienintelis (arba tas pats vežėjas); kitaip - pirkėjas renkasi pats
       const list = shipMethods().filter(o => isLocker(o) === want);
       const next = list.find(o => o.carrier === cur?.carrier) || (list.length === 1 ? list[0] : null);
       setShip(next ? next.id : null);
-      if (want && needLocker() && !shipLocker()) openLockerPicker();
+      if (want && needLocker() && !shipLocker()) focusPoint();
       return;
     }
-    if (tx?.closest("[data-pick-locker]")) return openLockerPicker();
+    const pick = tx?.closest("[data-lk-pick]");
+    if (pick) {
+      const l = (lk.all || []).find(x => x.zip === pick.dataset.lkPick);
+      if (!l) return;
+      lk.edit = false;
+      lk.near = null;
+      setShip(state.ship.method, { zip: l.zip, name: l.name, addr: l.addr, city: l.city, cc: l.cc, carrier: "omniva" });
+      return;
+    }
+    if (tx?.closest("[data-lk-edit]")) {
+      lk.edit = true;
+      renderCart();
+      return focusPoint();
+    }
+    if (tx?.closest("[data-lk-cancel]")) {
+      lk.edit = false;
+      lk.near = null;
+      return renderCart();
+    }
+    if (tx?.closest("[data-lk-save]")) return saveLpLocker();
+    const nearBtn = tx?.closest("[data-lk-near]");
+    if (nearBtn) {
+      if (!navigator.geolocation) return toast(t("locker.noGeo"), { icon: "info" });
+      nearBtn.disabled = true;
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          nearBtn.disabled = false;
+          const all = lk.all || (lk.all = await loadLockers().catch(() => null)) || [];
+          const { latitude: la, longitude: lo } = pos.coords;
+          const k = Math.cos((la * Math.PI) / 180);
+          lk.near = all
+            .filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country)
+            .sort((a, b) => (a.lat - la) ** 2 + ((a.lng - lo) * k) ** 2 - ((b.lat - la) ** 2 + ((b.lng - lo) * k) ** 2))
+            .slice(0, 8);
+          const q = $("#lkIn");
+          if (q) q.value = "";
+          drawLockers();
+        },
+        () => {
+          nearBtn.disabled = false;
+          toast(t("locker.geoFail"), { icon: "info" });
+          $("#lkIn")?.focus();
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
+      );
+      return;
+    }
     if (tx?.closest("[data-ship-country]")) return openCountryPicker();
     if (tx?.closest("[data-gift]")) {
       setGift({ on: !state.gift.on });
@@ -249,7 +366,24 @@ function bindCart() {
     if (tx?.closest("#payBtn")) startCheckout(tx.closest("#payBtn"));
   });
   // Rašteliukas - išsaugomas be perpiešimo (kad nedingtų žymeklis)
+  // v42e: DPD / LP Express paštomatas - Enter išsaugo; Omniva - Enter pasirenka pirmą rezultatą
+  root.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+    if (e.target.dataset.lkText !== undefined) {
+      e.preventDefault();
+      saveLpLocker();
+    } else if (e.target.dataset.lkFind !== undefined) {
+      e.preventDefault();
+      $("#lkRes [data-lk-pick]")?.click();
+    }
+  });
   root.addEventListener("input", e => {
+    if (e.target.dataset?.lkFind !== undefined) {
+      lk.near = null;
+      drawLockers();
+      return;
+    }
+    if (e.target.dataset?.lkText !== undefined) $("#lkErr")?.setAttribute("hidden", "");
     if (e.target.id === "giftNote") {
       state.gift = sanitizeGift({ ...state.gift, note: e.target.value });
       store.set(GIFT_KEY, state.gift);

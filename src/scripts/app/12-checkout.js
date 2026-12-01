@@ -26,7 +26,7 @@ async function startCheckout(btn, { hosted = false } = {}) {
   }
   if (needLocker() && !shipLocker()) {
     toast(t("locker.choose"), { icon: "info" });
-    return openLockerPicker();
+    return ui.view === "cart" ? focusPoint() : navigate("krepselis");
   }
   const label = btn.innerHTML;
   const inShop = !hosted && !!SB;
