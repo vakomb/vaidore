@@ -230,7 +230,8 @@ function syncRail(wrap) {
   if (!rail || !nav) return;
   const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
   const step = railPageStep(rail);
-  const pages = max < 4 ? 1 : Math.ceil((max - 4) / step) + 1;
+  // v48: paklaida - telefone (kortelė centre) šoninės paraštės prideda kelis px, todėl 24 kortelės nebetampa „1/25“
+  const pages = max < 4 ? 1 : Math.ceil((max - Math.max(4, step * 0.12)) / step) + 1;
   nav.hidden = pages < 2;
   wrap.toggleAttribute("data-fit", pages < 2);
   const end = rail.scrollLeft >= max - 4;
