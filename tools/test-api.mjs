@@ -139,7 +139,11 @@ globalThis.fetch = async (url, init = {}) => {
     return ok({ id: "promo_1" });
   }
   if (u.endsWith("/refunds")) return ok({ id: "re_1" });
-  if (u.includes("api.resend.com")) return ok({ id: "mail_1" });
+  if (u.includes("api.resend.com")) {
+    if (globalThis.resendDomainFail) return new Response(JSON.stringify({ statusCode: 403, message: "The vaidore.com domain is not verified" }), { status: 403 });
+    if (/gmail\.com/.test(body?.from || "")) return new Response(JSON.stringify({ statusCode: 403, message: "This API key is not authorized to send emails from gmail.com" }), { status: 403 });
+    return ok({ id: "mail_1" });
+  }
   return new Response("{}", { status: 404 });
 };
 const shop = createShop(env);
@@ -374,6 +378,21 @@ check(r.status === 200 && r.body.inserted === false && mails.length === 2, "webh
 calls.length = 0;
 r = await res(await shop.webhook(req(`${F}/stripe-webhook`, { body: raw, headers: { "stripe-signature": `t=${t},v1=${sig}` } })));
 check(r.status === 200 && !calls.some(c => c.url.includes("resend")), "webhook: pakartotinis - laiškų nekartoja");
+// v41: siuntėjas - patvirtintas domenas (ne gmail.com); neišsiųsta - mailed grąžinamas į false
+{
+  const shop2 = createShop({ ...env, MAIL_FROM: "Vaidore <vakomb@gmail.com>" });
+  db.orders[0].mailed = false;
+  calls.length = 0;
+  await shop2.webhook(req(`${F}/stripe-webhook`, { body: raw, headers: { "stripe-signature": `t=${t},v1=${sig}` } }));
+  const m2 = calls.filter(c => c.url.includes("resend")).map(c => c.body);
+  check(m2.length === 2 && m2.every(x => x.from === "Vaidore <info@vaidore.com>") && m2.every(x => !/@vaidore\.com$/.test(x.reply_to || "")), "v41 laiškai: siuntėjas info@vaidore.com (ne gmail.com), atsakymai - ne į vaidore.com");
+  globalThis.resendDomainFail = true;
+  db.orders[0].mailed = false;
+  await shop2.webhook(req(`${F}/stripe-webhook`, { body: raw, headers: { "stripe-signature": `t=${t},v1=${sig}` } }));
+  check(db.orders[0].mailed === false, "v41 laiškai: neišsiųsta - pažymima, kad bus bandoma vėl");
+  globalThis.resendDomainFail = false;
+  db.orders[0].mailed = true;
+}
 const owner = mails[0]?.body;
 check(owner?.to?.[0] === S.company.email && /Kauno paštomatas/.test(owner.html) && /Su gimtadieniu/.test(owner.html) && /VD-E5F6G7H8/.test(owner.html), "webhook: savininko laiške - paštomatas, rašteliukas, kodas");
 const conf = mails[1]?.body;
