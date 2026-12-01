@@ -411,7 +411,13 @@ export function createShop(env) {
           unit_amount: cents(price),
           product_data: {
             name: plain(`${loc(lang, p, "name")} · ${sizeName(p, ml, lang)}`),
-            description: plain(`${(lang === "en" ? TYPE_ONE_EN : TYPE_ONE)[p.type] || p.conc}${loc(lang, p, "tagline") ? ` · ${loc(lang, p, "tagline")}` : ""}`).slice(0, 250),
+            // v39c: tipas aprašyme - tik jei jo nėra pavadinime („Kaitinamas vaškas SIDORE“ - tik šūkis)
+            description: (() => {
+              const kind = (lang === "en" ? TYPE_ONE_EN : TYPE_ONE)[p.type] || p.conc || "";
+              const tag = loc(lang, p, "tagline") || "";
+              const named = kind && String(loc(lang, p, "name") || "").toLowerCase().includes(kind.toLowerCase());
+              return plain([named ? "" : kind, tag].filter(Boolean).join(" · ")).slice(0, 250) || undefined;
+            })(),
             images: imagesOf(p),
             metadata: { product_id: p.id, ml: String(ml) }
           }
