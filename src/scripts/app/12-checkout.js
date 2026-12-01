@@ -12,11 +12,8 @@ async function startCheckout(btn, { hosted = false } = {}) {
     toast(t("ship.chooseCountry"), { icon: "info" });
     return openCountryPicker();
   }
-  if (!curMethod()) return toast(t("ship.noMethods"), { icon: "info" });
-  if (needLocker() && !shipLocker()) {
-    toast(t("locker.choose"), { icon: "info" });
-    return openLockerPicker();
-  }
+  // v41j: pristatymo būdas pasirenkamas Stripe apmokėjime (siunčiamas tik anksčiau pasirinktas ir įsimintas paštomatas)
+  if (!shipMethods().length) return toast(t("ship.noMethods"), { icon: "info" });
   const label = btn.innerHTML;
   const inShop = !hosted && !!SB;
   if (inShop) loadStripeJs().catch(() => {}); // Stripe.js kraunasi kartu su sesija
@@ -29,7 +26,7 @@ async function startCheckout(btn, { hosted = false } = {}) {
         lang: LANG,
         items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : l.gift ? { id: l.id, ml: l.ml, qty: 1, gift: l.gift } : { id: l.id, ml: l.ml, qty: l.qty })),
         code: promoCodes()[0] || undefined,
-        shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker() },
+        shipping: { country: state.ship.country, method: state.ship.method, locker: state.ship.locker && (!state.ship.locker.cc || state.ship.locker.cc === state.ship.country) ? state.ship.locker : null },
         gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
         site: SITE_ROOT.replace(/\/$/, ""),
         ...(inShop ? { ui: "elements" } : {})
@@ -47,6 +44,13 @@ async function startCheckout(btn, { hosted = false } = {}) {
       store.set("vaidore_pending_v1", { at: Date.now(), session: data.id || null });
       location.href = data.url;
       return;
+    }
+    // Parduotuvės lange (įjungus administravime) paštomatą reikia pasirinkti prieš apmokėjimą
+    if (data.code === "locker_needed") {
+      btn.classList.remove("loading");
+      btn.innerHTML = label;
+      toast(t("locker.choose"), { icon: "info" });
+      return openLockerPicker();
     }
     throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { user: res.status >= 400 && res.status < 500 && res.status !== 404 ? data.error : null });
   } catch (err) {
