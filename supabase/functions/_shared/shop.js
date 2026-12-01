@@ -747,15 +747,35 @@ export function createShop(env) {
   }
 
   // ── Laiškai (Resend - nebūtina) ───────────────────────
+  // v41: siuntėjas - tik patvirtintas domenas (vaidore.com). Resend nesiunčia „nuo“ gmail.com ir kt. viešų pašto dėžučių -
+  // tada siunčiama nuo info@vaidore.com (MAIL_DOMAIN), o atsakymai - į nurodytą dėžutę (reply_to). Atmesta - kitas siuntėjas.
+  const FREE_MAIL = /@(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|mail|inbox|proton|protonmail)\.[a-z.]+>?\s*$/i;
+  const mailFroms = () => {
+    const f = String(env.MAIL_FROM || "").trim();
+    const name = (f.match(/^\s*"?([^"<]+?)"?\s*</)?.[1] || "Vaidore").trim();
+    const own = `${name} <${env.MAIL_SENDER || "info"}@${env.MAIL_DOMAIN || "vaidore.com"}>`;
+    return [...new Set([f && !FREE_MAIL.test(f) ? f : own, own, "Vaidore <onboarding@resend.dev>"])];
+  };
+  const mailReplyTo = () => {
+    const f = String(env.MAIL_FROM || "");
+    return FREE_MAIL.test(f) ? f.match(/<([^>]+)>/)?.[1] || f.trim() : "";
+  };
   async function sendMail({ to, subject, html, idem, replyTo }) {
     if (!env.RESEND_API_KEY || !to) return false;
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", ...(idem ? { "Idempotency-Key": idem } : {}) },
-      body: JSON.stringify({ from: env.MAIL_FROM || "Vaidore <onboarding@resend.dev>", to: [].concat(to), subject, html, ...(replyTo && /@/.test(replyTo) ? { reply_to: replyTo } : {}) })
-    });
-    if (!r.ok) console.error("Resend", r.status, await r.text().catch(() => ""));
-    return r.ok;
+    const reply = [replyTo, mailReplyTo()].find(x => x && /@/.test(x) && !/@vaidore\.com$/i.test(x)) || replyTo;
+    for (const [i, from] of mailFroms().entries()) {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", ...(idem ? { "Idempotency-Key": i ? `${idem}-${i}` : idem } : {}) },
+        body: JSON.stringify({ from, to: [].concat(to), subject, html, ...(reply && /@/.test(reply) ? { reply_to: reply } : {}) })
+      });
+      if (r.ok) return true;
+      const txt = await r.text().catch(() => "");
+      console.error("Resend", r.status, from, txt);
+      // Kitas siuntėjas - tik jei atmestas pats siuntėjas (domenas nepatvirtintas)
+      if (!(r.status === 403 || r.status === 422) || !/domain|from|sender|verify|authorized/i.test(txt)) return false;
+    }
+    return false;
   }
   const wrapMail = (inner, lang = "lt") => `<div lang="${langOf(lang)}" style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#0F172A">${inner}</div>`;
   function ownerMail(o, credit) {
@@ -840,15 +860,16 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     const [row] = (await db(`orders?stripe_session=eq.${encodeURIComponent(s.id)}&select=id,mailed`)) || [];
     if (row && !row.mailed) {
       await db(`orders?id=eq.${row.id}`, { method: "PATCH", body: { mailed: true } });
-      await sendMail({ to: env.ORDER_EMAIL_TO || S.company?.email, subject: `Užsakymas ${order.ref} - ${eurTxt(order.amount_total)}`, html: ownerMail(order, credit), idem: `vd-owner-${s.id}`, replyTo: order.email });
-      if (order.email)
-        await sendMail({
+      const own = await sendMail({ to: env.ORDER_EMAIL_TO || S.company?.email, subject: `Užsakymas ${order.ref} - ${eurTxt(order.amount_total)}`, html: ownerMail(order, credit), idem: `vd-owner-${s.id}`, replyTo: order.email });
+      const cust = !order.email || await sendMail({
           to: order.email,
           subject: tx(order.lang, "confirmSubject", { shop: S.shop || "Vaidore", ref: order.ref }),
           html: customerMail(s, order, S, credit),
           idem: `vd-confirm-${s.id}`,
           replyTo: S.company?.email
         });
+      // v41: nepavyko išsiųsti - pažymima iš naujo, kad kitas kartas (Stripe pakartojimas, padėkos puslapis) bandytų vėl
+      if (!own || !cust) await db(`orders?id=eq.${row.id}`, { method: "PATCH", body: { mailed: false } });
     }
     return { ok: true, inserted, mailed: !!row && !row.mailed, credit: !!credit };
   }
@@ -1066,7 +1087,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
         headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify(
           chunk.map(x => ({
-            from: env.MAIL_FROM || "Vaidore <onboarding@resend.dev>",
+            from: mailFroms()[0],
             to: [x.email],
             subject,
             html: html(x.token, langOf(x.lang)),
