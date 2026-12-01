@@ -3,6 +3,8 @@
 // (Omniva - su paštomatu, 18-delivery.js), dovanų pakavimas ir rašteliukas, suvestinė, apmokėjimas.
 function shipBoxHTML() {
   const left = shipLeft();
+  // v41n: nemokamas pristatymas - žalia juosta virš header'io (21-header.js), krepšeliuose blokelio nebėra
+  if (left <= 0) return "";
   const pct = Math.min(100, (cartSubtotal() / (freeFrom() || 1)) * 100);
   return left > 0
     ? `<div class="ship"><div class="shipTxt">${glyph("truck")}<span>${t("cart.freeLeft", { sum: `<b class="money">${eur(left)}</b>` })}</span></div><div class="shipBar"><i style="width:${pct}%"></i></div></div>`
