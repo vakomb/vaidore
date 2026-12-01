@@ -941,3 +941,146 @@
 .dCancel {
   justify-self: start;
 }
+
+/* v42f: Omniva paštomatai - išskleidžiama lentelė po lauku (sklandžiai, be iššokančio lango) */
+.dPoint.on {
+  border-style: solid;
+  border-color: var(--ink);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.dPoint > svg:last-child {
+  transition: transform 0.25s ease;
+}
+.dPoint.on > svg:last-child {
+  transform: rotate(180deg);
+}
+.dDrop {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -10px;
+  opacity: 0;
+  transition: grid-template-rows 0.3s ease, opacity 0.2s ease;
+}
+.dDrop.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.dDropIn {
+  min-height: 0;
+  overflow: hidden;
+}
+.dDrop.open .dDropIn {
+  border: 1px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--bg);
+}
+.dDropPad {
+  display: grid;
+  gap: 6px;
+  padding: 12px 12px 4px;
+}
+.dDrop .dRes {
+  max-height: min(360px, 52vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dDrop,
+  .dPoint > svg:last-child {
+    transition: none;
+  }
+}
+
+/* v42f: krepšelio puslapyje prekių kortelės stambesnės (nuotrauka, tekstai, kiekio keitiklis - tolygiai) */
+.line {
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+}
+.line .art {
+  width: 120px;
+}
+@media (max-width: 1023px) {
+  #cartRoot .line {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 10px;
+    padding: 18px 0;
+  }
+  #cartRoot .line .art {
+    width: 96px;
+    border-radius: 8px;
+  }
+  #cartRoot .lineName b,
+  #cartRoot .lineName a {
+    font-size: 17.5px;
+  }
+  #cartRoot .lineName small {
+    margin-top: 4px;
+    font-size: 15.5px;
+  }
+  #cartRoot .linePrice {
+    font-size: 18px;
+  }
+  #cartRoot .step {
+    height: 48px;
+    border-radius: 14px;
+  }
+  #cartRoot .stepBtn {
+    width: 44px;
+    height: 48px;
+  }
+  #cartRoot .stepBtn svg {
+    width: 17px;
+    height: 17px;
+  }
+  #cartRoot .step output {
+    min-width: 26px;
+    font-size: 17px;
+  }
+  #cartRoot .unit,
+  #cartRoot .stepper .linkBtn {
+    font-size: 15px;
+  }
+}
+/* v42f: mini krepšelis 10 % platesnis, kortelės platesnės ir stambesnės */
+.drawerWrap.right .drawer {
+  width: min(calc(var(--drawerW) * 1.1), 100vw);
+}
+.mini .line {
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  column-gap: 14px;
+  padding: 16px 0;
+}
+.mini .line .art {
+  width: 78px;
+}
+.mini .lineName b,
+.mini .lineName a {
+  font-size: 16px;
+}
+.mini .lineName small {
+  font-size: 14px;
+}
+.mini .linePrice {
+  font-size: 16px;
+}
+.mini .step {
+  height: 42px;
+}
+.mini .stepBtn {
+  width: 40px;
+  height: 42px;
+}
+.mini .step output {
+  min-width: 24px;
+  font-size: 16px;
+}
+@media (min-width: 1024px) {
+  .drawerWrap.right .drawer {
+    width: min(506px, 100vw);
+  }
+}
