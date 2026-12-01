@@ -1175,3 +1175,14 @@
     font-size: 17.3px;
   }
 }
+
+/* v42k: LP Express paštomatai iš OpenStreetMap - privalomas šaltinio paminėjimas (ODbL), mažas sąrašo apačioje */
+.dOsm {
+  padding: 8px 14px 4px;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.dOsm a {
+  color: inherit;
+  text-decoration: underline;
+}

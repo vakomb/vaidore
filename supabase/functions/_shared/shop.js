@@ -522,7 +522,7 @@ export function createShop(env) {
       const base = plain(mName(o));
       if (!locker || o !== method) return base.slice(0, 100);
       // v42i: LP Express paštomato pavadinimas trumpas („Maxima“) - pridedamas adresas
-      const short = [locker.name, method.carrier === "lpexpress" ? locker.addr : ""].map(v => plain(v || "").trim()).filter(Boolean).join(", ");
+      const short = [locker.name, ...(method.carrier === "lpexpress" ? [locker.addr, locker.city] : [])].map(v => plain(v || "").trim()).filter(Boolean).join(", ");
       return fit(`${base} · ${withLocker ? lockerText : short || lockerText}`);
     };
     const rate = (o, withLocker = false) => ({
