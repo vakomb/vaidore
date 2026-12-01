@@ -645,6 +645,7 @@
   "ship.countryTitle": "Delivery country",
   "ship.kindLocker": "Pickup point",
   "ship.kindCourier": "Courier",
+  "ship.pickMethod": "Choose a delivery method",
   "ship.via": "Deliver with",
   "ship.point": "Pickup point",
   "ship.pointPick": "Choose a pickup point",

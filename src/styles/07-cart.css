@@ -767,3 +767,17 @@
     font-size: 15px;
   }
 }
+
+/* v42c: „Mokėti“ be pristatymo būdo - būdų blokas trumpai sujuda ir paryškinamas */
+.dKinds.need .dKind {
+  border-color: var(--ink);
+  animation: dNeed 0.5s var(--ease, ease) 2;
+}
+@keyframes dNeed {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dKinds.need .dKind { animation: none; }
+}
