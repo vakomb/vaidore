@@ -118,7 +118,10 @@ globalThis.fetch = async (url, init = {}) => {
   if (u === "https://api.stripe.com/v1/checkout/sessions" && method === "POST") return ok({ id: "cs_test_new", url: "https://checkout.stripe.com/x" });
   if (u.startsWith("https://api.stripe.com/v1/checkout/sessions/")) return ok(session);
   if (u === "https://api.stripe.com/v1/customers") return ok({ id: "cus_1" });
-  if (u.startsWith("https://api.stripe.com/v1/customers/")) return ok({ id: "cus_1" });
+  if (u.startsWith("https://api.stripe.com/v1/customers/")) {
+    if (u.endsWith("/cus_test_old")) return new Response(JSON.stringify({ error: { code: "resource_missing", param: "id", message: "No such customer: 'cus_test_old'" } }), { status: 404 });
+    return ok({ id: "cus_1" });
+  }
   if (u.includes("/promotion_codes?code=")) {
     const code = decodeURIComponent(u.split("code=")[1].split("&")[0]);
     return ok({ data: promos.has(code) ? [promos.get(code)] : [] });
@@ -214,6 +217,12 @@ calls.length = 0;
 await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
 check(cb.get("customer") === "cus_1" && !cb.has("customer_update[shipping]") && !cb.has("shipping_address_collection[allowed_countries][0]"), "v39 checkout: prisijungęs + paštomatas - be customer_update[shipping] (Stripe jo neleidžia be adreso)");
+// v39b: įsimintas pirkėjas iš kitos Stripe paskyros (test → live) - sukuriamas naujas, apmokėjimas nelūžta
+db.profiles[0].stripe_customer = "cus_test_old";
+calls.length = 0;
+let rs = await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } }));
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(rs.status === 200 && cb.get("customer") === "cus_1" && db.profiles[0].stripe_customer === "cus_1" && /cus_test_old/.test(calls.find(c => c.url === "https://api.stripe.com/v1/customers")?.headers["Idempotency-Key"] || ""), "v39b checkout: pasenęs Stripe pirkėjas - sukuriamas naujas ir išsaugomas");
 // Stripe Tax, sąskaita faktūra, privalomas sutikimas (settings.payments)
 S.payments = { autoTax: true, invoice: true, terms: true, taxId: false };
 S.company = { ...S.company, name: "Vako Group, MB", code: "123456789" };

@@ -543,16 +543,25 @@ export function createShop(env) {
           a?.line1 && a?.city
             ? { name: a.name || prof.name || user.email, phone: prof.phone || undefined, address: { line1: a.line1, line2: a.line2 || undefined, city: a.city, postal_code: a.postal || undefined, country: a.country || "LT" } }
             : undefined;
+        // v39b: įsimintas pirkėjas gali būti iš kitos Stripe paskyros / režimo (test → live) - tada kuriamas naujas
+        const stale = cus;
+        if (cus) {
+          try {
+            const c = await stripe(`customers/${cus}`, shipping ? { method: "POST", params: { shipping } } : {});
+            if (c?.deleted) cus = null;
+          } catch (err) {
+            if (err.status === 404 || err.stripe?.code === "resource_missing") cus = null;
+            else throw err;
+          }
+        }
         if (!cus) {
           const c = await stripe("customers", {
             method: "POST",
-            idem: `vd-cus-${user.id}`,
+            idem: `vd-cus-${user.id}${stale ? `-${stale}` : ""}`,
             params: { email: user.email, name: prof?.name || undefined, phone: prof?.phone || undefined, shipping, metadata: { user_id: user.id } }
           });
           cus = c.id;
           await db(`profiles?id=eq.${user.id}`, { method: "PATCH", body: { stripe_customer: cus } });
-        } else if (shipping) {
-          await stripe(`customers/${cus}`, { method: "POST", params: { shipping } });
         }
         params.customer = cus;
         // customer_update.shipping - tik kai Stripe klausia pristatymo adreso (paštomatui - ne, kitaip Stripe atmeta sesiją)
@@ -563,7 +572,18 @@ export function createShop(env) {
       }
     }
     try {
-      const data = await stripe("checkout/sessions", { method: "POST", params });
+      let data;
+      try {
+        data = await stripe("checkout/sessions", { method: "POST", params });
+      } catch (err) {
+        // v39b: Stripe atmetė pirkėją (pvz. ištrintas) - apmokėjimas vis tiek vyksta, tik su el. paštu
+        if (!(params.customer && (err.stripe?.param === "customer" || err.stripe?.code === "resource_missing"))) throw err;
+        console.error("customer", err.message);
+        delete params.customer;
+        delete params.customer_update;
+        params.customer_email = user.email;
+        data = await stripe("checkout/sessions", { method: "POST", params });
+      }
       return json(200, { id: data.id, url: data.url });
     } catch (err) {
       console.error("Stripe", err.status, err.message);
