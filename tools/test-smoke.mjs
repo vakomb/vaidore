@@ -199,6 +199,17 @@ check(fs.existsSync(path.join(siteA, "assets/admin.js")) && fs.statSync(path.joi
 const appHtml = fs.readFileSync(path.join(siteA, "index.html"), "utf8");
 check(!appHtml.includes("VDAdmin = {") && !appHtml.includes("renderOrders"), "pirkėjams administravimo kodas nesiunčiamas");
 
+// v41: Stripe.js imitacija (apmokėjimas parduotuvėje): elementai - tušti blokai, confirm - įrašo duomenis ir grąžina klaidą
+const STRIPE_STUB = `window.Stripe = function (pk, o) {
+  const S = (window.__stripe = { pk, o, confirms: [], mounted: [] });
+  const el = kind => ({ on(ev, fn) { if (ev === "ready") setTimeout(() => fn({ availablePaymentMethods: { applePay: true } }), 10); }, mount(sel) { S.mounted.push(kind); const n = typeof sel === "string" ? document.querySelector(sel) : sel; n.innerHTML = '<div class="stubEl" style="height:56px;border:1px dashed #bbb;border-radius:12px;display:grid;place-items:center;font:14px sans-serif;color:#777">' + kind + '</div>'; }, destroy() {} });
+  return { initCheckoutElementsSdk(c) { S.secret = c.clientSecret; S.appearance = c.elementsOptions && c.elementsOptions.appearance; return {
+    createExpressCheckoutElement: () => el("Apple Pay"), createShippingAddressElement: () => el("adresas"), createPaymentElement: () => el("kortelė"), createTaxIdElement: () => el("PVM kodas"), on() {},
+    loadActions: async () => ({ type: "success", actions: { getSession: () => ({ total: { total: { minorUnitsAmount: 12345 }, shippingRate: { minorUnitsAmount: 0 } } }),
+      updateIndividualName: async n => { S.name = n; return { type: "success" }; },
+      confirm: async x => { S.confirms.push(x); return { type: "error", error: { message: "Kortelė atmesta (bandymas)" } }; } } })
+  }; } };
+};`;
 async function newPage(site, viewport, catalog) {
   const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 800 });
   const page = await ctx.newPage();
@@ -206,6 +217,7 @@ async function newPage(site, viewport, catalog) {
   page.on("pageerror", e => errors.push(`${viewport.width} ${page.url()}: ${e.message}`));
   await page.route(`${SB_URL}/**`, sb.handle);
   await page.route(/plausible\.io|omniva\.ee/, r => r.abort());
+  await page.route(/js\.stripe\.com/, r => r.fulfill({ contentType: "application/javascript", body: STRIPE_STUB }));
   return { page, sb };
 }
 const shot = async (page, name) => shots && page.screenshot({ path: path.join(shotDir, `${name}.png`), fullPage: false });
@@ -819,7 +831,47 @@ async function run(viewport) {
   await page.fill("#giftNote", "Su meile");
   check((await page.locator("#cartRoot [data-gift]").getAttribute("aria-checked")) === "true", "dovanų pakavimas įjungtas");
   await shot(page, `${tag}-krepselis`);
-  // Apmokėjimas
+  // v41: apmokėjimas parduotuvėje (Stripe Elements) - visas langas, nuotraukos, čekis, paštomatas, kontaktai
+  sb.opt.checkoutUi = "elements";
+  await page.click("#payBtn");
+  check(await until(() => page.locator("#ckWrap").isVisible(), 4000), "v41: „Apmokėti“ - apmokėjimas parduotuvėje (be Stripe puslapio)");
+  check(await until(async () => !(await page.locator("#ckBtn").isDisabled()), 4000), "v41: Stripe laukai įkelti, „Mokėti“ aktyvus");
+  const ckIn = sb.calls.filter(c => c.name === "checkout").pop();
+  check(ckIn?.body.ui === "elements", "v41: serverio prašoma parduotuvės apmokėjimo (ui: elements)");
+  check((await page.locator("#ckThumbs .ckThumb").count()) === 3, "v41: visų prekių nuotraukos (3)");
+  check((await page.locator("#ckTotal").textContent()).includes("123,45"), "v41: mokėtina suma - iš Stripe sesijos");
+  check((await page.locator("#ckBtn").textContent()).includes("123,45"), "v41: „Mokėti 123,45 €“");
+  check((await page.locator(".ckShip").textContent()).includes(lkName.split("\n")[0].slice(0, 12)), "v41: paštomatas - pačiame pristatymo būde");
+  check(
+    (await page.evaluate(() => window.__stripe.mounted.join(","))) === "Apple Pay,kortelė,PVM kodas" && (await page.locator("#ckAddress").count()) === 0,
+    "v41: Apple Pay, mokėjimo būdas; paštomatui - be adreso laukų"
+  );
+  check((await page.evaluate(() => window.__stripe.appearance?.variables?.colorPrimary)) === "#111111", "v41: Stripe laukai - parduotuvės spalvos");
+  if (shots) await page.waitForTimeout(600);
+  await shot(page, `${tag}-apmokejimas`);
+  await page.click(".ckRcBtn");
+  await page.waitForSelector(".rcPanel");
+  check((await page.locator(".rcRow").count()) === 3 && (await page.locator(".rcSum.isTotal").textContent()).includes("123,45"), "v41: „Peržiūrėti čekį“ - prekės ir suma");
+  if (shots) await page.waitForTimeout(600);
+  await shot(page, `${tag}-cekis`);
+  await page.click("[data-rc-close]");
+  check(await until(() => page.locator("#ckRc").isHidden()), "v41: čekis uždaromas");
+  await page.click("#ckBtn");
+  check(await until(async () => (await page.locator("#ckEmail").getAttribute("class"))?.includes("bad")), "v41: be el. pašto - klaida prie lauko");
+  await page.fill("#ckEmail", "ona@example.com");
+  await page.fill("#ckPhone", "8 612 34567");
+  await page.fill("#ckName", "Ona");
+  await page.click("#ckBtn");
+  check(await until(async () => (await page.locator("#ckName").getAttribute("class"))?.includes("bad")), "v41: paštomatui - vardas ir pavardė privalomi");
+  await page.fill("#ckName", "Ona Onaitė");
+  await page.click("#ckBtn");
+  check(await until(() => page.locator("#ckErr").isVisible(), 3000), "v41: Stripe klaida rodoma virš „Mokėti“");
+  const conf = await page.evaluate(() => ({ c: window.__stripe.confirms[0], n: window.__stripe.name }));
+  check(conf.c?.email === "ona@example.com" && conf.c?.phoneNumber === "+37061234567" && conf.n === "Ona Onaitė", "v41: el. paštas, telefonas (+370…) ir gavėjas perduoti Stripe");
+  await page.click(".ckBack");
+  check(await until(() => page.locator("#ckWrap").isHidden()), "v41: „Krepšelis“ - langas uždaromas");
+  sb.opt.checkoutUi = null;
+  // Apmokėjimas (Stripe puslapis - kai parduotuvės apmokėjimas išjungtas)
   await page.click("#payBtn");
   await page.waitForURL(/__stripe/);
   const co = sb.calls.find(c => c.name === "checkout");

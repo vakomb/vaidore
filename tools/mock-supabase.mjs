@@ -79,6 +79,7 @@ const ADMIN_ONLY_WRITE = new Set(["products", "families", "categories", "product
 const ADMIN_ONLY_READ = new Set(["restock_requests", "audit_log", "newsletter"]);
 
 export function mockSupabase({ url, catalog, fail = {} }) {
+  const opt = { checkoutUi: null };
   const db = dbFromCatalog(catalog);
   const calls = [];
   const uploads = [];
@@ -167,6 +168,9 @@ export function mockSupabase({ url, catalog, fail = {} }) {
       const b = body();
       calls.push({ name, body: b, user: user?.email || null });
       if (fail[name]) return route.fulfill(json(fail[name], { error: "Imituota klaida" }));
+      // v41: opt.checkoutUi = "elements" - apmokėjimas parduotuvėje (Stripe.js imituojamas test-smoke.mjs)
+      if (name === "checkout" && opt.checkoutUi === "elements" && b?.ui === "elements")
+        return route.fulfill(json(200, { id: "cs_test_el", ui: "elements", client_secret: "cs_test_el_secret", pk: "pk_test_mock", locker: !!b?.shipping?.locker, terms: false, taxId: true }));
       if (name === "checkout") return route.fulfill(json(200, { id: "cs_test_mock", url: `${u.origin}/__stripe?ok=1` }));
       if (name === "order") return route.fulfill(json(200, { paid: true, ref: "MOCK1234", total: 69.99, credit: { code: "VD-MOCK1234", amount: 490, expires: Math.floor(Date.now() / 1000) + 30 * 86400 } }));
       if (name === "promo") {
@@ -334,6 +338,7 @@ export function mockSupabase({ url, catalog, fail = {} }) {
   }
   return {
     handle,
+    opt,
     db,
     calls,
     uploads,

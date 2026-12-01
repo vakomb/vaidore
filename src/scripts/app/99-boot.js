@@ -15,6 +15,7 @@ function boot() {
   bindProduct();
   bindOverlays();
   bindCart();
+  bindPay();
   updateBadges();
   renderHeaderAccount();
   onChange(what => {
