@@ -679,6 +679,8 @@
   "ship.via": "Pristatyti per",
   "ship.point": "Atsiėmimo punktas",
   "ship.pointPick": "Pasirinkite atsiėmimo punktą",
+  "locker.manualPh": "Paštomato pavadinimas arba adresas",
+  "locker.useThis": "Pasirinkti šį atsiėmimo punktą",
   "ship.countryPh": "Ieškoti šalies",
   "ship.perfumeNote": "Kvepaluose yra alkoholio, todėl siunčiame tik antžeminiu transportu - kai kurie būdai kvepalams negalimi.",
   "ship.noMethods": "Į šią šalį šių prekių šiuo metu nesiunčiame - parašykite mums.",

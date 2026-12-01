@@ -217,7 +217,7 @@ async function lpexpress() {
       : await fetch("https://api-esavitarna.post.lt/terminal/list?size=9999", {
           headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; VaidoreBuild/1.0)" },
           signal: AbortSignal.timeout(20000)
-        }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
+        }).then(async r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`))));
     const cc = new Set(S.countries);
     list = (Array.isArray(raw) ? raw : raw?.content || [])
       .filter(t => t && t.active !== false && cc.has(t.countryCode) && /^\d{3,6}$/.test(String(t.id)) && t.name && t.address)

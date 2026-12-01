@@ -649,6 +649,8 @@
   "ship.via": "Deliver with",
   "ship.point": "Pickup point",
   "ship.pointPick": "Choose a pickup point",
+  "locker.manualPh": "Parcel locker name or address",
+  "locker.useThis": "Use this pickup point",
   "ship.countryPh": "Search countries",
   "ship.perfumeNote": "Perfume contains alcohol, so we ship it by road only - some delivery options aren't available for perfume.",
   "ship.noMethods": "We can't currently ship these items to this country - please email us.",
