@@ -93,7 +93,7 @@ function pointHTML(m, cur) {
     const open = lk.edit;
     return `<button class="dSelect dPoint${open ? " on" : ""}" type="button" aria-expanded="${open}" aria-controls="lkDrop" data-lk-toggle>${glyph("pin")}<span class="dSelTxt"><span class="dPh">${t("ship.pointPick")}</span></span>${glyph("chev-down")}</button>
 <div class="dDrop${open ? " open" : ""}" id="lkDrop"><div class="dDropIn"><div class="dDropPad"><div class="dSearch">${glyph("search")}<input id="lkIn" type="search" placeholder="${t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-controls="lkRes" data-lk-find />${cancel}</div>
-${m.carrier === "omniva" ? `<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button>` : ""}</div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
+${lockerNear(m) ? `<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button>` : ""}</div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
   }
   const ph = state.ship.country === "LT" && m.carrier === "lpexpress" ? t("locker.lpPh") : t("locker.anyPh");
   return `<p class="dHint">${t("locker.lpText")}</p><div class="dSearch dSave">${glyph("locker")}<input id="lkIn" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" value="${esc(cur?.name || "")}" data-lk-text /><button class="dSaveBtn" type="button" data-lk-save>${t("common.save")}</button></div><p class="formErr" id="lkErr" role="alert" hidden></p>${cancel ? `<div class="dCancel">${cancel}</div>` : ""}`;
@@ -335,7 +335,8 @@ function bindCart() {
       if (!l) return;
       lk.edit = false;
       lk.near = null;
-      setShip(state.ship.method, { zip: l.zip, name: l.name, addr: l.addr, city: l.city, cc: l.cc, carrier });
+      // trumpas pavadinimas (pvz. „Iki“) - su adresu, kad tiktų ir serveriui (bent 3 ženklai)
+      setShip(state.ship.method, { zip: l.zip, name: l.name.length < 3 ? `${l.name}, ${l.addr}` : l.name, addr: l.addr, city: l.city, cc: l.cc, carrier });
       return;
     }
     if (tx?.closest("[data-lk-toggle]")) {
@@ -367,11 +368,12 @@ function bindCart() {
       navigator.geolocation.getCurrentPosition(
         async pos => {
           nearBtn.disabled = false;
-          const all = lk.lists.omniva || (lk.lists.omniva = await loadLockers("omniva").catch(() => null)) || [];
+          const carrier = curMethod()?.carrier || "omniva";
+          const all = lk.lists[carrier] || (lk.lists[carrier] = await loadLockers(carrier).catch(() => null)) || [];
           const { latitude: la, longitude: lo } = pos.coords;
           const k = Math.cos((la * Math.PI) / 180);
           lk.near = all
-            .filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country)
+            .filter(l => (!state.ship.country || !l.cc || l.cc === state.ship.country) && l.lat != null)
             .sort((a, b) => (a.lat - la) ** 2 + ((a.lng - lo) * k) ** 2 - ((b.lat - la) ** 2 + ((b.lng - lo) * k) ** 2))
             .slice(0, 8);
           const q = $("#lkIn");

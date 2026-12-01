@@ -4,10 +4,12 @@
 const LOCKERS_N = Number(window.VAIDORE_LOCKERS) || 0;
 // v42h: DPD Pickup paštomatai (Lietuva) - data/dpd.json, įrašas [id, pavadinimas, adresas, miestas, šalis] (be koordinačių)
 const DPD_N = Number(window.VAIDORE_DPD) || 0;
+// v42i: LP Express / Unisend paštomatai (LT, LV, EE) - data/lpexpress.json, įrašas kaip Omniva (su koordinatėmis)
+const LP_N = Number(window.VAIDORE_LP) || 0;
 const lockersP = {};
 function loadLockers(carrier = "omniva") {
   const dpd = carrier === "dpd";
-  lockersP[carrier] ||= fetch(dpd ? "data/dpd.json" : "data/omniva.json")
+  lockersP[carrier] ||= fetch(`data/${carrier === "dpd" || carrier === "lpexpress" ? carrier : "omniva"}.json`)
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then(d =>
       (d.list || []).map(row => {
@@ -22,7 +24,10 @@ function loadLockers(carrier = "omniva") {
   return lockersP[carrier];
 }
 // Ar šio vežėjo paštomatą galima pasirinkti iš sąrašo (Omniva - visos Baltijos šalys, DPD - Lietuva)
-const lockerList = m => (m?.carrier === "omniva" && LOCKERS_N > 0) || (m?.carrier === "dpd" && DPD_N > 0 && state.ship.country === "LT");
+const lockerList = m =>
+  (m?.carrier === "omniva" && LOCKERS_N > 0) || (m?.carrier === "dpd" && DPD_N > 0 && state.ship.country === "LT") || (m?.carrier === "lpexpress" && LP_N > 0);
+// „Rasti artimiausius“ - tik sąrašams su koordinatėmis
+const lockerNear = m => m?.carrier === "omniva" || m?.carrier === "lpexpress";
 // Paieška be galūnių: „Vilnius“ randa „Vilniaus“, „Kaunas“ - „Kauno“, „Klaipeda“ - „Klaipėdos“
 const stem = w => (w.length > 5 ? w.replace(/(ius|ias|io|us|as|is|ys|es|os|e|a|ai|iu|u|o)$/, "") : w);
 // v33g: paštomatas reikalingas pasirinkus paštomato būdą: Omniva - iš sąrašo (tos šalies), LP Express - įrašomas pavadinimas / adresas

@@ -498,8 +498,8 @@ export function createShop(env) {
         ? method.carrier === "omniva"
           ? /^\d{4,6}$/.test(String(lk.zip)) && { zip: String(lk.zip), name: clean(lk.name, 120), addr: clean(lk.addr, 120), city: clean(lk.city, 60) }
           : clean(lk.name, 120).length >= 3 && {
-              // v42h: DPD - iš sąrašo (id LT9xxxx, adresas, miestas) arba įrašytas ranka
-              zip: /^[A-Z]{2}\d{4,6}$/.test(String(lk.zip || "")) ? String(lk.zip) : "",
+              // v42h: DPD (id LT9xxxx) / v42i: LP Express (id 0040) - iš sąrašo (adresas, miestas) arba įrašytas ranka
+              zip: /^[A-Z]{0,2}\d{4,6}$/.test(String(lk.zip || "")) ? String(lk.zip) : "",
               name: clean(lk.name, 120),
               addr: clean(lk.addr, 120),
               city: clean(lk.city, 60)
@@ -521,7 +521,9 @@ export function createShop(env) {
     const rateName = (o, withLocker) => {
       const base = plain(mName(o));
       if (!locker || o !== method) return base.slice(0, 100);
-      return fit(`${base} · ${withLocker ? lockerText : plain(locker.name || "").trim() || lockerText}`);
+      // v42i: LP Express paštomato pavadinimas trumpas („Maxima“) - pridedamas adresas
+      const short = [locker.name, method.carrier === "lpexpress" ? locker.addr : ""].map(v => plain(v || "").trim()).filter(Boolean).join(", ");
+      return fit(`${base} · ${withLocker ? lockerText : short || lockerText}`);
     };
     const rate = (o, withLocker = false) => ({
       shipping_rate_data: {
