@@ -555,11 +555,9 @@ export function createShop(env) {
     // arba - tekstas su nuoroda po mygtuku
     const terms = `${site}/${pathFor(lang, "salygos")}`;
     if (P.terms) params.consent_collection = { terms_of_service: "required" };
-    params.custom_text = { [P.terms ? "terms_of_service_acceptance" : "after_submit"]: { message: tx(lang, P.terms ? "termsAccept" : "termsNote", { url: terms, privacy: `${site}/${pathFor(lang, "privatumas")}`, days: Number(S.returnDays) || 14 }) } };
-    // v42d: po „Mokėti“ (centre) - „Keisti pristatymo būdą“ → krepšelis (pristatymas renkamas ten)
-    const change = `**[${tx(lang, "changeShip")}](${site}/${pathFor(lang, "krepselis")})**`;
-    if (params.custom_text.after_submit) params.custom_text.after_submit.message = `${change}\n\n${params.custom_text.after_submit.message}`.slice(0, 1200);
-    else params.custom_text.after_submit = { message: change };
+    params.custom_text = { [P.terms ? "terms_of_service_acceptance" : "submit"]: { message: tx(lang, P.terms ? "termsAccept" : "termsNote", { url: terms, privacy: `${site}/${pathFor(lang, "privatumas")}`, days: Number(S.returnDays) || 14 }) } };
+    // v42d: po „Mokėti“ centre - tik „Keisti pristatymo būdą“ → krepšelis; sąlygų tekstas - virš mygtuko (Stripe eilučių nelaužo)
+    params.custom_text.after_submit = { message: `**[${tx(lang, "changeShip")}](${site}/${pathFor(lang, "krepselis")})**` };
     if (method) metadata.ship_method = method.id;
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
