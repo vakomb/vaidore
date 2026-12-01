@@ -12,9 +12,10 @@ function loadLockers(carrier = "omniva") {
   lockersP[carrier] ||= fetch(`data/${carrier === "dpd" || carrier === "lpexpress" ? carrier : "omniva"}.json`)
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then(d =>
-      (d.list || []).map(row => {
+      (d.list || []).map((row, i) => {
         const [zip, name, addr, city, cc, lat, lng] = row;
-        return { zip, name, addr, city, cc, lat: dpd ? null : lat, lng: dpd ? null : lng, ix: fold(`${name} ${addr} ${city} ${zip}`) };
+        // key - eilutės raktas sąraše (LP Express iš OpenStreetMap - be vežėjo numerio)
+        return { key: zip || `i${i}`, zip, name, addr, city, cc, lat: dpd ? null : lat, lng: dpd ? null : lng, ix: fold(`${name} ${addr} ${city} ${zip}`) };
       })
     )
     .catch(err => {

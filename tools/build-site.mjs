@@ -16,7 +16,7 @@
 //   NO_DB=1      - nesikreipti į duomenų bazę; CATALOG=kelias - kitas katalogas (testams); OUT=kelias - kitas aplankas
 //   OMNIVA=0     - neparsiųsti paštomatų; OMNIVA_FILE=kelias - vietinis locations.json (testams)
 //   DPD=0        - neparsiųsti DPD paštomatų (v42h); DPD_FILE=kelias - vietinis DPD puslapio HTML
-//   LPEXPRESS=0  - neparsiųsti LP Express paštomatų (v42i); LPEXPRESS_FILE=kelias - vietinis terminal/list JSON
+//   LPEXPRESS=0  - neparsiųsti LP Express paštomatų (v42i); LPEXPRESS_FILE=kelias - vietinis Overpass JSON
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -206,37 +206,59 @@ async function dpd() {
 }
 const dpdLockers = await dpd();
 
-// 1c. v42i: LP Express / Unisend paštomatai (LT, LV, EE) - viešas LP Express savitarnos sąrašas (tas pats, kurį rodo lpexpress.lt žemėlapis).
-// Įrašas: [id, pavadinimas, adresas, miestas, šalis, platuma, ilguma]. Nepavyko - paštomatą pirkėjas įrašo ranka.
+// 1c. v42k: LP Express / Unisend paštomatai (LT, LV, EE) - iš OpenStreetMap (Overpass API, ODbL licencija - parduotuvėje
+// rodoma „© OpenStreetMap“). LP Express savitarnos sąrašas atiduodamas tik jų svetainei (v42i - HTTP 400), oficialus
+// Unisend API - su paskyros raktais. OSM sąrašas nepilnas - nerastą paštomatą pirkėjas įrašo tame pačiame lauke.
+// Įrašas: [id, pavadinimas, adresas, miestas, šalis, platuma, ilguma]; id tuščias (OSM numeris - ne vežėjo).
+function parseOsmLp(raw, countries) {
+  const out = new Map();
+  for (const e of raw?.elements || []) {
+    const t = e.tags || {};
+    if (!/lp ?express|unisend|lietuvos pa[sš]tas/i.test([t.brand, t.operator, t.name, t.network].join(" "))) continue;
+    const cc = String(t["addr:country"] || e.cc || "").toUpperCase();
+    if (cc && !countries.has(cc)) continue;
+    const street = [t["addr:street"] || t["addr:place"], t["addr:housenumber"]].filter(Boolean).join(" ").trim();
+    const city = String(t["addr:city"] || t["addr:town"] || t["addr:village"] || "").trim();
+    let name = String(t.name || "").trim();
+    if (!name || /^(lp ?express|unisend|lietuvos pa[sš]tas)( pa[sš]tomatas| terminal)?$/i.test(name)) name = "";
+    const lat = Math.round(Number(e.lat ?? e.center?.lat) * 1e5) / 1e5 || null;
+    const lng = Math.round(Number(e.lon ?? e.center?.lon) * 1e5) / 1e5 || null;
+    if (!street && !name) continue;
+    const row = ["", name || street, name ? street : "", city, cc || "LT", lat, lng];
+    out.set(`${row[1]}|${row[2]}|${row[3]}`.toLowerCase(), row);
+  }
+  return [...out.values()];
+}
 async function lpexpress() {
   if (process.env.LPEXPRESS === "0") return 0;
+  const countries = new Set((S.countries || []).filter(c => ["LT", "LV", "EE"].includes(c)));
+  if (!countries.size) return 0;
   let list;
   try {
-    const raw = process.env.LPEXPRESS_FILE
-      ? JSON.parse(fs.readFileSync(process.env.LPEXPRESS_FILE, "utf8"))
-      : await fetch("https://api-esavitarna.post.lt/terminal/list?size=9999", {
-          headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; VaidoreBuild/1.0)" },
-          signal: AbortSignal.timeout(20000)
-        }).then(async r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}: ${(await r.text().catch(() => "")).slice(0, 300)}`))));
-    const cc = new Set(S.countries);
-    list = (Array.isArray(raw) ? raw : raw?.content || [])
-      .filter(t => t && t.active !== false && cc.has(t.countryCode) && /^\d{3,6}$/.test(String(t.id)) && t.name && t.address)
-      .map(t => [
-        String(t.id),
-        String(t.name).replace(/\s+/g, " ").trim(),
-        String(t.address).replace(/\s+/g, " ").trim(),
-        String(t.city || "").replace(/\s+/g, " ").trim(),
-        t.countryCode,
-        Math.round(Number(t.latitude) * 1e5) / 1e5 || null,
-        Math.round(Number(t.longitude) * 1e5) / 1e5 || null
-      ]);
-    if (list.length < 50) throw new Error(`tik ${list.length} paštomatų`);
+    let raw;
+    if (process.env.LPEXPRESS_FILE) raw = JSON.parse(fs.readFileSync(process.env.LPEXPRESS_FILE, "utf8"));
+    else {
+      // kiekvienos šalies paštomatai atskirai (šalis - pagal sritį, jei OSM žymoje jos nėra)
+      raw = { elements: [] };
+      for (const cc of countries) {
+        const q = `[out:json][timeout:60];area["ISO3166-1"="${cc}"][admin_level=2]->.a;nwr["amenity"="parcel_locker"](area.a);out center tags;`;
+        const d = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "VaidoreBuild/1.0" },
+          body: `data=${encodeURIComponent(q)}`,
+          signal: AbortSignal.timeout(60000)
+        }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
+        for (const e of d.elements || []) raw.elements.push({ ...e, cc });
+      }
+    }
+    list = parseOsmLp(raw, countries);
+    if (list.length < 30) throw new Error(`tik ${list.length} paštomatų`);
   } catch (err) {
     console.warn(`! LP Express paštomatų parsiųsti nepavyko (${err.message}) - pirkėjas įrašys paštomatą ranka`);
     return 0;
   }
   list.sort((a, b) => a[4].localeCompare(b[4]) || a[3].localeCompare(b[3], "lt") || a[1].localeCompare(b[1], "lt"));
-  fs.writeFileSync(path.join(site, "data", "lpexpress.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), list: plainDeep(list) }));
+  fs.writeFileSync(path.join(site, "data", "lpexpress.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "osm", list: plainDeep(list) }));
   return list.length;
 }
 const lpLockers = await lpexpress();

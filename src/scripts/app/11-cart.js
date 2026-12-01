@@ -136,15 +136,25 @@ async function drawLockers() {
   const shown = words.length || lk.near ? list : [...all].sort((a, b) => a.city.localeCompare(b.city, LOCALE) || a.name.localeCompare(b.name, LOCALE));
   const cap = words.length || lk.near ? 30 : 600;
   const cur = state.ship.locker;
-  res.innerHTML = shown.length
-    ? `${shown
-        .slice(0, cap)
-        .map(
-          l =>
-            `<button class="dResRow" type="button" role="option" aria-selected="${cur?.zip === l.zip}" data-lk-pick="${esc(l.zip)}">${glyph("pin")}<span class="dSelTxt"><b>${esc(l.name)}</b><small>${esc([l.addr, l.city].filter(Boolean).join(", "))}</small></span></button>`
-        )
-        .join("")}${shown.length > cap ? `<p class="dHint">${t("locker.shown", { n: shown.length })}</p>` : ""}`
-    : `<p class="dHint">${t("locker.none")}</p>`;
+  const isCur = l => !!cur && (cur.zip ? cur.zip === l.zip : cur.name === l.name && cur.addr === l.addr);
+  // v42k: LP Express sąrašas (OpenStreetMap) nepilnas - įrašytą pavadinimą / adresą galima pasirinkti eilute sąrašo gale
+  const v = q.value.trim();
+  const osm = carrier === "lpexpress";
+  const typed = osm && v.length >= 3 ? `<button class="dResRow" type="button" role="option" aria-selected="false" data-lk-manual>${glyph("pin")}<span class="dSelTxt"><b>${esc(v)}</b><small>${t("locker.useThis")}</small></span></button>` : "";
+  res.innerHTML =
+    (shown.length
+      ? `${shown
+          .slice(0, cap)
+          .map(
+            l =>
+              `<button class="dResRow" type="button" role="option" aria-selected="${isCur(l)}" data-lk-pick="${esc(l.key)}">${glyph("pin")}<span class="dSelTxt"><b>${esc(l.name)}</b><small>${esc([l.addr, l.city].filter(Boolean).join(", "))}</small></span></button>`
+          )
+          .join("")}${shown.length > cap ? `<p class="dHint">${t("locker.shown", { n: shown.length })}</p>` : ""}`
+      : typed
+        ? ""
+        : `<p class="dHint">${t("locker.none")}</p>`) +
+    typed +
+    (osm ? `<p class="dOsm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>` : "");
 }
 function saveLpLocker() {
   const q = $("#lkIn");
@@ -339,7 +349,7 @@ function bindCart() {
     const pick = tx?.closest("[data-lk-pick]");
     if (pick) {
       const carrier = curMethod()?.carrier || "omniva";
-      const l = (lk.lists[carrier] || []).find(x => x.zip === pick.dataset.lkPick);
+      const l = (lk.lists[carrier] || []).find(x => x.key === pick.dataset.lkPick);
       if (!l) return;
       lk.edit = false;
       lk.near = null;
