@@ -258,20 +258,21 @@ async function run(viewport) {
     await page.evaluate(() => {
       const hero = document.querySelector("#homeHero");
       const tiles = document.querySelector("#homeTiles").closest(".hsec");
-      return !!(tiles.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING) && !tiles.querySelector(".band, .bandSub");
+      const rails = document.querySelector("#homeRails");
+      return hero.nextElementSibling === tiles && tiles.nextElementSibling === rails && !tiles.querySelector(".band, .bandSub");
     }),
-    "pradžia (v45): kategorijų plytelės - iškart po header'iu, virš nuotraukos, be juostos"
+    "pradžia (v45): kategorijų plytelės - iškart po nuotrauka, virš prekių skyrių, be juostos"
   );
   check(
     await page.evaluate(() => {
       const sec = document.querySelector("#homeTilesSec");
       const first = document.querySelector("#homeRails > .hsec");
-      const gap = first.getBoundingClientRect().top - document.querySelector("#homeHero").getBoundingClientRect().bottom;
+      const gap = first.getBoundingClientRect().top - sec.getBoundingClientRect().bottom;
       const name = sec.querySelector(".tile .tileName").getBoundingClientRect();
       const art = sec.querySelector(".tile .tileArt").getBoundingClientRect();
       return name.bottom <= art.top + 1 && Math.abs(gap) < 1;
     }),
-    "pradžia (v33k / v45): pirmas prekių skyrius iškart po nuotrauka; kategorijų pavadinimai virš paveikslų"
+    "pradžia (v45): pirmas prekių skyrius iškart po kategorijomis; kategorijų pavadinimai virš paveikslų"
   );
   if (mobile && viewport.width < 700) {
     const tl = await page.evaluate(() => {

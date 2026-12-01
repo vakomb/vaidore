@@ -333,12 +333,15 @@
   -webkit-mask-image: linear-gradient(to top, transparent 0, #000 7%);
   mask-image: linear-gradient(to top, transparent 0, #000 7%);
 }
-/* v45: kategorijos pradžioje - iškart po header'iu, virš pagrindinės nuotraukos, be juostos */
+/* v45: kategorijos pradžioje - iškart po pagrindine nuotrauka, virš prekių skyrių, be juostos */
 .homeCats {
   margin: 0;
   padding: 14px 0 16px;
 }
 .homeCats > .wrap > .catTiles:first-child {
+  margin-top: 0;
+}
+.homeCats + #homeRails > .hsec:first-child {
   margin-top: 0;
 }
 @media (hover: hover) {
