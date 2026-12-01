@@ -34,6 +34,65 @@
   --ink-grad: #111111;
   --band: #111111; /* juostos, žinutės, skyrių antraštės */
   --band-sub: #c4c4c4; /* paantraštė juodoje juostoje - 10:1 */
+  /* v44: skyrių antraščių juostos (.band) - juodas matinis-blizgus satinas, kaip pagrindinės nuotraukos užuolaidos.
+     Grynas CSS (be paveikslų): sluoksniai iš viršaus - auksinės linijos viršuje ir apačioje (blunka į kraštus),
+     šešėlis viršuje / apačioje (audinio gylis), šilko blizgesys iš viršaus, įstrižos šviesos juostos (klostės krenta),
+     netolygios vertikalios klostės (#070707 / #0d0d0d - šešėliai, #1c1c1c / #262626 - atspindžiai). Baltas tekstas -
+     ne mažiau 14:1 net ant šviesiausios klostės. */
+  --satin-base: #0d0d0d;
+  --satin-gold: rgba(212, 175, 55, 0.35);
+  --satin-gold-hi: rgba(236, 208, 132, 0.62);
+  --satin-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  --satin-folds: linear-gradient(
+    90deg,
+    #070707 0%,
+    #121212 3.5%,
+    #1f1f1f 7%,
+    #0e0e0e 10.5%,
+    #080808 13.5%,
+    #171717 18%,
+    #262626 21.5%,
+    #141414 25%,
+    #090909 29%,
+    #1a1a1a 34%,
+    #232323 37%,
+    #0d0d0d 41%,
+    #070707 45%,
+    #161616 49.5%,
+    #212121 53%,
+    #101010 57%,
+    #080808 61%,
+    #1c1c1c 65.5%,
+    #262626 69%,
+    #121212 73%,
+    #070707 77%,
+    #151515 81.5%,
+    #1f1f1f 85%,
+    #0c0c0c 89%,
+    #090909 93%,
+    #181818 97%,
+    #0d0d0d 100%
+  );
+  --satin-drape: linear-gradient(
+    83deg,
+    transparent 0 9%,
+    rgba(255, 255, 255, 0.035) 13%,
+    transparent 18% 37%,
+    rgba(255, 255, 255, 0.045) 42.5%,
+    transparent 48% 65%,
+    rgba(255, 255, 255, 0.03) 70%,
+    transparent 75%
+  );
+  --satin-sheen: radial-gradient(130% 95% at 50% -12%, rgba(255, 255, 255, 0.075), transparent 62%);
+  --satin-depth: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 32%, transparent 58%, rgba(0, 0, 0, 0.5) 100%);
+  --satin-line: linear-gradient(90deg, transparent 0%, var(--satin-gold) 16%, var(--satin-gold-hi) 50%, var(--satin-gold) 84%, transparent 100%);
+  --band-satin:
+    var(--satin-line) 0 0 / 100% 1px no-repeat,
+    var(--satin-line) 0 100% / 100% 1px no-repeat,
+    var(--satin-depth),
+    var(--satin-sheen),
+    var(--satin-drape),
+    var(--satin-folds) var(--satin-base);
   --live: #30d158; /* „gyvas“ taškas ant „Į krepšelį“ (pristatymo laikas, v25) - vienintelė žalia sąsajoje */
   --live-glow: rgba(48, 209, 88, 0.45);
   --live-fade: rgba(48, 209, 88, 0);
