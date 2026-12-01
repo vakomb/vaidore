@@ -223,7 +223,8 @@ export const payOpts = S => {
   const p = S?.payments || {};
   // v41: inShop - apmokėjimas pačioje parduotuvėje (Stripe Elements), jei įrašytas viešas (publishable) raktas
   const pk = /^pk_(live|test)_[A-Za-z0-9]+$/.test(String(p.publishableKey || "").trim()) ? String(p.publishableKey).trim() : "";
-  return { autoTax: p.autoTax === true, invoice: p.invoice === true, taxId: p.taxId !== false, terms: p.terms === true, inShop: p.inShop !== false && !!pk, pk };
+  // v41e: express - Apple Pay / Google Pay mygtukai prekės puslapyje ir krepšeliuose (nepriklauso nuo apmokėjimo lango)
+  return { autoTax: p.autoTax === true, invoice: p.invoice === true, taxId: p.taxId !== false, terms: p.terms === true, inShop: p.inShop !== false && !!pk, express: p.express !== false && !!pk, pk };
 };
 // v41: Stripe Elements su Checkout Sessions - nauja API versija tik šiems kvietimams (Stripe.js - js.stripe.com/endive)
 export const ELEMENTS_API = "2026-09-30.endive";
@@ -357,7 +358,7 @@ export function createShop(env) {
     // v41c: Apple Pay / Google Pay mygtukai prekės puslapyje („product“ - perkama tik ta prekė) ir krepšeliuose („cart“) -
     // ta pati sesija parduotuvėje (ui_mode elements); išjungus apmokėjimą parduotuvėje - mygtukų nėra (Stripe puslapis nekuriamas)
     const express = body?.express === "product" || body?.express === "cart" ? body.express : "";
-    if (express && !payOpts(S).inShop) return json(200, { ui: "none" });
+    if (express && !payOpts(S).express) return json(200, { ui: "none" });
     // v39c: prekės nuotrauka Stripe sąraše („Duomenys“) - absoliutus https adresas (Stripe jį parsisiunčia pats)
     const imgBase = pickSite(body?.site);
     const imagesOf = x => {
@@ -605,7 +606,7 @@ export function createShop(env) {
       }
     }
     // v41: apmokėjimas parduotuvėje (Stripe Elements) - ta pati sesija, tik be Stripe puslapio; nepavyko - Stripe puslapis
-    if ((body?.ui === "elements" || express) && P.inShop) {
+    if ((body?.ui === "elements" && P.inShop) || (express && P.express)) {
       // „Pirkti dabar“ prekės puslapyje - krepšelis po apmokėjimo neišvalomas (k=1)
       const ep = { ...params, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
       for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection"]) delete ep[k];

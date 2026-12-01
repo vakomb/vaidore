@@ -319,13 +319,16 @@ async function openPay(data, btn) {
       paymentMethods: { applePay: "auto", googlePay: "auto", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
       layout: { maxColumns: 1, maxRows: 2, overflow: "never" }
     });
-    ex.on("ready", e => {
-      const any = Object.values(e?.availablePaymentMethods || {}).some(Boolean);
+    // v41e: kurios piniginės yra - availablepaymentmethodschange (paymentMethods); senesnis Stripe.js - ready
+    const avail = pm => {
       const w = $("#ckExpressWrap");
-      if (!w) return;
+      if (!pm || !w) return;
+      const any = Object.values(pm).some(Boolean);
       w.classList.toggle("none", !any);
       $(".ckOr", w).hidden = !any;
-    });
+    };
+    ex.on("availablepaymentmethodschange", e => avail(e?.paymentMethods));
+    ex.on("ready", e => avail(e?.availablePaymentMethods));
     ex.on("confirm", async ev => {
       pay.busy = true;
       store.set("vaidore_pending_v1", { at: Date.now(), session: data.id || null });
