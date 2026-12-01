@@ -1,6 +1,6 @@
 -- v46: nauja prekių kategorija - automobilių kvapai (automobiliu-kvapai, EN car-diffusers): 8 ml pakabinamas
 -- dūminio juodo stiklo flakonas su natūralaus juodo medžio kamšteliu, 9,99 €.
--- Kiekvienam kvapui (visi 27 kvapai lentelėje scents) - vienas automobilio kvapas, susietas su tuo pačiu kvapu (scent_id):
+-- Kiekvienam kvapui, kuris turi aromatinį aliejų (17 kvapų), - vienas automobilio kvapas, susietas su tuo pačiu kvapu (scent_id):
 -- natos, šeima, lytis, originalas („Įkvėpti …“), spalvos (look) ir šūkis - iš to paties kvapo prekės (pirmiausia aliejaus,
 -- tada žvakės, purškiklio, vaško, difuzoriaus, kvepalų), aprašymas - vienas šablonas LT / EN kaip kitoms kategorijoms.
 -- Nuotraukų dar nėra (images = '{}') - parduotuvė rodo buteliuko piešinį (carSVG, 04-bottle.js), kol administravime
@@ -15,6 +15,7 @@ with src as (
   from public.products p
   where p.scent_id is not null
     and p.type <> 'automobiliu-kvapai'
+    and exists (select 1 from public.products o where o.scent_id = p.scent_id and o.type = 'aliejai')
     and p.description ~ 'Viršutinės natos - '
     and coalesce(p.i18n->'en'->>'description', '') ~ 'Top notes of'
   order by p.scent_id, array_position(array['aliejai', 'zvakes', 'purskikliai', 'vaskai', 'difuzoriai', 'kvepalai'], p.type), p.rank
