@@ -80,9 +80,8 @@ function deliveryHTML() {
       }</span>${glyph("chev-down")}</button>`
     );
   }
-  const restricted = cartHasPerfume() && (zoneOf(cc)?.methods || []).some(x => x.on !== false && x.perfume === false);
-  const note = [m && (!isLocker(m) || (m.carrier === "omniva" && !LOCKERS_N)) && t("cart.addressLater"), restricted && t("ship.perfumeNote")].filter(Boolean).join(" ");
-  return `${country}${kindSec}${via}${point}${note ? `<p class="groupNote dNote">${esc(note)}</p>` : ""}`;
+  // v42b: be pastabų po pristatymu (kvepalų / adreso) - Vaido prašymu
+  return `${country}${kindSec}${via}${point}`;
 }
 // Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška)
 function openCountryPicker() {
@@ -228,10 +227,12 @@ function bindCart() {
     if (kb) {
       const want = kb.dataset.shipKind === "locker";
       const cur = curMethod();
-      if (cur && isLocker(cur) === want) return;
+      // v42b: atsiėmimo punktas - iškart atidaromas paštomato pasirinkimas
+      if (cur && isLocker(cur) === want) return want && needLocker() ? openLockerPicker() : undefined;
       const list = shipMethods().filter(o => isLocker(o) === want);
       const next = list.find(o => o.carrier === cur?.carrier) || list[0];
       if (next) setShip(next.id);
+      if (want && needLocker() && !shipLocker()) openLockerPicker();
       return;
     }
     if (tx?.closest("[data-pick-locker]")) return openLockerPicker();
