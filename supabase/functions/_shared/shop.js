@@ -561,7 +561,7 @@ export function createShop(env) {
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
     if (locker) {
       // v42: Stripe puslapyje - atskiras laukas „Atsiėmimo paštomatas“ (užpildytas) ir gavėjo vardas, pavardė
-      params.custom_fields = [{ key: "locker", type: "text", optional: false, label: { type: "custom", custom: tx(lang, "lockerField").slice(0, 50) }, text: { default_value: lockerText, maximum_length: 255 } }];
+      params.custom_fields = [{ key: "locker", type: "text", optional: false, label: { type: "custom", custom: tx(lang, "lockerField").slice(0, 50) }, text: { default_value: lockerText } }];
       metadata.locker = `${tx("lt", `${method.carrier}.locker`)} · ${[locker.zip, locker.name, [locker.addr, locker.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
