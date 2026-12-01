@@ -1323,7 +1323,7 @@ await run({ width: 1440, height: 900 });
   console.log("v46 debug", JSON.stringify(v46));
   check(
     (await cp.locator("#productRoot .pdGal svg.car").count()) === 1 &&
-      (await cp.locator("#productRoot .pdSpecs").textContent()).replace(/ |⁠/g, " ").includes("30-45 d.") &&
+      (await cp.locator("#productRoot .pdSpecs").textContent()).replace(/\u2060/g, "").replace(/\u00a0/g, " ").includes("30-45 d.") &&
       (await cp.locator("#productRoot .pdSpecs").textContent()).includes("Dūminis stiklas") &&
       (await cp.locator('#productRoot .pbDemo [data-kind="automobiliu-kvapai"] .demoStep').count()) === 4 &&
       !/antžeminiu/.test(await cp.locator("#productRoot .accs").textContent()),

@@ -356,7 +356,7 @@ await page.selectOption('#prodForm select[name="type"]', "zvakes");
 await page.goto(`${BASE}admin/kvapai/naujas?kategorija=zvakes`);
 await page.waitForSelector("[data-pick-type]");
 check(
-  (await page.locator("[data-pick-type]").count()) === 8 &&
+  (await page.locator("[data-pick-type]").count()) === 9 &&
     (await page.locator('[data-pick-type="zvakes"]').getAttribute("aria-checked")) === "true" &&
     (await page.locator(".admSize .field span").first().textContent()).startsWith("Svoris") &&
     (await page.locator('[data-tf="inci"]').textContent()) === "Sudėtis" &&
