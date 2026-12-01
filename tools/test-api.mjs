@@ -197,6 +197,7 @@ check(!b.has("customer") && !b.has("metadata[user_id]"), "checkout: svečias - b
 const exp = Number(b.get("expires_at")) - Math.floor(Date.now() / 1000);
 check(exp > 30 * 60 && exp <= 36 * 60, "v39 checkout: apmokėjimo langas galioja 35 min. (likučiai neperparduodami)");
 check(/\[pirkimo sąlygomis\]\(https:\/\/vakomb\.github\.io\/vaidore\/salygos\)/.test(b.get("custom_text[after_submit][message]")) && !b.has("consent_collection[terms_of_service]"), "v39 checkout: po mygtuku - nuoroda į pirkimo sąlygas");
+check(/\[privatumo politika\]\(https:\/\/vakomb\.github\.io\/vaidore\/privatumas\)/.test(b.get("custom_text[after_submit][message]")) && b.get("allow_promotion_codes") === "false" && /^https:\/\//.test(b.get("line_items[0][price_data][product_data][images][0]") || "") && !/^Vaidore /.test(b.get("line_items[0][price_data][product_data][name]")), "v39c checkout: privatumo nuoroda, nuotrauka, be Stripe kodo lauko ir be „Vaidore“ priešdėlio");
 check(b.get("tax_id_collection[enabled]") === "true" && !b.has("automatic_tax[enabled]") && !b.has("invoice_creation[enabled]") && !b.has("line_items[0][price_data][tax_behavior]"), "v39 checkout: įmonės PVM kodo laukas; Stripe Tax ir sąskaitos - išjungta (numatyta)");
 check(b.get("submit_type") === "pay" && /užsakymas internetu/.test(b.get("payment_intent_data[description]")) && /Omniva paštomatas/.test(b.get("custom_text[submit][message]") || "") === false && /paštomatą/.test(b.get("custom_text[submit][message]")), "v39 checkout: mokėjimo aprašymas Stripe, paštomato tekstas prie mygtuko");
 
@@ -223,6 +224,16 @@ calls.length = 0;
 let rs = await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } }));
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
 check(rs.status === 200 && cb.get("customer") === "cus_1" && db.profiles[0].stripe_customer === "cus_1" && /cus_test_old/.test(calls.find(c => c.url === "https://api.stripe.com/v1/customers")?.headers["Idempotency-Key"] || ""), "v39b checkout: pasenęs Stripe pirkėjas - sukuriamas naujas ir išsaugomas");
+// v39c: dovanų pakavimas išjungtas administravime (settings.gift.on: false) - eilutės nėra, net jei naršyklė jį siunčia
+{
+  const was = S.gift;
+  S.gift = { ...(was || {}), on: false };
+  calls.length = 0;
+  await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" }, gift: { on: true, note: "x" } } }));
+  const gb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+  check(gb && ![...gb.entries()].some(([k, v]) => /product_data\]\[name\]$/.test(k) && v === "Dovanų pakavimas") && !gb.get("metadata[gift]"), "v39c checkout: dovanų pakavimas išjungtas - neapmokestinamas");
+  S.gift = was;
+}
 // Stripe Tax, sąskaita faktūra, privalomas sutikimas (settings.payments)
 S.payments = { autoTax: true, invoice: true, terms: true, taxId: false };
 S.company = { ...S.company, name: "Vako Group, MB", code: "123456789" };
@@ -235,6 +246,7 @@ check(
 );
 check(cb.get("invoice_creation[enabled]") === "true" && /Vako Group, MB · į. k. 123456789/.test(cb.get("invoice_creation[invoice_data][footer]")), "v39 sąskaita faktūra: įjungta, poraštėje - rekvizitai (be šablonų)");
 check(cb.get("consent_collection[terms_of_service]") === "required" && /\(https:\/\/vaidore\.com\/en\/terms\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39 sutikimas: privalomas langelis, nuoroda į en/terms");
+check(/\(https:\/\/vaidore\.com\/en\/privacy\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39c sutikimas EN: privatumo nuoroda - en/privacy");
 delete S.payments;
 
 // ── v33e: anglų kalba - Stripe langas, grįžimo adresai, pavadinimai ir klaidos pirkėjo kalba ──

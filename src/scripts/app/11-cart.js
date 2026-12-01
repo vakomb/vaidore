@@ -93,7 +93,7 @@ function openCountryPicker() {
   });
 }
 function giftHTML() {
-  const g = SET.gift;
+  const g = giftSet();
   if (!g) return "";
   const on = state.gift.on;
   return `<p class="groupTitle">${t("cart.gift")}</p><div class="group">

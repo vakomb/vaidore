@@ -676,6 +676,8 @@
   "ship.perfumeNote": "Kvepaluose yra alkoholio, todėl siunčiame tik antžeminiu transportu - kai kurie būdai kvepalams negalimi.",
   "ship.noMethods": "Į šią šalį šių prekių šiuo metu nesiunčiame - parašykite mums.",
   "ship.noPerfume": "be kvepalų",
+  "terms.from": "nuo {sum}",
+  "terms.otherZones": "Pristatymas į kitas šalis",
   "terms.freeFrom": "Nemokamai nuo {sum}.",
   "pd.alcohol": "Sudėtyje yra alkoholio: degu - saugokite nuo karščio ir atviros ugnies. Tik išoriniam naudojimui. Laikykite vaikams nepasiekiamoje vietoje.",
   "pd.alcoholShip": "Kvepaluose yra alkoholio - siunčiame tik antžeminiu transportu.",

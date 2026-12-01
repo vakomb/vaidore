@@ -136,13 +136,13 @@ ${groupHTML(`${sfld("dispatch", "Išsiunčiame per", S.dispatch, { ph: "1-2 d. d
         { max: 200 }
       )}`, { head: "Atradimų rinkinys" })}
 ${groupHTML(`${sfld("scDays", "Kodas galioja, d.", sc.days, { mode: "numeric" })}${sfld("scMin", "Kodas - nuo, €", dec(sc.minOrder), { mode: "decimal" })}`, { head: "Mėginukų kodas", foot: "Mėginukų kaina grąžinama nuolaidos kodu kitam užsakymui." })}
-${groupHTML(`${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" })}${sfld("giftMax", "Rašteliukas, simb.", g.noteMax, { mode: "numeric" })}`, { head: "Dovanų pakavimas" })}`;
+${groupHTML(`${sswitch("giftOn", "Siūlyti krepšelyje", g.on !== false)}${sfld("giftPrice", "Kaina, €", dec(g.price), { mode: "decimal" })}${sfld("giftMax", "Rašteliukas, simb.", g.noteMax, { mode: "numeric" })}`, { head: "Dovanų pakavimas" })}`;
     },
     read: (f, S) => {
       const next = {
         discovery: { ...(S.discovery || {}), name: f.discName.value.trim(), count: int(f, "discCount"), price: money(f, "discPrice"), text: f.discText.value.trim() },
         sampleCredit: { ...(S.sampleCredit || {}), days: int(f, "scDays"), minOrder: money(f, "scMin") },
-        gift: { ...(S.gift || {}), price: money(f, "giftPrice"), noteMax: int(f, "giftMax") }
+        gift: { ...(S.gift || {}), on: !!f.giftOn.checked, price: money(f, "giftPrice"), noteMax: int(f, "giftMax") }
       };
       return {
         next,

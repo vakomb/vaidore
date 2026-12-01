@@ -85,15 +85,17 @@ const shipLocker = () => {
   const l = state.ship.locker;
   return isLocker(m) && l && l.carrier === m.carrier && (!l.cc || l.cc === state.ship.country) ? l : null;
 };
+// v39c: dovanų pakavimą galima išjungti administravime (settings.gift.on: false) - tada jo nėra niekur
+const giftSet = () => (SET.gift && SET.gift.on !== false ? SET.gift : null);
 function sanitizeGift(v) {
-  return { on: !!v?.on && !!SET.gift, note: String(v?.note || "").slice(0, SET.gift?.noteMax || 200) };
+  return { on: !!v?.on && !!giftSet(), note: String(v?.note || "").slice(0, SET.gift?.noteMax || 200) };
 }
 const lineKey = l => (l.picks ? `${l.id}:${l.picks.join(",")}` : l.gift ? `${l.id}:${l.ml}:dovana` : `${l.id}:${l.ml}`);
 const linePrice = l => (isDisc(l.id) ? DISC.price : priceOf(BY_ID.get(l.id), l.ml));
 const cartCount = () => state.cart.reduce((n, l) => n + l.qty, 0);
 // Prekių suma be nuolaidų ir be dovanų (dovana - ne pirkinys; nuo šios sumos - nemokamo pristatymo riba, kaip serveryje)
 const cartSubtotal = () => state.cart.reduce((s, l) => s + (l.gift ? 0 : linePrice(l) * l.qty), 0);
-const giftPrice = () => (state.gift.on && state.cart.length ? SET.gift.price : 0);
+const giftPrice = () => (state.gift.on && state.cart.length && giftSet() ? giftSet().price : 0);
 // Nemokamo pristatymo riba skaičiuojama nuo prekių (be pakavimo) - taip pat ir serveryje
 const freeFrom = (cc = state.ship.country) => Number(zoneOf(cc)?.freeFrom ?? SET.freeShippingFrom);
 // v40: nemokamo pristatymo nuolaida (promo.js kind ship) - pristatymas nemokamas be ribos

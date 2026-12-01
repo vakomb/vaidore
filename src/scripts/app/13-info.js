@@ -16,7 +16,7 @@ const FAQ = () => [
       ]),
   [t("faq.ship.q"), t("faq.ship.a", { d: nb(dispatchText()) })],
   [t("faq.account.q"), t("faq.account.a")],
-  [t("faq.gift.q"), SET.gift ? t("faq.gift.a", { price: eur(SET.gift.price) }) : t("faq.gift.aNo")]
+  [t("faq.gift.q"), giftSet() ? t("faq.gift.a", { price: eur(giftSet().price) }) : t("faq.gift.aNo")]
 ];
 function infoHelpHTML() {
   const days = SET.returnDays || 14;
@@ -108,7 +108,7 @@ function infoBusinessHTML() {
   const b = SET.business || {};
   const mail = `mailto:${SET.company.email}?subject=${encodeURIComponent(t("biz.mailSubject"))}&body=${encodeURIComponent(t("biz.mailBody"))}`;
   const pts = [
-    ["box", t("biz.gifts"), t("biz.giftsText", { what: DISC ? esc(L(DISC, "name").toLowerCase()) : PERF ? t("biz.sampleSets") : t("biz.scentSets"), receipt: SET.gift ? t("biz.noReceipt") : "" })],
+    ["box", t("biz.gifts"), t("biz.giftsText", { what: DISC ? esc(L(DISC, "name").toLowerCase()) : PERF ? t("biz.sampleSets") : t("biz.scentSets"), receipt: giftSet() ? t("biz.noReceipt") : "" })],
     ["drop", t("biz.events"), nb(t(PERF ? "biz.eventsText" : "biz.eventsTextH"))],
     ["truck", t("biz.bulk"), t("biz.bulkText", { d: esc(nb(dispatchText())) })]
   ];

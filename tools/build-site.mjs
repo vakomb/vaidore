@@ -911,21 +911,33 @@ const countryNames = lang => {
   const dn = new Intl.DisplayNames([PAGE_TX[lang].locale], { type: "region" });
   return (S.countries || ["LT"]).map(cc => dn.of(cc) || cc).join(", ");
 };
-// v33i: pristatymas pagal šalis (settings.zones) - kiekviena zona: šalys, būdai su kaina ir terminu, nemokamai nuo
+// v33i: pristatymas pagal šalis (settings.zones) - kiekviena zona: šalys, būdai su kaina ir terminu, nemokamai nuo.
+// v39c: zonos - išskleidžiami blokai (<details>); naršyklėje pirkėjo šalies zona (slapukas vaidore_country iš IP - middleware.js,
+// arba krepšelyje pasirinkta šalis) atidaroma pirma, kitos - po „Kitos šalys“. Be JS - visos zonos suskleistos.
 const shippingList = lang => {
   const dn = new Intl.DisplayNames([PAGE_TX[lang].locale], { type: "region" });
   const zones = Array.isArray(S.zones) && S.zones.length ? S.zones : null;
-  if (!zones) return (CAT[lang].settings.shipping || []).map(o => `<li>${esc(o.name)} - ${TX[lang].money(Number(o.price))} (${esc(nb(o.days))})</li>`).join("");
-  return zones
+  if (!zones) return `<ul>${(CAT[lang].settings.shipping || []).map(o => `<li>${esc(o.name)} - ${TX[lang].money(Number(o.price))} (${esc(nb(o.days))})</li>`).join("")}</ul>`;
+  const items = zones
     .map(z => {
       const ms = (z.methods || []).filter(m => m.on !== false);
-      const line = ms
-        .map(m => `${esc(tr(lang, `ship.${m.carrier}.${m.kind}`))} ${TX[lang].money(Number(m.price))}${m.days ? ` (${esc(nb(tr(lang, "ship.days", { d: m.days })))})` : ""}${m.perfume === false ? ` - ${esc(tr(lang, "ship.noPerfume"))}` : ""}`)
-        .join("; ");
+      if (!ms.length) return "";
+      const rows = ms
+        .map(m => {
+          const sub = [m.days && nb(tr(lang, "ship.days", { d: m.days })), m.perfume === false && tr(lang, "ship.noPerfume")].filter(Boolean).join(" · ");
+          return `<li><span>${esc(tr(lang, `ship.${m.carrier}.${m.kind}`))}</span><b>${TX[lang].money(Number(m.price))}</b>${sub ? `<em>${esc(sub)}</em>` : ""}</li>`;
+        })
+        .join("");
+      const from = Math.min(...ms.map(m => Number(m.price)).filter(n => n >= 0));
       const free = Number(z.freeFrom ?? S.freeShippingFrom);
-      return `<li><b>${esc((z.countries || []).map(cc => dn.of(cc) || cc).join(", "))}</b>: ${line}.${free > 0 ? ` ${esc(tr(lang, "terms.freeFrom", { sum: TX[lang].money(free) }))}` : ""}</li>`;
+      const ccs = (z.countries || []).filter(cc => /^[A-Z]{2}$/.test(cc));
+      return `<details class="zone" data-cc="${ccs.join(" ")}"><summary><span class="zoneName">${esc(ccs.map(cc => dn.of(cc) || cc).join(", "))}</span><span class="zoneFrom">${esc(tr(lang, "terms.from", { sum: TX[lang].money(from) }))}</span></summary><ul class="zoneRows">${rows}</ul>${free > 0 ? `<p class="zoneFree">${esc(tr(lang, "terms.freeFrom", { sum: TX[lang].money(free) }))}</p>` : ""}</details>`;
     })
     .join("");
+  const more = esc(tr(lang, "terms.otherZones"));
+  // Mažas scenarijus be priklausomybių: šalis - slapukas (IP) → krepšelio pasirinkimas → puslapio kalba (lt - Lietuva)
+  const js = `(function(){try{var box=document.getElementById("shipZones");if(!box)return;var cc=(document.cookie.match(/(?:^|; )vaidore_country=([A-Z]{2})/)||[])[1];if(!cc){try{cc=(JSON.parse(localStorage.getItem("vaidore_ship_v1")||"{}")||{}).country}catch(e){}}if(!cc&&document.documentElement.lang==="lt")cc="LT";var zs=[].slice.call(box.querySelectorAll("details.zone"));var mine=null;zs.forEach(function(z){if(cc&&(" "+z.getAttribute("data-cc")+" ").indexOf(" "+cc+" ")>-1)mine=z});if(!mine)return;mine.open=true;mine.classList.add("mine");var rest=zs.filter(function(z){return z!==mine});if(!rest.length)return;var d=document.createElement("details");d.className="zoneMore";d.innerHTML="<summary>${more} ("+rest.length+")</summary>";var w=document.createElement("div");w.className="zoneList";rest.forEach(function(z){w.appendChild(z)});d.appendChild(w);box.insertBefore(mine,box.firstChild);box.appendChild(d)}catch(e){}})();`;
+  return `<div class="shipZones" id="shipZones">${items}</div><script>${js}<\/script>`;
 };
 const fill = (str, lang) => {
   const C = CAT[lang].settings;
