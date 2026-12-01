@@ -7,46 +7,59 @@
 const EDGE_SEL = ".rail:not(.heroRail), .catTiles, .reviews, .setRail";
 const EDGE_ART = ".art, .tileArt, .setStage";
 
-function syncEdges(el) {
+// v50: rodyklės matomos tik valdant pele / kilimėliu - telefone ir planšetėje jų nematuojame (mažiau darbo slenkant)
+const EDGE_MQ = matchMedia("(hover: hover) and (pointer: fine)");
+function measureEdges(el) {
   const host = el.parentElement;
-  const btns = el.__edges;
-  if (!host || !btns || !el.isConnected) return;
+  if (!host || !el.__edges || !el.isConnected || !EDGE_MQ.matches) return null;
   const max = el.scrollWidth - el.clientWidth;
   const on = max > 4;
-  host.toggleAttribute("data-edges", on);
-  btns[0].disabled = !on || el.scrollLeft <= 4;
-  btns[1].disabled = !on || el.scrollLeft >= max - 4;
-  if (!on) return;
+  const m = { host, on, prev: !on || el.scrollLeft <= 4, next: !on || el.scrollLeft >= max - 4 };
+  if (!on) return m;
   const hr = host.getBoundingClientRect();
   const er = el.getBoundingClientRect();
   const art = $(EDGE_ART, el);
   const ar = art && art.offsetHeight ? art.getBoundingClientRect() : er;
-  host.style.setProperty("--edgeY", `${Math.round(ar.top + ar.height / 2 - hr.top)}px`);
+  m.y = Math.round(ar.top + ar.height / 2 - hr.top);
   // v37d: rodyklė - tik tuščiame krašte (nuo ekrano krašto iki eilės), niekada ant kortelių: dydis pagal krašto plotį
   // (48 px, siaurame krašte - mažesnė, ne mažiau 32 px), centras - krašto viduryje. Kortelių dydžiai nekeičiami.
   const vw = document.documentElement.clientWidth;
   const gut = Math.min(er.left, vw - er.right);
-  const size = Math.max(32, Math.min(48, Math.floor(gut - 8)));
-  host.style.setProperty("--edgeSz", `${size}px`);
-  const half = size / 2;
-  const px = Math.max(half + 2, er.left / 2);
-  const nx = Math.min(vw - half - 2, er.right + (vw - er.right) / 2);
-  host.style.setProperty("--edgePX", `${Math.round(px - hr.left)}px`);
-  host.style.setProperty("--edgeNX", `${Math.round(nx - hr.left)}px`);
+  m.size = Math.max(32, Math.min(48, Math.floor(gut - 8)));
+  const half = m.size / 2;
+  m.px = Math.round(Math.max(half + 2, er.left / 2) - hr.left);
+  m.nx = Math.round(Math.min(vw - half - 2, er.right + (vw - er.right) / 2) - hr.left);
+  return m;
+}
+function applyEdges(el, m) {
+  if (!m) return;
+  const { host } = m;
+  host.toggleAttribute("data-edges", m.on);
+  el.__edges[0].disabled = m.prev;
+  el.__edges[1].disabled = m.next;
+  if (!m.on) return;
+  host.style.setProperty("--edgeY", `${m.y}px`);
+  host.style.setProperty("--edgeSz", `${m.size}px`);
+  host.style.setProperty("--edgePX", `${m.px}px`);
+  host.style.setProperty("--edgeNX", `${m.nx}px`);
+}
+const syncEdges = el => applyEdges(el, measureEdges(el));
+function syncEdgesAll(els) {
+  const ms = els.map(measureEdges);
+  els.forEach((el, i) => applyEdges(el, ms[i]));
 }
 
-const edgeRO = "ResizeObserver" in window ? new ResizeObserver(list =>
-        list.forEach(x => {
-          // v37: karuselė, nupiešta dar nematomame ekrane, „1/N“ ir rodykles gauna, kai tik įgauna dydį
-          const w = x.target.closest(".railWrap");
-          if (w) syncRail(w);
-          syncEdges(x.target);
-        })
-      ) : null;
+const edgeRO = "ResizeObserver" in window ? new ResizeObserver(list => {
+        // v37: karuselė, nupiešta dar nematomame ekrane, „1/N“ ir rodykles gauna, kai tik įgauna dydį
+        const els = list.map(x => x.target);
+        syncRails(els.map(el => el.closest(".railWrap")).filter(Boolean));
+        syncEdgesAll(els);
+      }) : null;
 
 function bindEdges(root = document) {
-  $$(EDGE_SEL, root).forEach(el => {
-    if (el.__edges && el.__edges[0].isConnected) return syncEdges(el);
+  const all = $$(EDGE_SEL, root);
+  all.forEach(el => {
+    if (el.__edges && el.__edges[0].isConnected) return;
     const host = el.parentElement;
     if (!host) return;
     host.classList.add("edgeHost");
@@ -65,8 +78,8 @@ function bindEdges(root = document) {
       { passive: true }
     );
     edgeRO?.observe(el);
-    syncEdges(el);
   });
+  syncEdgesAll(all);
 }
 
 document.addEventListener("click", e => {
@@ -94,5 +107,5 @@ document.addEventListener(
 let edgeT = 0;
 window.addEventListener("resize", () => {
   clearTimeout(edgeT);
-  edgeT = setTimeout(() => $$(".edgeHost > .edgeBtn.edgePrev").forEach(b => b.__edgeFor && syncEdges(b.__edgeFor)), 120);
+  edgeT = setTimeout(() => syncEdgesAll($$(".edgeHost > .edgeBtn.edgePrev").map(b => b.__edgeFor).filter(Boolean)), 120);
 });

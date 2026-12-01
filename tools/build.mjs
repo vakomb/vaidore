@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DICTS, ROUTES, CONFIG, EN_PUBLIC, URL_SRC, t } from "./i18n.mjs";
+import { lightMin } from "./minify.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
@@ -91,7 +92,9 @@ export function buildApp(opts = {}) {
         return `window.VAIDORE_PDP_I18N=Object.assign(window.VAIDORE_PDP_I18N||{},{${l}:${JSON.stringify(JSON.parse(pdpL)).replace(/</g, "\\u003c")}});window.VAIDORE_NOTES_${l.toUpperCase()}=${JSON.stringify(folded).replace(/</g, "\\u003c")};`;
       })
       .join("");
-    const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};${extra}`;
+    // v50: lengvų nuotraukų kopijų sąrašas (tools/optimize-images.py; 36-img.js)
+    const imgs = fs.existsSync(path.join(src, "data/images.json")) ? JSON.stringify(JSON.parse(read("data/images.json"))) : "{}";
+    const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};window.VAIDORE_IMGS=${imgs.replace(/</g, "\\u003c")};${extra}`;
     // v38: opts.dataSrc(js) → adresas: katalogas ir tekstai atskirame talpinamame faile (vienas visiems tos kalbos puslapiams)
     const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${l10n}`;
     return opts.dataSrc ? `<script src="${escAttr(opts.dataSrc(data))}"></script><script>${rest}</script>` : `<script>${data}${rest}</script>`;
@@ -115,7 +118,9 @@ export function appJs(dir = "scripts/app") {
   // v40: nuolaidų variklis - tas pats failas kaip serveryje (supabase/functions/_shared/promo.js), be „export“
   const promo = `// ── promo.js (supabase/functions/_shared)\n${guard("promo.js", PROMO_SRC)}\n`;
   const body = promo + files.map(f => `// ── ${f}\n${guard(`${dir}/${f}`, read(`${dir}/${f}`))}`).join("\n");
-  return `(() => {\n"use strict";\n${body}\n})();\n`;
+  // v50: be komentarų ir įtraukų (tools/minify.mjs); --pretty - kaip šaltinyje
+  const js = `(() => {\n"use strict";\n${body}\n})();\n`;
+  return pretty ? js : lightMin(js);
 }
 
 // Administravimo skydelis - atskiras failas (įkeliamas tik /admin): src/scripts/admin/*.js + src/styles/admin.css

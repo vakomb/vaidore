@@ -174,7 +174,7 @@ ${col(t("nav.family"), visibleFamilies().map(f => a(`visos-prekes?seima=${encode
 ${col(t("nav.discover"), [a("rinkiniai", t("dc.sets.name")), ...cats.map(c => a(`kategorija/${c.id}`, esc(L(c, "name"))))])}
 ${
   sp
-    ? `<a class="megaFeat" href="rinkiniai/${set.id}" data-nav style="--tint:${sp.look.tint}"><span class="art" style="--tint:transparent">${artImg(sp)}</span><span><small>${t("dc.sets.single")}</small><b>${esc(set.name)}</b><span>${esc(set.inspired ? t("set.inspired", { name: set.inspired }) : tn("dc.forms", set.items.length))}</span></span></a>`
+    ? `<a class="megaFeat" href="rinkiniai/${set.id}" data-nav style="--tint:${sp.look.tint}"><span class="art" style="--tint:transparent">${artImg(sp, { sizes: "240px" })}</span><span><small>${t("dc.sets.single")}</small><b>${esc(set.name)}</b><span>${esc(set.inspired ? t("set.inspired", { name: set.inspired }) : tn("dc.forms", set.items.length))}</span></span></a>`
     : ""
 }
 </div>`;
@@ -188,7 +188,7 @@ ${
 <div class="megaCol"><h3>${t("nav.family")}</h3>${visibleFamilies()
     .map(f => `<a href="kvepalai?seima=${encodeURIComponent(f.id)}" data-nav>${esc(L(f, "name"))}</a>`)
     .join("")}</div>
-<a class="megaFeat" href="${productUrl(hp)}" data-nav style="--tint:${hp.look.tint}"><span class="art" style="--tint:transparent">${artImg(hp)}</span><span><small>${esc(L(h, "eyebrow") || t("nav.collection"))}</small><b>${esc(L(h, "title") || L(hp, "name"))}</b><span>${esc(L(h, "text") || L(hp, "tagline"))}</span></span></a>
+<a class="megaFeat" href="${productUrl(hp)}" data-nav style="--tint:${hp.look.tint}"><span class="art" style="--tint:transparent">${artImg(hp, { sizes: "240px" })}</span><span><small>${esc(L(h, "eyebrow") || t("nav.collection"))}</small><b>${esc(L(h, "title") || L(hp, "name"))}</b><span>${esc(L(h, "text") || L(hp, "tagline"))}</span></span></a>
 </div>`;
 }
 function setMega(open) {

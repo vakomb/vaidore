@@ -13,10 +13,12 @@ function badgePill(p) {
 // Nuotrauka su fonu (JPEG - visada stačiakampė, be permatomumo): be šešėlio, kad šonuose nebūtų pilkų juostų (v15b)
 const flatImg = src => /\.jpe?g(?:[?#]|$)/i.test(src || "");
 // Paveikslas: tikra nuotrauka (images[0], WebP), jei yra; kitaip - buteliuko SVG
-function artImg(p, { eager = false } = {}) {
+// v50: lengvos WebP kopijos (imgAttrs, 36-img.js); sizes - kiek ekrano užima (numatyta - miniatiūra krepšelyje, paieškoje…)
+const CARD_SIZES = { top: "(min-width: 1024px) 340px, (min-width: 700px) 40vw, 80vw", grid: "(min-width: 1024px) 320px, (min-width: 700px) 33vw, 50vw" };
+function artImg(p, { eager = false, sizes = "120px" } = {}) {
   const src = p.images?.[0];
   return src
-    ? `<img class="photo${flatImg(src) ? " flat" : ""}" src="${esc(src)}" alt="${esc(p.name)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`
+    ? `<img class="photo${flatImg(src) ? " flat" : ""}" ${imgAttrs(src, sizes)} alt="${esc(p.name)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`
     : artSVG(p);
 }
 const defaultMl = p => (p.sizes.find(s => s.ml === BOTTLE_ML[0]) || p.sizes[0]).ml;
@@ -40,7 +42,7 @@ function cardHTML(p, opts = {}) {
   const rate = ratingOf(p);
   const top = !!opts.top;
   return `<article class="card${sold ? " sold" : ""}${top ? " nameTop" : ""}">
-<div class="art${p.images?.length ? ` hasPhoto${isPerfume(p) ? " isPerf" : ""}` : ""}" style="--tint:${p.look.tint}">${artImg(p)}${SET.cards?.badges !== false ? badgePill(p) : ""}${
+<div class="art${p.images?.length ? ` hasPhoto${isPerfume(p) ? " isPerf" : ""}` : ""}" style="--tint:${p.look.tint}">${artImg(p, { sizes: CARD_SIZES[top ? "top" : "grid"] })}${SET.cards?.badges !== false ? badgePill(p) : ""}${
     opts.heart !== false && SET.cards?.heart !== false ? heartBtn(p) : ""
   }</div>${top ? cardHeadHTML(p) : ""}
 <div class="cardTxt">${top ? "" : `<span class="cardName">${esc(p.name)}</span>${cardInspHTML(p)}`}<span class="cardPrice">${cardPriceHTML(p, sample)}</span>${

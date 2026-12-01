@@ -264,7 +264,7 @@ function inspiredHTML(p, size = "card") {
   const px = { card: 40, pd: 52, sm: 30 }[size] || 40;
   const photo = SET.inspired?.photo !== false;
   const img = p.inspiredImage
-    ? `<img src="${esc(p.inspiredImage)}" alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />`
+    ? `<img ${imgAttrs(p.inspiredImage, `${px}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />`
     : `<span class="inspL" aria-hidden="true">${esc((brand || name).charAt(0).toUpperCase())}</span>`;
   const label = esc(brand);
   return `<span class="insp insp-${size}" title="${t("insp.title", { name: esc(insp) })}">${photo ? `<span class="inspPh">${img}</span>` : ""}<span class="inspTxt">${
