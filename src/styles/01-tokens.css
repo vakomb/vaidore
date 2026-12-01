@@ -12,6 +12,12 @@
   --ink4: #a3a3a3; /* tik ikonoms ir skyrikliams, ne tekstui */
   --line: #ececec; /* plonos skiriamosios linijos */
   --line2: #d6d6d6; /* laukų ir mygtukų kontūras */
+  /* v41l: vežėjų logotipų spalvos (Omniva, DPD, LP Express) - vienintelė spalvų išimtis šalia --live ir --badge */
+  --carrier-omniva: #ff6600;
+  --carrier-dpd: #dc0032;
+  --carrier-lp: #ffcc00;
+  --carrier-ink: #ffffff;
+  --carrier-lp-ink: #111111;
   --field: #f4f4f4;
   --field-hover: #ececec;
   --hair: rgba(15, 23, 42, 0.06);

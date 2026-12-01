@@ -65,6 +65,10 @@ const shipMethods = (cc = state.ship.country) => (zoneOf(cc)?.methods || []).fil
 const isLocker = m => m?.kind === "locker";
 const curMethod = () => shipMethods().find(m => m.id === state.ship.method) || null;
 const methodName = m => (m ? t(`ship.${m.carrier}.${m.kind}`) : "");
+// v41l: vežėjo logotipas (Omniva, DPD, LP Express) - krepšelio pristatymo būduose
+const CARRIER_MARK = { omniva: "omniva", dpd: "dpd", lpexpress: "<b>LP</b><small>EXPRESS</small>" };
+const carrierMark = (m, cls = "") => (m && CARRIER_MARK[m.carrier] ? `<span class="cMark cMark-${m.carrier}${cls ? ` ${cls}` : ""}" aria-hidden="true">${CARRIER_MARK[m.carrier]}</span>` : "");
+const ccFlag = cc => (/^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : "");
 const methodDays = m => (m?.days ? nb(t("ship.days", { d: m.days })) : "");
 function sanitizeShip(v) {
   const all = ALL_COUNTRIES();
