@@ -829,5 +829,7 @@
   "pay.errName": "Įrašykite vardą ir pavardę",
   "pay.errTerms": "Pažymėkite, kad sutinkate su sąlygomis",
   "pay.errFail": "Nepavyko apmokėti - patikrinkite duomenis ir bandykite dar kartą",
+  "pay.count": "Prekių: {n}",
+  "pay.saved": "Sutaupote {sum}",
   "pay.qty": "{n} vnt."
 }

@@ -19,10 +19,13 @@
   (function () {
     var s = null;
     // v39: krepšelis išvalomas, kai apmokėta (ar patikrinti nepavyko); kol bankas tvirtina - lieka (nepavykus - pirks dar kartą)
+    // v41c: „Pirkti dabar“ (Apple Pay / Google Pay prekės puslapyje, k=1) - pirkta tik ta prekė, krepšelis lieka
+    var keep = /[?&]k=1(&|$)/.test(location.search);
     function clearCart() {
       try {
-        localStorage.removeItem("vaidore_cart_v1");
         localStorage.removeItem("vaidore_pending_v1");
+        if (keep) return;
+        localStorage.removeItem("vaidore_cart_v1");
         localStorage.removeItem("vaidore_gift_v1");
       } catch (e) {}
     }

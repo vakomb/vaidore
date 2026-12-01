@@ -1,5 +1,6 @@
 /* v41: apmokėjimas parduotuvėje (34-pay.js) - visas langas kaip iOS programėlėje: telefone iš apačios per visą ekraną,
-   kompiuteryje - centre (09-desktop.css). Viršuje - visų prekių nuotraukos ir suma, apačioje prilipęs „Mokėti“. */
+   kompiuteryje - centre (09-desktop.css). Viršuje - mokėtina suma (kompiuteryje ir prekių nuotraukos), prekės - „Peržiūrėti čekį“
+   (raudonas skaičiukas - prekių kiekis), apačioje prilipęs „Mokėti“. */
 .ckWrap {
   position: fixed;
   inset: 0;
@@ -94,6 +95,26 @@
   width: 18px;
   height: 18px;
 }
+.ckCount {
+  min-width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--badge);
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 380px) {
+  .ckRcBtn .ico {
+    display: none;
+  }
+}
 @media (hover: hover) {
   .ckBack:hover,
   .ckRcBtn:hover {
@@ -118,9 +139,9 @@
   padding: 16px 16px 28px;
 }
 
-/* Visų prekių nuotraukos vienoje eilutėje */
+/* Visų prekių nuotraukos vienoje eilutėje - tik planšetėje ir kompiuteryje (telefone - „Peržiūrėti čekį“) */
 .ckItems {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 10px;
 }
@@ -189,20 +210,37 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* Mokėtina suma - didelė, kaip programėlėje; nuolaidos - „Sutaupote …“ */
 .ckTotal {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 16px 0 4px;
-  font-size: 17px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 2px 0 2px;
+}
+.ckTotal > span {
+  flex: 1 0 100%;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--ink2);
 }
 .ckTotal b {
-  font-size: 28px;
+  margin-right: auto;
+  font-size: 40px;
   font-weight: 600;
+  line-height: 1.1;
   color: var(--ink);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ckSave {
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--sale-bg);
+  color: var(--sale);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* Apple Pay / Google Pay ir „arba“ */
@@ -304,17 +342,23 @@
   color: var(--ink3);
 }
 
-/* Pristatymas: būdas ir paštomatas vienoje kortelėje */
+/* Pristatymas: pavadinimas - būdas ir laikas, paantraštė - paštomatas ir adresas; nemokamai - paryškinta */
 .ckShip {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 12px;
   padding: 14px;
   border: 1px solid var(--line2);
   border-radius: var(--r-field);
 }
+.ckShip.plain {
+  padding: 0;
+  border: 0;
+}
 .ckShipIco {
+  grid-column: 1;
+  grid-row: 1 / span 2;
   width: 40px;
   height: 40px;
   display: grid;
@@ -326,35 +370,81 @@
   width: 22px;
   height: 22px;
 }
-.ckShipTxt {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
+.ckShipTop {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
 }
 .ckShipName {
-  font-size: 15px;
-  color: var(--ink3);
-}
-.ckShipTxt b {
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--ink);
 }
-.ckShipTxt small {
+.ckEta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--field);
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ckEta .ico {
+  width: 15px;
+  height: 15px;
+}
+.ckShipSub {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: grid;
+  gap: 1px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink3);
+  overflow-wrap: anywhere;
+}
+.ckShipSub b {
+  font-weight: 500;
   color: var(--ink2);
 }
 .ckShipEnd {
+  grid-column: 3;
+  grid-row: 1;
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: 4px;
+  padding-top: 1px;
   font-size: 16px;
+  white-space: nowrap;
 }
 .ckShipEnd b {
   font-weight: 600;
 }
-.ckShipEnd .linkBtn {
-  font-size: 15px;
+/* Skilties antraštė su „Keisti“ dešinėje */
+.ckSecHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.ckSecHead h3 {
+  margin: 0;
+}
+.ckSecHead .linkBtn {
+  font-size: 16px;
+}
+.ckFree {
+  font-weight: 700 !important;
+  color: var(--ink);
 }
 .ckEl {
   margin-top: 12px;
@@ -454,7 +544,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
 .ckSecure .ico {
@@ -513,14 +603,25 @@
   font-size: 20px;
   font-weight: 600;
 }
-.rcList {
+.rcBody {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 0 20px 18px;
+}
+.rcList {
   margin: 0;
-  padding: 0 20px;
+  padding: 0;
   list-style: none;
+}
+.rcLabel {
+  margin: 14px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink3);
 }
 .rcRow {
   display: grid;
@@ -552,9 +653,6 @@
   font-size: 14px;
   color: var(--ink3);
 }
-.rcName .rcQty {
-  color: var(--ink2);
-}
 .rcPrice {
   display: grid;
   justify-items: end;
@@ -572,8 +670,8 @@
   color: var(--sale);
 }
 .rcSums {
-  flex: none;
-  padding: 12px 20px 18px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 .rcSum {
@@ -591,6 +689,12 @@
 .rcSum.isDisc b {
   color: var(--sale);
 }
+.rcSum > span {
+  min-width: 0;
+}
+.rcSum b {
+  flex: none;
+}
 .rcSum.isTotal {
   margin-top: 6px;
   padding-top: 10px;
@@ -604,10 +708,25 @@
 }
 .rcNote {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink3);
 }
+/* v41c: Apple Pay / Google Pay mygtukai prekės puslapyje ir krepšeliuose (35-express.js) - atsiranda, kai piniginė yra */
+.xpSlot {
+  min-height: 50px;
+  animation: vdFade 0.3s ease both;
+}
+.xpSlot[hidden] {
+  display: none;
+}
+.pdBuy .xpSlot {
+  margin-top: -12px;
+}
+.payBox .xpSlot {
+  margin-top: 10px;
+}
 @media (prefers-reduced-motion: reduce) {
+  .xpSlot,
   .ck,
   .rcPanel,
   .ckWrap::before,

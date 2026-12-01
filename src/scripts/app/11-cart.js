@@ -130,8 +130,9 @@ ${gift ? `<div class="sumRow"><span>${t("cart.giftWrap")}</span><b class="money"
 ${promoCodeHTML()}
 <p class="sumNote">${t("cart.sumNote")}</p>
 </div>
-<div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.pay")}</button>
+<div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.pay")}</button>${xpSlotHTML("cart")}
 <p class="payNote">${glyph("card")}${t("cart.payNote")}</p></div></aside>`;
+  xpCart(); // v41c: Apple Pay / Google Pay - visas krepšelis
 }
 // v40: pritaikytos nuolaidos suvestinėje (dovanos - eilutėse, ne čia)
 function discountRowsHTML(pc) {
@@ -153,11 +154,12 @@ function miniHTML(added) {
   return `<header class="drawerHead"><h2 id="miniTitle">${added ? t("cart.added") : t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
 <div class="drawerBody">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div></div>
 <footer class="drawerFoot">${save > 0 ? `<div class="miniSave"><span>${t("promo.saved")}</span><b class="money">-${eur(save)}</b></div>` : ""}<div class="miniTotal"><span>${t("cart.items", { n: cartCount() })}</span><b class="money">${eur(pc.total / 100)}</b></div>
-<div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.checkout")}</button><button class="btn ghost block" type="button" data-sheet-close>${t("cart.continue")}</button></div></footer>`;
+<div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.checkout")}</button>${xpSlotHTML("mini")}<button class="btn ghost block" type="button" data-sheet-close>${t("cart.continue")}</button></div></footer>`;
 }
 function renderMini(added = null) {
   const m = $("#mini");
   m.innerHTML = miniHTML(added);
+  xpMini(); // v41c: Apple Pay / Google Pay - visas krepšelis
 }
 function openMiniCart({ added = null } = {}) {
   renderMini(added);
