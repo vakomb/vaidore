@@ -47,13 +47,14 @@ function deliveryHTML() {
   const cc = state.ship.country;
   const ms = shipMethods();
   const lk = shipLocker();
-  const country = `<button class="row" data-ship-country><span class="rowIco">${glyph("pin")}</span><span class="rowTxt">${t("ship.country")}<small${cc ? "" : ' class="warn"'}>${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</small></span><span class="chev">${glyph("chev-right")}</span></button>`;
+  // v41l: šalis - atskiras blokas virš pristatymo būdų (vėliava ir pavadinimas, „Keisti“)
+  const country = `<button class="row shipCc" data-ship-country>${cc ? `<span class="ccFlag" aria-hidden="true">${ccFlag(cc)}</span>` : `<span class="rowIco">${glyph("pin")}</span>`}<span class="rowTxt"${cc ? "" : ' class="warn"'}>${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</span><span class="ccChange">${t("common.change")}</span></button>`;
   const rows = ms
     .map(o => {
       const on = state.ship.method === o.id;
       const pick = isLocker(o) && on && (o.carrier !== "omniva" || LOCKERS_N);
       const sub = pick ? (lk ? lk.name : t("locker.choose")) : methodDays(o);
-      return `<button class="row" role="radio" aria-checked="${on}" data-ship="${esc(o.id)}"><span class="radio" aria-hidden="true"></span><span class="rowTxt">${esc(methodName(o))}<small${pick && !lk ? ' class="warn"' : ""}>${esc(sub)}</small></span><b class="money">${free ? eur(0) : eur(Number(o.price))}</b></button>${
+      return `<button class="row" role="radio" aria-checked="${on}" data-ship="${esc(o.id)}"><span class="radio" aria-hidden="true"></span>${carrierMark(o, "rowMark")}<span class="rowTxt">${esc(methodName(o))}<small${pick && !lk ? ' class="warn"' : ""}>${esc(sub)}</small></span><b class="money">${free ? eur(0) : eur(Number(o.price))}</b></button>${
         pick
           ? `<button class="row sub" data-pick-locker><span class="rowIco" style="background:#F59E0B">${glyph("locker")}</span><span class="rowTxt">${lk ? t("locker.change") : t("locker.pick")}</span><span class="chev">${glyph("chev-right")}</span></button>`
           : ""
@@ -67,7 +68,9 @@ function deliveryHTML() {
     : !ms.length
       ? t("ship.noMethods")
       : [m && (!isLocker(m) || (m.carrier === "omniva" && !LOCKERS_N)) && t("cart.addressLater"), restricted && t("ship.perfumeNote")].filter(Boolean).join(" ");
-  return `<p class="groupTitle">${t("cart.delivery")}</p><div class="group" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${country}${rows}</div>${note ? `<p class="groupNote">${esc(note)}</p>` : ""}`;
+  return `<p class="groupTitle">${t("ship.countryTitle")}</p><div class="group">${country}</div><p class="groupTitle">${t("cart.deliveryMethod")}</p>${
+    ms.length ? `<div class="group shipMethods" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${rows}</div>` : ""
+  }${note ? `<p class="groupNote">${esc(note)}</p>` : ""}`;
 }
 // Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška)
 function openCountryPicker() {

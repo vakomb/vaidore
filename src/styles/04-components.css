@@ -762,3 +762,71 @@ a.row:hover {
   gap: 10px;
   margin-top: 20px;
 }
+
+/* v41l: vežėjo logotipas (carrierMark - 05-state.js) - vežėjo spalvos plokštelė su pavadinimu; šalis - atskiras blokas */
+.cMark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  align-content: center;
+  width: 60px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--carrier-omniva);
+  color: var(--carrier-ink);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: lowercase;
+  user-select: none;
+}
+.cMark-dpd {
+  background: var(--carrier-dpd);
+  font-size: 19px;
+  letter-spacing: 0.01em;
+}
+.cMark-lpexpress {
+  background: var(--carrier-lp);
+  color: var(--carrier-lp-ink);
+  text-transform: uppercase;
+  gap: 2px;
+}
+.cMark-lpexpress b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+.cMark-lpexpress small {
+  display: block;
+  margin: 0;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: inherit;
+}
+.shipMethods .row {
+  gap: 14px;
+  min-height: 72px;
+}
+.shipCc .ccFlag {
+  flex: none;
+  width: 34px;
+  font-size: 26px;
+  line-height: 1;
+  text-align: center;
+}
+.shipCc .rowTxt {
+  font-weight: 500;
+}
+.shipCc .ccChange {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
