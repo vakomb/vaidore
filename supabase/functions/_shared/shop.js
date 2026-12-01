@@ -361,14 +361,6 @@ export function createShop(env) {
     // ta pati sesija parduotuvėje (ui_mode elements); išjungus apmokėjimą parduotuvėje - mygtukų nėra (Stripe puslapis nekuriamas)
     const express = body?.express === "product" || body?.express === "cart" ? body.express : "";
     if (express && !payOpts(S).express) return json(200, { ui: "none" });
-    // v39c: prekės nuotrauka Stripe sąraše („Duomenys“) - absoliutus https adresas (Stripe jį parsisiunčia pats)
-    const imgBase = pickSite(body?.site);
-    const imagesOf = x => {
-      const src = (Array.isArray(x?.images) ? x.images : [x?.image]).find(Boolean);
-      if (!src) return undefined;
-      const url = /^https:\/\//.test(src) ? src : /^\/\//.test(src) ? `https:${src}` : `${imgBase}/${String(src).replace(/^\.?\//, "")}`;
-      return /^https:\/\/[^/]+\.[^/]+\//.test(url) && url.length < 2000 ? [url] : undefined;
-    };
     const maxQty = S.maxQty || 10;
     const items = Array.isArray(body?.items) ? body.items.slice(0, 30) : [];
     const lines = [];
@@ -397,7 +389,6 @@ export function createShop(env) {
             product_data: {
               name: plain(`${setLoc(lang, S, ["discovery", "name"], DISC.name)} · ${DISC.count} × 2 ml`),
               description: plain(picks.map(id => loc(lang, BY_ID.get(id), "name")).join(", ")),
-              images: imagesOf(DISC) || imagesOf(BY_ID.get(picks[0])),
               metadata: { product_id: DISC.id, picks: picks.join(",") }
             }
           }
@@ -422,8 +413,7 @@ export function createShop(env) {
           unit_amount: cents(price),
           product_data: {
             name: plain(`${loc(lang, p, "name")} · ${sizeName(p, ml, lang)}`),
-            // v39d: apmokant - tik nuotrauka, pavadinimas, kiekis ir kaina (be tipo, šūkio ir natų)
-            images: imagesOf(p),
+            // v42g: Stripe puslapyje - be prekių nuotraukų (pavadinimas, kiekis ir kaina - tik „Duomenys“ sąraše)
             metadata: { product_id: p.id, ml: String(ml) }
           }
         }
