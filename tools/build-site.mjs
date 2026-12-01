@@ -238,16 +238,31 @@ async function lpexpress() {
     let raw;
     if (process.env.LPEXPRESS_FILE) raw = JSON.parse(fs.readFileSync(process.env.LPEXPRESS_FILE, "utf8"));
     else {
-      // kiekvienos šalies paštomatai atskirai (šalis - pagal sritį, jei OSM žymoje jos nėra)
+      // kiekvienos šalies paštomatai atskirai (šalis - pagal sritį, jei OSM žymoje jos nėra); Overpass serveriai
+      // būna perkrauti (502 / 504) - bandomi keli veidrodžiai, nepavykusi šalis praleidžiama
       raw = { elements: [] };
+      const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
       for (const cc of countries) {
-        const q = `[out:json][timeout:60];area["ISO3166-1"="${cc}"][admin_level=2]->.a;nwr["amenity"="parcel_locker"](area.a);out center tags;`;
-        const d = await fetch("https://overpass-api.de/api/interpreter", {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "VaidoreBuild/1.0" },
-          body: `data=${encodeURIComponent(q)}`,
-          signal: AbortSignal.timeout(60000)
-        }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
+        const q = `[out:json][timeout:60];area["ISO3166-1"="${cc}"][admin_level=2]->.a;nwr["amenity"="parcel_locker"][~"^(brand|operator|name|network)$"~"lp ?express|unisend|lietuvos pa",i](area.a);out center tags;`;
+        let d = null;
+        let last = "";
+        for (const url of MIRRORS) {
+          try {
+            d = await fetch(url, {
+              method: "POST",
+              headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "VaidoreBuild/1.0" },
+              body: `data=${encodeURIComponent(q)}`,
+              signal: AbortSignal.timeout(45000)
+            }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
+            break;
+          } catch (err) {
+            last = `${new URL(url).host}: ${err.message}`;
+          }
+        }
+        if (!d) {
+          console.warn(`! LP Express paštomatai (${cc}) - ${last}`);
+          continue;
+        }
         for (const e of d.elements || []) raw.elements.push({ ...e, cc });
       }
     }
