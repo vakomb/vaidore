@@ -4,7 +4,8 @@
 // webhook (checkout.session.completed), padėkos puslapis - tas pats. Pristatymas piniginėje: pasirinktas paštomatas arba
 // kurjerio būdai pirkėjo šalyje (adresas - iš Apple Pay / Google Pay). Mygtukas rodomas tik jei naršyklė gali mokėti
 // Apple Pay / Google Pay - kitaip niekas nekuriama; apmokėjimą parduotuvėje išjungus administravime - mygtukų nėra.
-// Sesija sukuriama, kai mygtuko vieta parodoma, ir atnaujinama pasikeitus prekėms (talpa, kiekis, krepšelis, pristatymas);
+// Rodoma, kai administravime įjungta „Apple Pay / Google Pay mygtukai“ (settings.payments.express) - nepriklauso nuo
+// apmokėjimo lango (Stripe puslapis ar parduotuvė). Sesija sukuriama, kai mygtuko vieta parodoma, ir atnaujinama pasikeitus prekėms (talpa, kiekis, krepšelis, pristatymas);
 // sesija galioja 35 min. - po 30 min. sukuriama nauja. Vietos: [data-xp] (xpSlot).
 const XP = { slots: new Map(), cache: new Map(), off: false, seq: 0 };
 const XP_TTL = 30 * 60 * 1000;
@@ -91,11 +92,15 @@ async function xpStart(name, s, body, kind) {
       layout: { maxColumns: 1, maxRows: 1, overflow: "never" }
     });
     s.el = el;
-    el.on("ready", e => {
-      const any = Object.values(e?.availablePaymentMethods || {}).some(Boolean);
+    // v41e: kurios piniginės yra - availablepaymentmethodschange (paymentMethods); senesnis Stripe.js - ready
+    const avail = pm => {
+      if (!pm || !live()) return;
+      const any = Object.values(pm).some(Boolean);
       if (!any) XP.off = true; // šioje naršyklėje piniginės nėra - sesijų daugiau nekuriame
-      if (live()) s.host.hidden = !any;
-    });
+      s.host.hidden = !any;
+    };
+    el.on("availablepaymentmethodschange", e => avail(e?.paymentMethods));
+    el.on("ready", e => avail(e?.availablePaymentMethods));
     let actions = null;
     el.on("confirm", async ev => {
       if (kind === "cart") store.set("vaidore_pending_v1", { at: Date.now(), session: data.id || null });
