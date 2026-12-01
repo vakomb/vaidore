@@ -78,6 +78,7 @@ export const TXT = {
     code_invalid: "Tokio nuolaidos kodo nėra arba jis nebegalioja",
     gift_invalid: "Dovana krepšelyje nebegalioja - atnaujinkite krepšelį",
     giftItem: "Dovana",
+    wasPrice: "Buvo {sum}",
     hello: "Sveiki",
     creditSubject: "{shop}: mėginukų kaina grąžinta - kodas {code}",
     creditBody: "<p>Ačiū, kad renkatės {shop}!</p><p>Mėginukų kainą grąžiname: įveskite kodą <b style=\"font-size:18px\">{code}</b> apmokėdami buteliuką - nuolaida {amount}, galioja iki {until}.</p>",
@@ -152,6 +153,7 @@ export const TXT = {
     code_invalid: "This discount code doesn't exist or has expired",
     gift_invalid: "The gift in your bag is no longer valid - please refresh your bag",
     giftItem: "Gift",
+    wasPrice: "Was {sum}",
     hello: "Hello",
     creditSubject: "{shop}: your sample refund code {code}",
     creditBody: "<p>Thank you for choosing {shop}!</p><p>We're refunding the price of your samples: enter the code <b style=\"font-size:18px\">{code}</b> when you buy a full bottle - {amount} off, valid until {until}.</p>",
@@ -411,13 +413,7 @@ export function createShop(env) {
           unit_amount: cents(price),
           product_data: {
             name: plain(`${loc(lang, p, "name")} · ${sizeName(p, ml, lang)}`),
-            // v39c: tipas aprašyme - tik jei jo nėra pavadinime („Kaitinamas vaškas SIDORE“ - tik šūkis)
-            description: (() => {
-              const kind = (lang === "en" ? TYPE_ONE_EN : TYPE_ONE)[p.type] || p.conc || "";
-              const tag = loc(lang, p, "tagline") || "";
-              const named = kind && String(loc(lang, p, "name") || "").toLowerCase().includes(kind.toLowerCase());
-              return plain([named ? "" : kind, tag].filter(Boolean).join(" · ")).slice(0, 250) || undefined;
-            })(),
+            // v39d: apmokant - tik nuotrauka, pavadinimas, kiekis ir kaina (be tipo, šūkio ir natų)
             images: imagesOf(p),
             metadata: { product_id: p.id, ml: String(ml) }
           }
@@ -448,12 +444,12 @@ export function createShop(env) {
         for (const [amt, q] of byAmt) {
           const pd = L.price_data.product_data;
           const gift = meta[k].gift && amt === 0;
-          const pct = r.price ? Math.round((100 * (r.price - amt)) / r.price) : 0;
-          const note = amt === r.price ? "" : gift ? `${tx(lang, "giftItem")} · ${label(meta[k].gift)}` : `${r.promos.map(label).filter(Boolean).join(" + ")} · -${pct} %`;
+          // v39d: be nuolaidos pavadinimo ir procentų - tik kaina be nuolaidos („Buvo 4,99 €“) arba „Dovana“
+          const note = amt === r.price ? "" : gift ? tx(lang, "giftItem") : tx(lang, "wasPrice", { sum: eurTxt(r.price, lang) });
           out.push({
             ...L,
             quantity: q,
-            price_data: { ...L.price_data, unit_amount: amt, product_data: { ...pd, description: plain(note ? `${note}${pd.description ? ` · ${pd.description}` : ""}` : pd.description).slice(0, 250) } }
+            price_data: { ...L.price_data, unit_amount: amt, product_data: { ...pd, description: plain(note ? `${note}${pd.description ? ` · ${pd.description}` : ""}` : pd.description || "").slice(0, 250) || undefined } }
           });
         }
       });
