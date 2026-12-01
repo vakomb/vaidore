@@ -200,8 +200,9 @@ check(b.get("line_items[2][price_data][unit_amount]") === String(Math.round(D.pr
 check(b.get("line_items[3][price_data][product_data][name]") === "Dovanų pakavimas", "checkout: dovanų pakavimo eilutė");
 check(b.get("metadata[gift_note]") === "Su gimtadieniu! <b>", "checkout: rašteliukas metaduomenyse (be eilučių lūžių)");
 check(b.get("metadata[sample_credit_cents]") === String(Math.round(cat.products.find(p => p.id === "vanor").sample * 100) + Math.round(D.price * 100)), "checkout: mėginukų suma kodui");
-check(!b.has("shipping_address_collection[allowed_countries][0]") && /55512/.test(b.get("metadata[locker]")), "checkout: paštomatas - adreso neklausiama");
-check(b.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "0" && !b.has("shipping_options[1][shipping_rate_data][type]"), "checkout: tik pasirinktas būdas, nemokamai nuo 60 €");
+check(/55512/.test(b.get("metadata[locker]")) && /Donelaičio paštomatas/.test(b.get("shipping_options[0][shipping_rate_data][display_name]")) && /55512/.test(b.get("shipping_options[0][shipping_rate_data][metadata][locker]")), "v41j checkout: pasirinktas paštomatas - pirmas Stripe pristatymo variantas su paštomatu");
+check(b.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "0" && b.get("shipping_options[0][shipping_rate_data][metadata][method]") === "omniva" && b.has("shipping_options[1][shipping_rate_data][type]") && b.get("shipping_options[1][shipping_rate_data][fixed_amount][amount]") === "0", "v41j checkout: Stripe puslapyje - visi šalies būdai (pasirinkimas ten), nemokamai nuo 60 €");
+check(b.get("shipping_address_collection[allowed_countries][0]") === "LT", "v41j checkout: tarp variantų - kurjeris, Stripe klausia adreso");
 check(b.get("success_url") === "https://vakomb.github.io/vaidore/aciu?s={CHECKOUT_SESSION_ID}", "checkout: grįžimas į tą pačią svetainę (GitHub Pages)");
 check(!b.has("customer") && !b.has("metadata[user_id]"), "checkout: svečias - be paskyros");
 // v39: apmokėjimo lango galiojimas, sąlygos, PVM kodas, mokėjimo aprašymas; Stripe Tax / sąskaitos - tik įjungus
@@ -228,7 +229,7 @@ check(cb.get("customer_update[shipping]") === "auto" && cb.get("customer_update[
 calls.length = 0;
 await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
-check(cb.get("customer") === "cus_1" && !cb.has("customer_update[shipping]") && !cb.has("shipping_address_collection[allowed_countries][0]"), "v39 checkout: prisijungęs + paštomatas - be customer_update[shipping] (Stripe jo neleidžia be adreso)");
+check(cb.get("customer") === "cus_1" && cb.get("customer_update[shipping]") === "auto" && cb.get("shipping_address_collection[allowed_countries][0]") === "LT", "v41j checkout: prisijungęs - adresas klausiamas (kurjerio variantai), customer_update[shipping] kartu");
 // v39b: įsimintas pirkėjas iš kitos Stripe paskyros (test → live) - sukuriamas naujas, apmokėjimas nelūžta
 db.profiles[0].stripe_customer = "cus_test_old";
 calls.length = 0;
@@ -354,8 +355,10 @@ calls.length = 0;
 r = await res(await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "vanor", ml: 100, qty: 2 }], shipping: { country: "LV", method: "dpd" } } })));
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
 check(r.status === 200 && cb.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "0", "zonos: nemokamo pristatymo riba - pagal šalies zoną");
+calls.length = 0;
 r = await res(await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "zv-test", ml: 200, qty: 1 }], shipping: { country: "LT", method: "lpexpress" } } })));
-check(r.status === 400 && r.body.code === "locker_needed", "zonos: LP Express be paštomato - klaida „Pasirinkite paštomatą“");
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(r.status === 200 && cb.get("shipping_options[0][shipping_rate_data][metadata][method]") === "lpexpress" && cb.get("custom_fields[0][key]") === "locker" && cb.get("custom_fields[0][optional]") === "true", "v41j zonos: LP Express be paštomato - Stripe puslapyje laukas „Paštomatas“");
 r = await res(await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "vanor", ml: 33, qty: 1 }], shipping: { country: "LT", method: "lpexpress" } } })));
 check(r.status === 400 && r.body.code === "method_perfume", "zonos: LP Express kvepalų neveža (alkoholis > 70 %) - aiški klaida");
 calls.length = 0;

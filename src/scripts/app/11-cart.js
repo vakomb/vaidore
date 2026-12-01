@@ -69,6 +69,11 @@ function deliveryHTML() {
       : [m && (!isLocker(m) || (m.carrier === "omniva" && !LOCKERS_N)) && t("cart.addressLater"), restricted && t("ship.perfumeNote")].filter(Boolean).join(" ");
   return `<p class="groupTitle">${t("cart.delivery")}</p><div class="group" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${country}${rows}</div>${note ? `<p class="groupNote">${esc(note)}</p>` : ""}`;
 }
+// v41j: krepšelio puslapyje - tik pristatymo šalis (nuo jos - Stripe pristatymo variantai), būdas - Stripe apmokėjime
+function shipCountryHTML() {
+  const cc = state.ship.country;
+  return `<p class="groupTitle">${t("cart.delivery")}</p><div class="group"><button class="row" data-ship-country><span class="rowIco">${glyph("pin")}</span><span class="rowTxt">${t("ship.country")}<small${cc ? "" : ' class="warn"'}>${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</small></span><span class="chev">${glyph("chev-right")}</span></button></div><p class="groupNote">${esc(t("cart.shipAtCheckout"))}${cc && cartHasPerfume() && (zoneOf(cc)?.methods || []).some(x => x.on !== false && x.perfume === false) ? ` ${esc(t("ship.perfumeNote"))}` : ""}</p>`;
+}
 // Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška)
 function openCountryPicker() {
   const list = ALL_COUNTRIES()
@@ -116,21 +121,20 @@ function renderCart() {
   }
   root.classList.add("has");
   const sub = cartSubtotal();
-  const sp = shipPrice();
   const gift = giftPrice();
   const pc = cartPricing();
   root.innerHTML = `<div class="cartMain">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div>
-<div class="cartOpts">${deliveryHTML()}${giftHTML()}</div></div>
+<div class="cartOpts">${shipCountryHTML()}${giftHTML()}</div></div>
 <aside class="cartSide"><div class="sum">
 <div class="sumRow"><span>${t("cart.items", { n: cartCount() })}</span><b class="money">${eur(sub)}</b></div>
 ${discountRowsHTML(pc)}
 ${gift ? `<div class="sumRow"><span>${t("cart.giftWrap")}</span><b class="money">${eur(gift)}</b></div>` : ""}
-<div class="sumRow"><span>${t("cart.delivery")}</span><b class="money">${sp === 0 ? t("common.free") : sp == null ? t("common.from", { price: eur(minShipping()) }) : eur(sp)}</b></div>
-<div class="sumRow total"><span>${t("cart.total")}</span><b class="money">${eur(pc.total / 100 + gift + (sp ?? minShipping()))}</b></div>
+<div class="sumRow"><span>${t("cart.delivery")}</span><b class="money">${shipLeft() <= 0 ? t("common.free") : t("common.from", { price: eur(minShipping()) })}</b></div>
+<div class="sumRow total"><span>${t("cart.subtotal")}</span><b class="money">${eur(pc.total / 100 + gift)}</b></div>
 ${promoCodeHTML()}
-<p class="sumNote">${t("cart.sumNote")}</p>
+<p class="sumNote">${t("cart.sumNote")} ${t("cart.shipAtCheckout")}</p>
 </div>
-<div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.pay")}</button>${xpSlotHTML("cart")}
+<div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.checkout")}</button>${xpSlotHTML("cart")}
 <p class="payNote">${glyph("card")}${t("cart.payNote")}</p></div></aside>`;
   xpCart(); // v41c: Apple Pay / Google Pay - visas krepšelis
 }
@@ -151,15 +155,13 @@ function miniHTML(added) {
 <div class="drawerBody"><div class="empty">${emptyBagSVG()}<h3>${t("cart.empty")}</h3><p>${nb(t(PERF ? "cart.emptyText" : "cart.emptyTextH"))}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("cart.continue")}</a></div></div>`;
   const pc = cartPricing();
   const save = (pc.discount - pc.applied.filter(a => a.kind === "gift").reduce((s, a) => s + a.amount, 0)) / 100;
-  // v41h: pristatymas pasirenkamas čia pat (šalis, būdas su vežėjo ženklu, paštomatas), „Apmokėti“ - iškart į Stripe
-  const sp = shipPrice();
+  // v41j: pristatymas pasirenkamas Stripe apmokėjime - čia tik prekės, tarpinė suma ir du keliai:
+  // „Pristatymas ir apmokėjimas“ (iškart į Stripe) arba „Peržiūrėti krepšelį“ (visas krepšelio puslapis)
   const gift = giftPrice();
-  const ship = sp == null ? "" : `<div class="miniRow"><span>${t("cart.delivery")}</span>${sp === 0 ? `<b class="miniFree">${t("common.free")}</b>` : `<b class="money">${eur(sp)}</b>`}</div>`;
   return `<header class="drawerHead"><h2 id="miniTitle">${added ? t("cart.added") : t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
-<div class="drawerBody">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div><div class="miniShip">${deliveryHTML()}</div></div>
-<footer class="drawerFoot">${save > 0 ? `<div class="miniSave"><span>${t("promo.saved")}</span><b class="money">-${eur(save)}</b></div>` : ""}${ship}${gift ? `<div class="miniRow"><span>${t("cart.giftWrap")}</span><b class="money">${eur(gift)}</b></div>` : ""}<div class="miniTotal"><span>${sp == null ? t("cart.items", { n: cartCount() }) : t("cart.total")}</span><b class="money">${eur(pc.total / 100 + gift + (sp ?? 0))}</b></div>
-<div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.pay")}</button>${xpSlotHTML("mini")}</div>
-<p class="miniNote">${glyph("card")}${t("cart.payNote")}</p></footer>`;
+<div class="drawerBody">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div></div>
+<footer class="drawerFoot">${save > 0 ? `<div class="miniSave"><span>${t("promo.saved")}</span><b class="money">-${eur(save)}</b></div>` : ""}${gift ? `<div class="miniRow"><span>${t("cart.giftWrap")}</span><b class="money">${eur(gift)}</b></div>` : ""}<div class="miniRow"><span>${t("cart.delivery")}</span>${shipLeft() <= 0 ? `<b class="miniFree">${t("common.free")}</b>` : `<b class="money">${t("common.from", { price: eur(minShipping()) })}</b>`}</div><div class="miniTotal"><span>${t("cart.subtotal")}</span><b class="money">${eur(pc.total / 100 + gift)}</b></div>
+<div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.checkout")}</button>${xpSlotHTML("mini")}<a class="btn ghost block" href="${absUrl("krepselis")}" data-nav data-mini-cart>${t("cart.viewCart")}</a></div></footer>`;
 }
 function renderMini(added = null) {
   const m = $("#mini");
@@ -203,15 +205,7 @@ function bindCart() {
   $("#mini").addEventListener("click", e => {
     if (onCartClick(e)) return;
     const tx = e.target instanceof Element ? e.target : null;
-    const ship = tx?.closest("[data-ship]");
-    if (ship) {
-      setShip(ship.dataset.ship);
-      if (needLocker() && !shipLocker()) openLockerPicker();
-      return;
-    }
-    if (tx?.closest("[data-pick-locker]")) return openLockerPicker();
-    if (tx?.closest("[data-ship-country]")) return openCountryPicker();
-    // v41h: iškart į apmokėjimą (Stripe puslapis arba langas parduotuvėje - pagal nustatymus)
+    // v41j: „Pristatymas ir apmokėjimas“ - iškart į Stripe (pristatymo būdas pasirenkamas ten)
     if (tx?.closest("[data-mini-pay]")) startCheckout(tx.closest("[data-mini-pay]"));
   });
   $("#cartBtn").addEventListener("click", () => openMiniCart());

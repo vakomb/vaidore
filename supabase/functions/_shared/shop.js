@@ -64,6 +64,7 @@ export const TXT = {
     bad_method: "Pasirinkite pristatymo būdą",
     method_perfume: "Šiuo būdu kvepalų siųsti negalime (juose yra alkoholio) - pasirinkite kitą",
     locker_needed: "Pasirinkite paštomatą",
+    lockerField: "Paštomatas (jei renkatės paštomatą)",
     bad_qty: "Neteisingas kiekis",
     disc_invalid: "Atradimų rinkinyje turi būti skirtingi kvapai - atnaujinkite puslapį",
     disc_out: "{name} laikinai išparduotas - pakeiskite rinkinį",
@@ -138,6 +139,7 @@ export const TXT = {
     bad_method: "Please choose a delivery method",
     method_perfume: "We can't ship perfume with this method (it contains alcohol) - please choose another",
     locker_needed: "Please choose a parcel locker",
+    lockerField: "Parcel locker (if you chose one)",
     bad_qty: "Invalid quantity",
     disc_invalid: "The discovery set must contain different fragrances - please refresh the page",
     disc_out: "{name} is temporarily sold out - please change your set",
@@ -491,15 +493,20 @@ export function createShop(env) {
     let method = asked && allowed.includes(asked) ? asked : null;
     const free = subtotal >= Number(zone.freeFrom ?? S.freeShippingFrom) || promoInfo.freeShip;
     const lk = body?.shipping?.locker;
-    const locker =
-      method?.kind === "locker" && lk
-        ? method.carrier === "omniva"
-          ? /^\d{4,6}$/.test(String(lk.zip)) && { zip: String(lk.zip), name: clean(lk.name, 120), addr: clean(lk.addr, 120), city: clean(lk.city, 60) }
-          : clean(lk.name, 120).length >= 3 && { zip: "", name: clean(lk.name, 120), addr: "", city: "" }
+    // v41j: pirkėjo įsimintas paštomatas tinka tik to paties vežėjo paštomato būdui (be vežėjo - Omniva, senesni įrašai)
+    const lockerFor = o =>
+      o?.kind === "locker" && lk && String(lk.carrier || method?.carrier || "omniva") === o.carrier
+        ? (o.carrier === "omniva"
+            ? /^\d{4,6}$/.test(String(lk.zip)) && { zip: String(lk.zip), name: clean(lk.name, 120), addr: clean(lk.addr, 120), city: clean(lk.city, 60) }
+            : clean(lk.name, 120).length >= 3 && { zip: "", name: clean(lk.name, 120), addr: "", city: "" }) || null
         : null;
+    const locker = lockerFor(method);
     // v41c: greitasis mokėjimas be pasirinkto paštomato - kurjerio būdai (adresas - iš Apple Pay / Google Pay)
     if (express && method?.kind === "locker" && !locker) method = null;
-    if (method?.kind === "locker" && method.carrier !== "omniva" && !locker) return fail(400, lang, "locker_needed");
+    // v41j: Stripe puslapyje paštomatą galima įrašyti ir pačiame apmokėjime - pasirinkti privaloma tik parduotuvės lange
+    const P = payOpts(S);
+    const inShop = (body?.ui === "elements" && P.inShop) || (express && P.express);
+    if (inShop && method?.kind === "locker" && method.carrier !== "omniva" && !locker) return fail(400, lang, "locker_needed");
     const mName = o => o.name?.trim() || tx(lang, `${o.carrier}.${o.kind}`);
     const dayRange = o => {
       const m = String(o.days || "").match(/(\d+)(?:\s*-\s*(\d+))?/);
@@ -507,10 +514,10 @@ export function createShop(env) {
     };
     // v39d: paštomatas - pačiame siuntimo būde („Omniva paštomatas · Kauno Akropolio paštomatas, Karaliaus Mindaugo pr. 49“), ne virš mygtuko
     // Stripe leidžia iki 100 ženklų: netelpa - be miesto, tada be adreso, galiausiai - nukerpama ties žodžiu
-    const rateName = o => {
+    const rateName = (o, lkr = o === method ? locker : null) => {
       const base = plain(free ? tx(lang, "free", { name: mName(o) }) : mName(o));
-      if (!locker || o !== method) return base.slice(0, 100);
-      const parts = [locker.name, locker.addr, locker.city].map(v => plain(v || "").trim()).filter(Boolean);
+      if (!lkr) return base.slice(0, 100);
+      const parts = [lkr.name, lkr.addr, lkr.city].map(v => plain(v || "").trim()).filter(Boolean);
       for (let n = parts.length; n > 0; n--) {
         const s = `${base} · ${parts.slice(0, n).join(", ")}`;
         if (s.length <= 100) return s;
@@ -518,17 +525,18 @@ export function createShop(env) {
       const s = `${base} · ${parts[0] || ""}`;
       return s.length <= 100 ? s : `${s.slice(0, 99).replace(/[\s,·]+\S*$/, "")}…`;
     };
-    const rate = o => ({
+    const lockerMeta = (o, l) => `${tx("lt", `${o.carrier}.locker`)} · ${[l.zip, l.name, [l.addr, l.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
+    // v41j: būdo duomenys - ir pačiame Stripe pristatymo variante (pirkėjas gali pakeisti Stripe puslapyje; webhook ima pasirinktą)
+    const rate = (o, lkr = o === method ? locker : null) => ({
       shipping_rate_data: {
         type: "fixed_amount",
-        display_name: rateName(o),
+        display_name: rateName(o, lkr),
         fixed_amount: { amount: free ? 0 : cents(o.price), currency },
         delivery_estimate: { minimum: { unit: "business_day", value: dayRange(o)[0] }, maximum: { unit: "business_day", value: dayRange(o)[1] } },
-        metadata: { method: o.id }
+        metadata: { method: o.id, carrier: `${o.carrier}.${o.kind}`, ...(lkr ? { locker: lockerMeta(o, lkr) } : {}) }
       }
     });
     const site = pickSite(body?.site);
-    const P = payOpts(S);
     // v39: kainos su PVM (tax_behavior: inclusive) - Stripe Tax įjungus suma nesikeičia, PVM išskiriamas kvite
     if (P.autoTax) lines.forEach(l => (l.price_data.tax_behavior = "inclusive"));
     const params = {
@@ -536,7 +544,7 @@ export function createShop(env) {
       submit_type: "pay",
       locale: lang === "en" ? "en-GB" : "lt",
       line_items: lines,
-      shipping_options: (method ? [method] : allowed.filter(m => m.kind !== "locker")).map(rate),
+      shipping_options: (method ? [method] : allowed.filter(m => m.kind !== "locker")).map(o => rate(o)),
       phone_number_collection: { enabled: true },
       // Stripe Tax ir paštomatas (be pristatymo adreso) - PVM šaliai nustatyti reikia mokėtojo adreso
       billing_address_collection: P.autoTax && locker ? "required" : "auto",
@@ -561,7 +569,7 @@ export function createShop(env) {
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
     if (locker) {
-      metadata.locker = `${tx("lt", `${method.carrier}.locker`)} · ${[locker.zip, locker.name, [locker.addr, locker.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
+      metadata.locker = lockerMeta(method, locker);
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
     }
@@ -606,7 +614,7 @@ export function createShop(env) {
       }
     }
     // v41: apmokėjimas parduotuvėje (Stripe Elements) - ta pati sesija, tik be Stripe puslapio; nepavyko - Stripe puslapis
-    if ((body?.ui === "elements" && P.inShop) || (express && P.express)) {
+    if (inShop) {
       // „Pirkti dabar“ prekės puslapyje - krepšelis po apmokėjimo neišvalomas (k=1)
       const ep = { ...params, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
       for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection"]) delete ep[k];
@@ -620,6 +628,20 @@ export function createShop(env) {
         if (express) return fail(502, lang, err.status ? "stripe_error" : "stripe_unreachable");
       }
     }
+    // v41j: pristatymas pasirenkamas Stripe puslapyje - visi šalies būdai (Stripe leidžia iki 5; anksčiau pasirinktas - pirmas,
+    // Stripe jį pažymi). Paštomatas su pirkėjo įsimintu paštomatu - jo pavadinimu; be jo - paštomatas įrašomas lauke „Paštomatas“.
+    // Kurjeriui reikia adreso - Stripe jo klausia visiems (vienas nustatymas visai sesijai); tik paštomatai su paštomatu - be adreso.
+    const hosted = allowed
+      .map(o => ({ o, l: o === method ? locker : lockerFor(o) }))
+      .sort((a, b) => (b.o === method) - (a.o === method))
+      .slice(0, 5);
+    params.shipping_options = hosted.map(x => rate(x.o, x.l));
+    if (hosted.some(x => !x.l)) params.shipping_address_collection = { allowed_countries: [cc] };
+    else delete params.shipping_address_collection;
+    if (hosted.some(x => x.o.kind === "locker" && !x.l)) {
+      params.custom_fields = [{ key: "locker", type: "text", optional: true, label: { type: "custom", custom: tx(lang, "lockerField").slice(0, 50) }, text: { maximum_length: 120 } }];
+    }
+    if (params.customer_update) params.customer_update = { name: "auto", address: "auto", ...(params.shipping_address_collection ? { shipping: "auto" } : {}) };
     try {
       let data;
       try {
@@ -688,6 +710,11 @@ export function createShop(env) {
     const m = s.metadata || {};
     const sd = s.shipping_details;
     const a = sd?.address;
+    const sr = s.shipping_cost?.shipping_rate;
+    const rm = (sr && typeof sr === "object" && sr.metadata) || {};
+    // v41j: paštomatas, įrašytas Stripe puslapio lauke (pasirinktas paštomato variantas be įsiminto paštomato)
+    const typed = plain(String((s.custom_fields || []).find(f => f.key === "locker")?.text?.value || "")).trim().slice(0, 200);
+    if (rm.method && !rm.locker && /\.locker$/.test(rm.carrier || "")) rm.locker = `${tx("lt", rm.carrier)} · ${typed || "pagal adresą (paštomatas neįrašytas)"}`;
     const order = {
       ref: orderRef(s.id),
       stripe_session: s.id,
@@ -701,10 +728,11 @@ export function createShop(env) {
       amount_total: s.amount_total || 0,
       amount_shipping: s.shipping_cost?.amount_total || 0,
       shipping: {
-        method: m.ship_method || "",
+        // v41j: Stripe puslapyje pasirinktas variantas (jo duomenys) - pirmiau už krepšelyje pasirinktą
+        method: rm.method || m.ship_method || "",
         ...(m.country ? { country: m.country } : {}),
-        ...(m.carrier ? { carrier: m.carrier } : {}),
-        ...(m.locker ? { locker: m.locker } : {}),
+        ...(rm.carrier || m.carrier ? { carrier: rm.carrier || m.carrier } : {}),
+        ...((rm.method ? rm.locker : m.locker) ? { locker: rm.method ? rm.locker : m.locker } : {}),
         ...(a ? { address: [sd.name, a.line1, a.line2, `${a.postal_code || ""} ${a.city || ""}`.trim(), a.country].filter(Boolean).join(", ") } : {})
       },
       gift: m.gift ? { note: m.gift_note || "" } : null,
@@ -721,7 +749,7 @@ export function createShop(env) {
   }
   // v41: parduotuvėje apmokėtos sesijos (paštomatas) gavėjo vardas - individual_name (tik naujoje API versijoje)
   const getSession = async id => {
-    const s = await stripe(`checkout/sessions/${id}?expand[]=line_items.data.price.product`);
+    const s = await stripe(`checkout/sessions/${id}?expand[]=line_items.data.price.product&expand[]=shipping_cost.shipping_rate`);
     if (s && !s.customer_details?.name && !s.shipping_details?.name && s.status === "complete") {
       try {
         const n = await stripe(`checkout/sessions/${id}`, { version: ELEMENTS_API });

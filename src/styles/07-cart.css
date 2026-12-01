@@ -55,19 +55,19 @@
 }
 .line {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) auto;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
-  column-gap: 18px;
-  row-gap: 14px;
+  column-gap: 16px;
+  row-gap: 10px;
   align-items: start;
-  padding: 26px 0;
+  padding: 20px 0;
 }
 .line + .line {
   border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 .line .art {
   grid-row: 1 / 3;
-  width: 100px;
+  width: 84px;
   border-radius: 6px;
 }
 .line a.art {
@@ -80,25 +80,25 @@
 .lineName a {
   display: block;
   color: #000;
-  font-size: 19.5px;
-  font-weight: 400;
+  font-size: 16.5px;
+  font-weight: 500;
   line-height: 1.3;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 .lineName small {
   display: block;
-  margin-top: 8px;
-  font-size: 17px;
+  margin-top: 5px;
+  font-size: 14.5px;
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: var(--ink2);
 }
 .linePrice {
   align-self: start;
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
+  font-size: 16.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   color: #000;
   text-align: right;
 }
@@ -112,13 +112,13 @@
 .step {
   display: inline-flex;
   align-items: center;
-  height: 58px;
-  border-radius: 18px;
-  box-shadow: inset 0 0 0 1px #000;
+  height: 42px;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px var(--line2);
 }
 .stepBtn {
-  width: 46px;
-  height: 58px;
+  width: 40px;
+  height: 42px;
   display: grid;
   place-items: center;
   color: #000;
@@ -127,13 +127,13 @@
   color: var(--ink4);
 }
 .stepBtn svg {
-  width: 19px;
-  height: 19px;
+  width: 16px;
+  height: 16px;
 }
 .step output {
-  min-width: 30px;
+  min-width: 26px;
   text-align: center;
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 400;
 }
 .unit {
@@ -191,8 +191,8 @@
 }
 .payBox .btn {
   width: 100%;
-  min-height: 63px;
-  font-size: 19.5px;
+  min-height: 56px;
+  font-size: 17px;
 }
 .payNote {
   display: flex;
@@ -212,57 +212,78 @@
   margin-top: 32px;
 }
 
-/* Mini krepšelis (šoninis langas iš dešinės, v31 - ~3/4 ekrano, dydžiai pritaikyti siauresniam langui) */
+/* Mini krepšelis (šoninis langas iš dešinės, v31 - ~3/4 ekrano). v41j - kompaktiškas: mažesnės nuotraukos, tekstai ir
+   kiekio keitikliai, be pristatymo pasirinkimo (jis - Stripe apmokėjime); apačioje - suma ir du keliai */
 .mini .drawerBody {
-  padding: 6px 20px 16px;
+  padding: 4px 18px 12px;
 }
 .mini .ship {
-  padding: 14px 16px;
+  padding: 11px 14px;
+  border-radius: 14px;
 }
 .mini .shipTxt {
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   letter-spacing: 0.01em;
 }
 .mini .shipTxt svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .mini .shipBar {
+  height: 3px;
+  margin-top: 9px;
+}
+.mini .lines {
   margin-top: 10px;
 }
 .mini .line {
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  column-gap: 14px;
-  row-gap: 12px;
-  padding: 20px 0;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 8px;
+  padding: 14px 0;
 }
 .mini .line .art {
-  width: 72px;
+  width: 60px;
+  border-radius: 5px;
 }
 .mini .lineName b,
 .mini .lineName a {
-  font-size: 16px;
-  letter-spacing: 0.04em;
+  font-size: 14px;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
 }
 .mini .lineName small {
-  margin-top: 4px;
-  font-size: 14.5px;
+  margin-top: 3px;
+  font-size: 13px;
 }
 .mini .linePrice {
-  font-size: 16.5px;
-  letter-spacing: 0.04em;
+  font-size: 14.5px;
+  letter-spacing: 0.03em;
+}
+.mini .stepper {
+  gap: 8px 12px;
 }
 .mini .step {
-  height: 46px;
-  border-radius: 15px;
+  height: 36px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px var(--line2);
 }
 .mini .stepBtn {
-  width: 42px;
-  height: 46px;
+  width: 34px;
+  height: 36px;
+}
+.mini .stepBtn svg {
+  width: 15px;
+  height: 15px;
 }
 .mini .step output {
-  font-size: 17px;
+  min-width: 22px;
+  font-size: 14.5px;
+}
+.mini .unit,
+.mini .stepper .linkBtn {
+  font-size: 13px;
 }
 .mini .empty {
   padding: 48px 4px 32px;
@@ -273,52 +294,32 @@
 .mini .empty p {
   font-size: 16px;
 }
+.mini .drawerFoot {
+  padding: 12px 18px calc(12px + var(--safeB));
+}
 .miniTotal {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 17px;
-  font-weight: 400;
+  margin: 2px 0 12px;
+  font-size: 15px;
+  font-weight: 500;
 }
 .miniTotal b {
-  font-size: 20px;
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .miniActs {
   display: grid;
   gap: 8px;
 }
-/* v41h: pristatymas mini krepšelyje (deliveryHTML) - siauresniam langui; suvestinė - pristatymas, iš viso */
-.miniShip .groupTitle {
-  margin: 22px 2px 0;
-  font-size: 15px;
-}
-.miniShip .row {
-  gap: 10px;
-  min-height: 56px;
-  padding: 11px 14px;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-}
-.miniShip .row small {
-  font-size: 13.5px;
-}
-.miniShip .row .money {
-  font-size: 15px;
-  white-space: nowrap;
-}
-.miniShip .groupNote {
-  margin: 8px 2px 0;
-  font-size: 14px;
-}
 .miniRow {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 15px;
+  margin-bottom: 4px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .miniRow b {
@@ -328,26 +329,19 @@
 .miniRow .miniFree {
   font-weight: 700;
 }
-.miniNote {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--ink3);
-  text-align: center;
-}
-.miniNote svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
+.mini .miniSave {
+  padding-bottom: 4px;
+  font-size: 14px;
 }
 .mini .btn {
-  min-height: 52px;
-  padding: 0 16px;
-  font-size: 16px;
-  letter-spacing: 0.05em;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.mini .btn svg {
+  width: 17px;
+  height: 17px;
 }
 
 /* Krepšelio puslapio viršus - kaip parfumada */
