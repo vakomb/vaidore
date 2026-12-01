@@ -151,14 +151,24 @@ function miniHTML(added) {
 <div class="drawerBody"><div class="empty">${emptyBagSVG()}<h3>${t("cart.empty")}</h3><p>${nb(t(PERF ? "cart.emptyText" : "cart.emptyTextH"))}</p><a class="btn primary" href="${shopHome()}" data-nav>${t("cart.continue")}</a></div></div>`;
   const pc = cartPricing();
   const save = (pc.discount - pc.applied.filter(a => a.kind === "gift").reduce((s, a) => s + a.amount, 0)) / 100;
+  // v41h: pristatymas pasirenkamas čia pat (šalis, būdas su vežėjo ženklu, paštomatas), „Apmokėti“ - iškart į Stripe
+  const sp = shipPrice();
+  const gift = giftPrice();
+  const ship = sp == null ? "" : `<div class="miniRow"><span>${t("cart.delivery")}</span>${sp === 0 ? `<b class="miniFree">${t("common.free")}</b>` : `<b class="money">${eur(sp)}</b>`}</div>`;
   return `<header class="drawerHead"><h2 id="miniTitle">${added ? t("cart.added") : t("cart.title")}</h2><button class="iconBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
-<div class="drawerBody">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div></div>
-<footer class="drawerFoot">${save > 0 ? `<div class="miniSave"><span>${t("promo.saved")}</span><b class="money">-${eur(save)}</b></div>` : ""}<div class="miniTotal"><span>${t("cart.items", { n: cartCount() })}</span><b class="money">${eur(pc.total / 100)}</b></div>
-<div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.checkout")}</button>${xpSlotHTML("mini")}<button class="btn ghost block" type="button" data-sheet-close>${t("cart.continue")}</button></div></footer>`;
+<div class="drawerBody">${shipBoxHTML()}${promoHintsHTML()}${promoGiftsHTML()}<div class="lines">${state.cart.map(lineHTML).join("")}</div><div class="miniShip">${deliveryHTML()}</div></div>
+<footer class="drawerFoot">${save > 0 ? `<div class="miniSave"><span>${t("promo.saved")}</span><b class="money">-${eur(save)}</b></div>` : ""}${ship}${gift ? `<div class="miniRow"><span>${t("cart.giftWrap")}</span><b class="money">${eur(gift)}</b></div>` : ""}<div class="miniTotal"><span>${sp == null ? t("cart.items", { n: cartCount() }) : t("cart.total")}</span><b class="money">${eur(pc.total / 100 + gift + (sp ?? 0))}</b></div>
+<div class="miniActs"><button class="btn primary block" type="button" data-mini-pay>${glyph("lock")}${t("cart.pay")}</button>${xpSlotHTML("mini")}</div>
+<p class="miniNote">${glyph("card")}${t("cart.payNote")}</p></footer>`;
 }
 function renderMini(added = null) {
   const m = $("#mini");
+  const y = $(".drawerBody", m)?.scrollTop || 0;
+  const was = $("#miniTitle", m)?.textContent;
   m.innerHTML = miniHTML(added);
+  // Persipiešus (pristatymas, kiekis) - ta pati slinkties vieta ir antraštė
+  if (added == null && was) $("#miniTitle", m).textContent = was;
+  if (y && $(".drawerBody", m)) $(".drawerBody", m).scrollTop = y;
   xpMini(); // v41c: Apple Pay / Google Pay - visas krepšelis
 }
 function openMiniCart({ added = null } = {}) {
@@ -192,7 +202,17 @@ function onCartClick(e) {
 function bindCart() {
   $("#mini").addEventListener("click", e => {
     if (onCartClick(e)) return;
-    if (e.target instanceof Element && e.target.closest("[data-mini-pay]")) navigate("krepselis");
+    const tx = e.target instanceof Element ? e.target : null;
+    const ship = tx?.closest("[data-ship]");
+    if (ship) {
+      setShip(ship.dataset.ship);
+      if (needLocker() && !shipLocker()) openLockerPicker();
+      return;
+    }
+    if (tx?.closest("[data-pick-locker]")) return openLockerPicker();
+    if (tx?.closest("[data-ship-country]")) return openCountryPicker();
+    // v41h: iškart į apmokėjimą (Stripe puslapis arba langas parduotuvėje - pagal nustatymus)
+    if (tx?.closest("[data-mini-pay]")) startCheckout(tx.closest("[data-mini-pay]"));
   });
   $("#cartBtn").addEventListener("click", () => openMiniCart());
   const root = $("#cartRoot");

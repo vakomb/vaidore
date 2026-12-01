@@ -772,7 +772,7 @@
   "pay.showAll": "Show all ({n})",
   "pay.toPay": "Total to pay",
   "pay.or": "or",
-  "pay.contact": "Contact",
+  "pay.contact": "Contact information",
   "pay.email": "Email",
   "pay.phone": "Phone",
   "pay.emailPh": "name@example.com",
@@ -794,7 +794,7 @@
   "pay.shipping": "Delivery",
   "pay.total": "Total",
   "pay.vatNote": "Prices include VAT",
-  "pay.company": "Buying for a company",
+  "pay.company": "I'm buying as a company",
   "pay.loading": "Preparing secure payment…",
   "pay.errEmail": "Enter your email address",
   "pay.errPhone": "Enter your phone number",
@@ -803,5 +803,10 @@
   "pay.errFail": "Payment failed - check your details and try again",
   "pay.count": "Items: {n}",
   "pay.saved": "You save {sum}",
+  "pay.dial": "Country code",
+  "pay.returns": "You can return an item within {n} days.",
+  "pay.powered": "Powered by",
+  "pay.termsShort": "Terms",
+  "pay.privacyShort": "Privacy",
   "pay.qty": "Qty {n}"
 }

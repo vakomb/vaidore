@@ -802,7 +802,7 @@
   "pay.showAll": "Rodyti visas ({n})",
   "pay.toPay": "Mokėtina suma",
   "pay.or": "arba",
-  "pay.contact": "Kontaktai",
+  "pay.contact": "Kontaktinė informacija",
   "pay.email": "El. paštas",
   "pay.phone": "Telefonas",
   "pay.emailPh": "vardas@pastas.lt",
@@ -824,7 +824,7 @@
   "pay.shipping": "Pristatymas",
   "pay.total": "Iš viso",
   "pay.vatNote": "Kainos su PVM",
-  "pay.company": "Perku įmonei",
+  "pay.company": "Perku kaip įmonė",
   "pay.loading": "Ruošiamas saugus mokėjimas…",
   "pay.errEmail": "Įrašykite el. pašto adresą",
   "pay.errPhone": "Įrašykite telefono numerį",
@@ -833,5 +833,10 @@
   "pay.errFail": "Nepavyko apmokėti - patikrinkite duomenis ir bandykite dar kartą",
   "pay.count": "Prekių: {n}",
   "pay.saved": "Sutaupote {sum}",
+  "pay.dial": "Šalies kodas",
+  "pay.returns": "Nepatikusią prekę galite grąžinti per {n} d.",
+  "pay.powered": "Platforma",
+  "pay.termsShort": "Sąlygos",
+  "pay.privacyShort": "Privatumas",
   "pay.qty": "{n} vnt."
 }

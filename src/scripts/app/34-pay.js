@@ -6,7 +6,10 @@
 // pavadinimais, suma. Pristatymas (v41c): pavadinimas - būdas + laikas („2-4 d. d.“), paantraštė - paštomatas ir adresas,
 // „Nemokamai“ - paryškinta. Toliau - Apple Pay / Google Pay, kontaktai, mokėjimo būdas.
 // v41g: kaip iOS programėlėje - pristatymas iškart po Apple Pay (vežėjo ženklas: Omniva / DPD / LP Express), kontaktai - viena
-// sugrupuota dėžutė (el. paštas, telefonas), be vardo ir pavardės laukų; skilčių antraštės - mažos, pilkos, didžiosiomis.
+// sugrupuota dėžutė (el. paštas, telefonas), be vardo ir pavardės laukų.
+// v41h: šriftai kaip Stripe puslapyje (sistemos šriftas - iPhone SF Pro, --font-system), antraštės „Kontaktinė informacija“,
+// „Mokėjimo būdas“; telefonas su šalies vėliava ir kodu (CK_DIAL, pagal pristatymo šalį); „Perku kaip įmonė“ - varnelė;
+// apačioje - sąlygos, grąžinimas, „Platforma stripe | Sąlygos · Privatumas“. Pristatymo blokas ir prilipęs „Mokėti“ - kaip v41g.
 // Nepavyko įkelti Stripe - atsarginis Stripe puslapis (startCheckout(btn, { hosted: true })). Stripe.js - tik iš js.stripe.com.
 const STRIPE_JS = "https://js.stripe.com/endive/stripe.js";
 const pay = { data: null, co: null, actions: null, els: [], busy: false, ro: null, ses: null };
@@ -46,7 +49,7 @@ function ckAppearance() {
       colorTextPlaceholder: soft,
       colorBackground: ckVar("--bg", "#ffffff"),
       colorDanger: ckVar("--red", "#be123c"),
-      fontFamily: "Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      fontFamily: ckVar("--font-system", "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"),
       fontSizeBase: "16px",
       fontWeightNormal: "400",
       fontWeightMedium: "500",
@@ -171,6 +174,29 @@ ${sum(t("pay.total"), ckMoney(T.total), " isTotal")}
 }
 // Sutaupoma suma - po mokėtina suma (tik jei yra nuolaidų)
 const ckSaveHTML = T => (T.save > 0 ? `<span class="ckSave" id="ckSave">${t("pay.saved", { sum: ckMoney(T.save) })}</span>` : "");
+// Telefono šalies kodai (ES + JK - pristatymo zonos); vėliava - emoji iš šalies kodo
+const CK_DIAL = { LT: "370", LV: "371", EE: "372", PL: "48", DE: "49", FI: "358", SE: "46", DK: "45", NL: "31", BE: "32", LU: "352", FR: "33", IE: "353", AT: "43", CZ: "420", SK: "421", HU: "36", SI: "386", HR: "385", IT: "39", ES: "34", PT: "351", GR: "30", CY: "357", MT: "356", RO: "40", BG: "359", GB: "44" };
+const ckFlag = cc => String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0)));
+const ckCcLabel = cc => `${ckFlag(cc)} +${CK_DIAL[cc]}`;
+// Įsimintas numeris „+370…“ - šalis ir vietinė dalis
+function ckSplitPhone(v, cc) {
+  const s = String(v || "").replace(/[^\d+]/g, "");
+  if (!s.startsWith("+")) return { cc, num: String(v || "") };
+  const hit = Object.entries(CK_DIAL)
+    .sort((a, b) => b[1].length - a[1].length)
+    .find(([, d]) => s.startsWith(`+${d}`));
+  return hit ? { cc: hit[0], num: s.slice(hit[1].length + 1) } : { cc, num: s };
+}
+function ckTelHTML(val) {
+  const ship = CK_DIAL[state.ship.country] ? state.ship.country : "LT";
+  const { cc, num } = ckSplitPhone(val, ship);
+  const opts = Object.keys(CK_DIAL)
+    .map(c => ({ c, n: regionName(c) }))
+    .sort((a, b) => a.n.localeCompare(b.n, LOCALE))
+    .map(({ c, n }) => `<option value="${c}"${c === cc ? " selected" : ""}>${ckFlag(c)} ${esc(n)} +${CK_DIAL[c]}</option>`)
+    .join("");
+  return `<div class="ckField ckTel"><label class="ckCc"><span id="ckCcShow">${ckCcLabel(cc)}</span>${glyph("chev-down")}<select id="ckCc" aria-label="${esc(t("pay.dial"))}">${opts}</select></label><label class="sr" for="ckPhone">${t("pay.phone")}</label><input id="ckPhone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="${esc(t("pay.phone"))}" value="${esc(num)}" /><em class="ckFieldErr" hidden></em></div>`;
+}
 function ckLinks() {
   const a = (rel, txt) => `<a href="${absUrl(rel)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
   return { terms: a("salygos", t("pay.termsLink")), privacy: a("privatumas", t("pay.privacyLink")) };
@@ -184,6 +210,7 @@ function renderPay() {
   const field = (id, label, type, val, auto, extra = "") =>
     `<label class="ckField" for="${id}"><span>${label}</span><input id="${id}" type="${type}" autocomplete="${auto}" value="${esc(val || "")}"${extra} /><em class="ckFieldErr" hidden></em></label>`;
   const ph = k => ` placeholder="${esc(t(k))}"`;
+  const lk = ckLinks();
   $("#ck").innerHTML = `<header class="ckHead">
 <button class="ckBack" type="button" data-pay-close>${glyph("x")}<span>${t("cart.title")}</span></button>
 <h2 id="ckTitle">${t("pay.title")}</h2>
@@ -198,15 +225,16 @@ ${d.terms ? `<label class="ckTerms" id="ckTermsRow"><input type="checkbox" id="c
 <section class="ckSec"><div class="ckSecHead"><h3>${t("pay.delivery")}</h3><button class="linkBtn" type="button" data-pay-close>${t("common.change")}</button></div><div id="ckShipBox">${ckShipHTML(true)}</div>${d.locker ? "" : `<div class="ckEl" id="ckAddress"><div class="ckSkel" style="height:180px"></div></div>`}</section>
 <section class="ckSec"><h3>${t("pay.contact")}</h3>
 <div class="ckBox ckGroup">
-${email ? `<div class="ckFixed"><span>${t("pay.email")}</span><b>${esc(email)}</b></div>` : field("ckEmail", t("pay.email"), "email", "", "email", ` inputmode="email" autocapitalize="off" spellcheck="false"${ph("pay.emailPh")}`)}
-${field("ckPhone", t("pay.phone"), "tel", prof.phone || "", "tel", ` inputmode="tel"${ph("pay.phonePh")}`)}
+${email ? `<div class="ckFixed"><span class="sr">${t("pay.email")}</span><b>${esc(email)}</b></div>` : field("ckEmail", t("pay.email"), "email", "", "email", ` inputmode="email" autocapitalize="off" spellcheck="false"${ph("pay.email")}`)}
+${ckTelHTML(prof.phone || "")}
 </div>
 <p class="ckHint">${t("pay.phoneHint")}</p>
 </section>
 <section class="ckSec"><h3>${t("pay.payment")}</h3><div class="ckEl" id="ckElement"><div class="ckSkel" style="height:220px"></div></div>
-${d.taxId ? `<details class="ckCompany"><summary>${t("pay.company")}</summary><div class="ckEl" id="ckTaxId"></div></details>` : ""}
+${d.taxId ? `<details class="ckCompany"><summary><i class="ckBox2" aria-hidden="true">${glyph("check")}</i>${t("pay.company")}</summary><div class="ckEl" id="ckTaxId"></div></details>` : ""}
 </section>
-${d.terms ? "" : `<p class="ckNote">${t("pay.terms", ckLinks())}</p>`}
+${d.terms ? "" : `<p class="ckNote">${t("pay.terms", lk)} ${nb(t("pay.returns", { n: SET.returnDays || 14 }))}</p>`}
+<p class="ckPowered"><span>${t("pay.powered")} <b>stripe</b></span><a href="${absUrl("salygos")}" target="_blank" rel="noopener">${t("pay.termsShort")}</a><a href="${absUrl("privatumas")}" target="_blank" rel="noopener">${t("pay.privacyShort")}</a></p>
 </div>
 </div>
 <footer class="ckBar">
@@ -285,16 +313,16 @@ function ckError(msg) {
   e.textContent = msg || "";
   e.hidden = !msg;
 }
-// Telefono numeris E.164: Lietuvoje įprasti „86…“ ir „6…“ - +370
+// Telefono numeris E.164 pagal pasirinktą šalies kodą (v41h): „8 612 34567“ (LT) → +37061234567; „+…“ - kaip įrašyta
 function normPhone(v, cc) {
   let s = String(v || "").replace(/[^\d+]/g, "");
-  if (cc === "LT" || !cc) {
-    if (/^86\d{7}$/.test(s)) s = `+370${s.slice(1)}`;
-    else if (/^6\d{7}$/.test(s)) s = `+370${s}`;
-    else if (/^3706\d{7}$/.test(s)) s = `+${s}`;
-  }
   if (/^00\d/.test(s)) s = `+${s.slice(2)}`;
-  return s;
+  if (s.startsWith("+")) return s;
+  const code = CK_DIAL[cc] || "370";
+  if (s.startsWith(code) && s.length > code.length + 6) s = s.slice(code.length);
+  else if (cc === "LT" && /^8\d{8}$/.test(s)) s = s.slice(1);
+  else s = s.replace(/^0+/, "");
+  return s ? `+${code}${s}` : "";
 }
 
 // ── Atidarymas: ekranas iškart (nuotraukos, suma), Stripe laukai - kai įsikelia ──
@@ -308,10 +336,9 @@ async function openPay(data, btn) {
     const Stripe = await loadStripeJs();
     if (pay.data !== data) return;
     const stripe = Stripe(data.pk, { locale: LANG === "en" ? "en-GB" : "lt" });
-    const fontUrl = new URL("fonts/jost-vf.woff2", document.baseURI).href;
     const co = stripe.initCheckoutElementsSdk({
       clientSecret: data.client_secret,
-      elementsOptions: { appearance: ckAppearance(), fonts: [{ family: "Jost", src: `url(${fontUrl})`, weight: "300 700", display: "swap" }] }
+      elementsOptions: { appearance: ckAppearance() }
     });
     pay.co = co;
     // Apple Pay / Google Pay - viršuje; nėra - blokas paslepiamas
@@ -410,7 +437,7 @@ function teardownPay() {
 async function submitPay() {
   if (pay.busy || !pay.actions || !pay.data) return;
   ckError("");
-  const cc = state.ship.country;
+  const cc = $("#ckCc")?.value || state.ship.country;
   const emailIn = $("#ckEmail");
   const email = emailIn ? emailIn.value.trim() : "";
   const phone = normPhone($("#ckPhone")?.value, cc);
@@ -452,6 +479,9 @@ function bindPay() {
     if (el.closest("[data-pay-receipt]")) return void openPayReceipt();
     if (el.closest("[data-rc-close]") || el === $("#ckRc")) return void closePayReceipt();
     if (el.closest("#ckBtn")) return void submitPay();
+  });
+  root.addEventListener("change", e => {
+    if (e.target?.id === "ckCc") $("#ckCcShow").textContent = ckCcLabel(e.target.value);
   });
   root.addEventListener("input", e => {
     const id = e.target?.id;

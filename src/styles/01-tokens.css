@@ -151,6 +151,7 @@
   --safeT: env(safe-area-inset-top, 0px);
 
   /* Jost - geometrinis šriftas (SIL OFL, src/public/fonts), kol įsikelia - sistemos šriftas */
+  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* v41h: apmokėjimas - kaip Stripe */
   --font: "Jost", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --track: 0.04em; /* bendras raidžių tarpas (Jost - oriau su šiek tiek erdvės) */
 }
