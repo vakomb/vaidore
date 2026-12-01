@@ -53,7 +53,6 @@ export const TXT = {
     pcs: "1 vnt.",
     gift: "Dovanų pakavimas",
     free: "{name} - nemokamai",
-    lockerMsg: "Siunta - į paštomatą: {name}.",
     locker: "Paštomatas",
     "omniva.locker": "Omniva paštomatas",
     "lpexpress.locker": "LP Express paštomatas",
@@ -128,7 +127,6 @@ export const TXT = {
     pcs: "1 pc",
     gift: "Gift wrapping",
     free: "{name} - free",
-    lockerMsg: "Delivery to parcel locker: {name}.",
     locker: "Parcel locker",
     "omniva.locker": "Omniva parcel locker",
     "lpexpress.locker": "LP Express parcel locker",
@@ -496,10 +494,16 @@ export function createShop(env) {
       const m = String(o.days || "").match(/(\d+)(?:\s*-\s*(\d+))?/);
       return m ? [Number(m[1]), Number(m[2] || m[1])] : [1, 3];
     };
+    // v39d: paštomatas - pačiame siuntimo būde („Omniva paštomatas · Kauno Akropolio paštomatas, Karaliaus Mindaugo pr. 49“), ne virš mygtuko
+    const where = o => (locker && o === method ? [locker.name, locker.addr, locker.city].filter(Boolean).join(", ") : "");
+    const rateName = o => {
+      const base = free ? tx(lang, "free", { name: mName(o) }) : mName(o);
+      return plain(where(o) ? `${base} · ${where(o)}` : base).slice(0, 100);
+    };
     const rate = o => ({
       shipping_rate_data: {
         type: "fixed_amount",
-        display_name: free ? tx(lang, "free", { name: mName(o) }) : mName(o),
+        display_name: rateName(o),
         fixed_amount: { amount: free ? 0 : cents(o.price), currency },
         delivery_estimate: { minimum: { unit: "business_day", value: dayRange(o)[0] }, maximum: { unit: "business_day", value: dayRange(o)[1] } },
         metadata: { method: o.id }
@@ -540,7 +544,6 @@ export function createShop(env) {
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
     if (locker) {
       metadata.locker = `${tx("lt", `${method.carrier}.locker`)} · ${[locker.zip, locker.name, [locker.addr, locker.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
-      params.custom_text.submit = { message: tx(lang, "lockerMsg", { name: [locker.name, locker.addr, locker.city].filter(Boolean).join(", ") }) };
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
     }
