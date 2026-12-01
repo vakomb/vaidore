@@ -4,7 +4,7 @@
 # pločiais (320 / 640 / 1024 / 1600, ne didesnės už originalą) → src/public/img/o/<raktas>-<plotis>.webp, kokybė 82.
 # Permatomas fonas išlieka (WebP su alfa). Rodymo kokybė nesikeičia: naršyklė pagal ekraną (srcset, sizes) ima tinkamo
 # dydžio kopiją, todėl 1024 px JPEG (~190 KB), rodomas 200 px kortelėje, tampa ~25 KB WebP.
-# Sąrašas - src/data/images.json: { "<šaltinis>": { k: raktas, w, h, v: [pločiai], b: [viršus, apačia, kairė, dešinė, nukirpta] } }
+# Sąrašas - src/data/images.json: { "<šaltinis>": { k: raktas, w, h, v: [pločiai], c: [kairio, dešinio krašto spalva], b: [viršus, apačia, kairė, dešinė, nukirpta] } }
 #   šaltinis - Supabase adresas be „https://…/storage/v1/object/public/products/“ (prasideda „~“) arba „img/…“;
 #   b - kategorijų plytelėms: kompozicijos ribos baltame / permatomame fone (kaip tileBox, 07-home.js) - parduotuvei
 #   nebereikia skaityti nuotraukos drobėje.
@@ -88,6 +88,14 @@ def tile_box(im):
     return [round(t / H, 4), round((b + 1) / H, 4), round(l / W, 4), round((r + 1) / W, 4), 1 if (b + 1) / H > 0.985 else 0]
 
 
+def edge_color(im):
+    # Kraštų (kairės ir dešinės 3 %) vidutinė spalva - stačios skaidrės nuotraukos fonas kompiuteryje (07-home.js, .poster)
+    rgb = im.convert("RGB").resize((100, 100), Image.BILINEAR)
+    side = lambda xs: [rgb.getpixel((x, y)) for y in range(100) for x in xs]
+    hexc = lambda px: "#%02x%02x%02x" % tuple(round(sum(p[i] for p in px) / len(px)) for i in range(3))
+    return [hexc(side((0, 1, 2))), hexc(side((97, 98, 99)))]
+
+
 def work(src):
     raw = load(src)
     # Supabase failų vardai unikalūs (niekada neperrašomi) - raktas pagal adresą; repozitorijos failams - pagal turinį
@@ -111,7 +119,7 @@ def work(src):
         b = io.BytesIO()
         r.save(b, "WEBP", quality=Q, method=6, alpha_quality=90)
         open(p, "wb").write(b.getvalue())
-    e = {"k": key, "w": w, "h": h, "v": widths}
+    e = {"k": key, "w": w, "h": h, "v": widths, "c": edge_color(im)}
     box = tile_box(im)
     if box:
         e["b"] = box

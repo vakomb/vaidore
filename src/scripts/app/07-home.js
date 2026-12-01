@@ -6,6 +6,20 @@ const sampleFrom = () => Math.min(...PRODUCTS.filter(hasSample).map(p => p.sampl
 // Pradžios skaidrės ir plytelės - iš nustatymų (25-home-config.js, administravimo skydelis „Pradžia“):
 // nuotrauka arba Vaidore scena (24-stage.js), trumpas tekstas ir VIENAS aiškus veiksmas.
 // Aukštis fiksuotas (CSS) - keičiantis skaidrėms ir kraunantis nuotraukoms niekas nepasislenka.
+// v50: stati ar kvadratinė skaidrės nuotrauka (pvz. plakatas su užrašais) kompiuteryje nebenukerpama - rodoma visa, centre,
+// o šonuose - jos pačios kraštų spalva (.poster, 12-stage.css; matmenys ir spalvos - images.json, tools/optimize-images.py)
+const hexLum = h => {
+  const n = parseInt(String(h).slice(1), 16) || 0;
+  return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+};
+function posterOf(x) {
+  const e = x.image && imgEntry(x.image);
+  if (!e || !e.c || e.w / e.h >= 1.6) return { cls: "", style: "" };
+  // Abu kraštai tamsūs - vienoda tamsesnė spalva (be rudų / pilkų dėmių šonuose)
+  let [l, r] = e.c;
+  if (hexLum(l) < 0.3 && hexLum(r) < 0.3) l = r = hexLum(l) <= hexLum(r) ? l : r;
+  return { cls: " poster", style: ` style="--pl:${l};--pr:${r}"` };
+}
 const slideBg = (x, i) => (x.image ? photoHTML(x, { eager: !i, cls: "heroStage" }) : stageHTML(x.stage, x.list, { eager: !i, cls: "heroStage" }));
 function heroHTML() {
   const slides = homeSlides();
@@ -13,14 +27,15 @@ function heroHTML() {
   return `<section class="hero" aria-roledescription="carousel" aria-label="${t("home.heroAria")}"><div class="railWrap heroWrap"><div class="rail heroRail">${slides
     .map((x, i) => {
       const H = i ? "h2" : "h1";
+      const ps = posterOf(x);
       // Tik nuotrauka: su nuoroda - visa skaidrė paspaudžiama, be nuorodos - tiesiog paveikslas; pavadinimas - skaitytuvams
       if (x.textless) {
         const tag = x.href ? "a" : "div";
-        return `<${tag} class="slide hasPhoto textless"${x.href ? ` href="${esc(x.href)}" data-nav` : ""} aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(
+        return `<${tag} class="slide hasPhoto textless${ps.cls}"${ps.style}${x.href ? ` href="${esc(x.href)}" data-nav` : ""} aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(
           x.title
         )}">${slideBg(x, i)}<${H} class="sr">${esc(x.title)}</${H}></${tag}>`;
       }
-      return `<a class="slide${x.dark ? " onDark" : ""}${x.image ? " hasPhoto" : ""}${/\n\s*\S/.test(x.text || "") ? " claims" : ""}" href="${esc(x.href)}" data-nav aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(x.title)}">${slideBg(x, i)}<div class="slideIn">
+      return `<a class="slide${x.dark ? " onDark" : ""}${x.image ? " hasPhoto" : ""}${/\n\s*\S/.test(x.text || "") ? " claims" : ""}${ps.cls}"${ps.style} href="${esc(x.href)}" data-nav aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(x.title)}">${slideBg(x, i)}<div class="slideIn">
 <div class="heroTxt">${x.eyebrow ? `<p class="eyebrow">${esc(x.eyebrow)}</p>` : ""}<${H} class="heroTitle">${esc(x.title)}</${H}>
 ${heroTextHTML(x.text)}
 ${x.cta ? `<span class="heroCta">${esc(x.cta)}${glyph("chev-right")}</span>` : ""}</div>

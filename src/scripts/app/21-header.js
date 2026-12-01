@@ -148,11 +148,15 @@ function fitHeaderNav() {
   if (!n) return;
   const items = $$("[data-fit]", n).sort((a, b) => b.dataset.fit - a.dataset.fit);
   items.forEach(a => (a.hidden = false));
+  delete n.dataset.tight;
   if (!matchMedia("(min-width: 1024px)").matches) return;
+  const over = () => n.scrollWidth > n.clientWidth + 1;
   for (const a of items) {
-    if (n.scrollWidth <= n.clientWidth + 1) break;
+    if (!over()) break;
     a.hidden = true;
   }
+  // v50: vis tiek netelpa - mažesni tarpai, tada šriftas (ne mažiau 14 px); netelpa ir taip - juosta slenkama (09-desktop.css)
+  for (let k = 1; k <= 3 && over(); k++) n.dataset.tight = String(k);
 }
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdNavT);

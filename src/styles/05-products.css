@@ -758,7 +758,7 @@
 .cardHead .cardName {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   line-height: 1.2;
   text-wrap: balance;
@@ -820,8 +820,9 @@
   border-radius: 9px;
 }
 .rail .cardHead .inspTxt {
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   font-size: 19px;
+  text-wrap: balance;
 }
 .rail .inspTxt,
 .insp-pd .inspTxt {
@@ -1287,6 +1288,9 @@
 }
 .reviews::-webkit-scrollbar {
   display: none;
+}
+.reviews {
+  justify-content: safe center;
 }
 .review {
   scroll-snap-align: start;

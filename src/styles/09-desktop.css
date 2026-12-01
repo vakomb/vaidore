@@ -290,9 +290,34 @@
     padding: 0 16px;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 0;
     min-height: var(--navH);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .hdrNavIn::-webkit-scrollbar {
+    display: none;
+  }
+  /* v50: centre, kai telpa; netelpa - pradžia kairėje, ne nukirpta (tarpai susitraukia iki 0) */
+  .hdrNavIn::before,
+  .hdrNavIn::after {
+    content: "";
+    flex: 1 1 0;
+  }
+  .hdrNavIn[data-tight="1"] {
+    --navPad: 9px;
+  }
+  .hdrNavIn[data-tight="2"] {
+    --navPad: 7px;
+    --navFs: 15px;
+  }
+  .hdrNavIn[data-tight="3"] {
+    --navPad: 6px;
+    --navFs: 14px;
+    --navLs: 0.02em;
+    padding: 0 8px;
   }
   .hdrNav a,
   .hdrNav button {
@@ -301,11 +326,12 @@
     align-items: center;
     gap: 4px;
     height: var(--navH);
+    flex: none;
     padding: 0 var(--navPad);
     color: #fff;
-    font-size: clamp(14px, 1.12vw, 16px);
+    font-size: var(--navFs, clamp(14px, 1.12vw, 16px));
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--navLs, 0.04em);
     white-space: nowrap;
   }
   .hdrNav a::after,
