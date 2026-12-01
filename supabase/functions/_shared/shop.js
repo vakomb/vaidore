@@ -495,10 +495,17 @@ export function createShop(env) {
       return m ? [Number(m[1]), Number(m[2] || m[1])] : [1, 3];
     };
     // v39d: paštomatas - pačiame siuntimo būde („Omniva paštomatas · Kauno Akropolio paštomatas, Karaliaus Mindaugo pr. 49“), ne virš mygtuko
-    const where = o => (locker && o === method ? [locker.name, locker.addr, locker.city].filter(Boolean).join(", ") : "");
+    // Stripe leidžia iki 100 ženklų: netelpa - be miesto, tada be adreso, galiausiai - nukerpama ties žodžiu
     const rateName = o => {
-      const base = free ? tx(lang, "free", { name: mName(o) }) : mName(o);
-      return plain(where(o) ? `${base} · ${where(o)}` : base).slice(0, 100);
+      const base = plain(free ? tx(lang, "free", { name: mName(o) }) : mName(o));
+      if (!locker || o !== method) return base.slice(0, 100);
+      const parts = [locker.name, locker.addr, locker.city].map(v => plain(v || "").trim()).filter(Boolean);
+      for (let n = parts.length; n > 0; n--) {
+        const s = `${base} · ${parts.slice(0, n).join(", ")}`;
+        if (s.length <= 100) return s;
+      }
+      const s = `${base} · ${parts[0] || ""}`;
+      return s.length <= 100 ? s : `${s.slice(0, 99).replace(/[\s,·]+\S*$/, "")}…`;
     };
     const rate = o => ({
       shipping_rate_data: {
