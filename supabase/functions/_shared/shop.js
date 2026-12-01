@@ -54,7 +54,7 @@ export const TXT = {
     gift: "Dovanų pakavimas",
     free: "{name} - nemokamai",
     locker: "Paštomatas",
-    lockerField: "Atsiėmimo paštomatas",
+    changeLocker: "Pakeisti paštomatą",
     "omniva.locker": "Omniva paštomatas",
     "lpexpress.locker": "LP Express paštomatas",
     "dpd.locker": "DPD Pickup paštomatas",
@@ -129,7 +129,7 @@ export const TXT = {
     gift: "Gift wrapping",
     free: "{name} - free",
     locker: "Parcel locker",
-    lockerField: "Pickup parcel locker",
+    changeLocker: "Change parcel locker",
     "omniva.locker": "Omniva parcel locker",
     "lpexpress.locker": "LP Express parcel locker",
     "dpd.locker": "DPD Pickup parcel locker",
@@ -507,15 +507,15 @@ export function createShop(env) {
       const m = String(o.days || "").match(/(\d+)(?:\s*-\s*(\d+))?/);
       return m ? [Number(m[1]), Number(m[2] || m[1])] : [1, 3];
     };
-    // v42: siuntimo būdo pavadinimas - tik būdas („Omniva paštomatas“); kaina ir pristatymo laikas Stripe rodo atskirai,
-    // paštomatas - atskiras laukas (custom_fields „locker“), ne pavadinime
-    // (parduotuvės langas ir Apple Pay / Google Pay atskiro lauko neturi - ten paštomatas lieka pavadinime)
-    const lockerText = locker ? [locker.name, locker.addr, locker.city].map(v => plain(v || "").trim()).filter(Boolean).join(", ").slice(0, 255) : "";
+    // v42b: siuntimo būdas - „Omniva paštomatas · Kauno Akropolio paštomatas“ (be „nemokamai“; kaina ir laikas - atskirai).
+    // Stripe puslapyje siuntimo skiltyje kitų elementų nėra; papildomi laukai (custom_fields) Apple Pay / Google Pay
+    // paslepia į karuselę - todėl jų nenaudojame. Pilnas adresas - parduotuvės lange ir Apple Pay / Google Pay (withLocker)
+    const lockerText = locker ? [locker.name, locker.addr, locker.city].map(v => plain(v || "").trim()).filter(Boolean).join(", ") : "";
+    const fit = s => (s.length <= 100 ? s : `${s.slice(0, 99).replace(/[\s,·]+\S*$/, "")}…`);
     const rateName = (o, withLocker) => {
       const base = plain(mName(o));
-      if (!withLocker || !locker || o !== method) return base.slice(0, 100);
-      const s = `${base} · ${lockerText}`;
-      return s.length <= 100 ? s : `${s.slice(0, 99).replace(/[\s,·]+\S*$/, "")}…`;
+      if (!locker || o !== method) return base.slice(0, 100);
+      return fit(`${base} · ${withLocker ? lockerText : plain(locker.name || "").trim() || lockerText}`);
     };
     const rate = (o, withLocker = false) => ({
       shipping_rate_data: {
@@ -560,8 +560,8 @@ export function createShop(env) {
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
     if (locker) {
-      // v42: Stripe puslapyje - atskiras laukas „Atsiėmimo paštomatas“ (užpildytas) ir gavėjo vardas, pavardė
-      params.custom_fields = [{ key: "locker", type: "text", optional: false, label: { type: "custom", custom: tx(lang, "lockerField").slice(0, 50) }, text: { default_value: lockerText } }];
+      // v42b: virš mokėjimo mygtuko - nuoroda atgal į krepšelį paštomatui pakeisti (Stripe puslapyje paštomato pervadinti negalima)
+      params.custom_text.submit = { message: `[${tx(lang, "changeLocker")}](${site}/${pathFor(lang, "krepselis")})` };
       metadata.locker = `${tx("lt", `${method.carrier}.locker`)} · ${[locker.zip, locker.name, [locker.addr, locker.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
@@ -626,16 +626,8 @@ export function createShop(env) {
     try {
       let data;
       try {
-        // v42: paštomatui - privalomas gavėjo vardas ir pavardė (name_collection - naujoje API versijoje); nepavyko - be jo
-        if (locker) {
-          try {
-            data = await stripe("checkout/sessions", { method: "POST", params: { ...params, name_collection: { individual: { enabled: true, optional: false } } }, version: ELEMENTS_API });
-          } catch (err) {
-            console.error("Stripe name_collection", err.status, err.message);
-            if (params.customer && (err.stripe?.param === "customer" || err.stripe?.code === "resource_missing")) throw err;
-          }
-        }
-        if (!data) data = await stripe("checkout/sessions", { method: "POST", params });
+        // v42b: be name_collection (nauja API versija Stripe puslapyje dubliavo „Kontaktinė informacija“) - vardą duoda kortelė / piniginė
+        data = await stripe("checkout/sessions", { method: "POST", params });
       } catch (err) {
         // v39b: Stripe atmetė pirkėją (pvz. ištrintas) - apmokėjimas vis tiek vyksta, tik su el. paštu
         if (!(params.customer && (err.stripe?.param === "customer" || err.stripe?.code === "resource_missing"))) throw err;
