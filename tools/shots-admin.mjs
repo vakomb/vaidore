@@ -21,7 +21,7 @@ const ROUTES = routes.length
   : ["admin", "admin/uzsakymai", "admin/uzsakymai/AB12CD01", "admin/kvapai", "admin/kvapai/vanor", "admin/kvapai/naujas", "admin/kvapu-sarasas", "admin/kategorijos", "admin/natos", "admin/vitrina", "admin/vitrina/skaidres", "admin/vitrina/skyriai", "admin/vitrina/plyteles", "admin/vitrina/juosta", "admin/vitrina/korteles", "admin/vitrina/puslapiai", "admin/daugiau", "admin/atsiliepimai", "admin/nustatymai/pristatymas", "admin/zurnalas"];
 const out = path.join(root, ".verify", "site-admin");
 if (process.env.NO_BUILD !== "1") {
-  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: path.join(root, "tools/fixtures/omniva-sample.json") }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: path.join(root, "tools/fixtures/omniva-sample.json"), DPD: "0" }, encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
 }
 const shotDir = path.join(root, ".verify", "shots");
