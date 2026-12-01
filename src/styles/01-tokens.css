@@ -14,7 +14,7 @@
   --line2: #d6d6d6; /* laukų ir mygtukų kontūras */
   /* v41l: vežėjų logotipų spalvos (Omniva, DPD, LP Express) - vienintelė spalvų išimtis šalia --live ir --badge */
   --carrier-omniva: #ff6600;
-  --freeShip: #15803d; /* v41n: juosta „Pritaikytas nemokamas pristatymas“ (baltas tekstas - 5:1) */
+  --freeShip: linear-gradient(90deg, #0d3b2e 0%, #1a5c47 50%, #0d3b2e 100%); /* v41n: juosta „Pritaikytas nemokamas pristatymas“ - gilus smaragdas (baltas tekstas ≥ 7:1) */
   --carrier-dpd: #dc0032;
   --carrier-lp: #ffcc00;
   --carrier-ink: #ffffff;

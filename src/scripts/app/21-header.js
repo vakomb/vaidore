@@ -139,7 +139,7 @@ function syncFreeNote() {
   bar.hidden = false;
   const el = $("#topNoteTxt");
   el.classList.remove("in");
-  el.innerHTML = `<span class="freeNote">${glyph("check")}<span>${esc(t("hdr.freeShip"))}</span></span>`;
+  el.innerHTML = `<span class="freeNote">${esc(t("hdr.freeShip"))}</span>`;
 }
 // Kompiuteryje - antra header'io eilutė (tamsi juosta su kategorijomis). v10 (kaip parfumada.lt): 16 px / 700,
 // „Moterims / Vyrams / Unisex“ - išskleidžiamame „Pagal lytį“, kad visos nuorodos tilptų vienoje eilutėje.
