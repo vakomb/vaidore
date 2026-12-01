@@ -1,0 +1,422 @@
+// 34 - Apmokėjimas parduotuvėje (v41): Stripe Elements su Checkout Sessions - be Stripe puslapio, vientisai su parduotuve.
+// Serveris (shop/checkout, ui: "elements") sukuria sesiją ir grąžina client_secret + viešą raktą; kainas, nuolaidas ir
+// pristatymą skaičiuoja serveris (tas pats kaip Stripe puslapyje). Ekranas - visas langas kaip iOS programėlėje:
+// visų prekių nuotraukos (netelpa - „Rodyti visas (N)“), „Peržiūrėti čekį“ (nuotrauka, pavadinimas, kiekis, kaina; nuolaida -
+// perbraukta sena kaina), Apple Pay / Google Pay, kontaktai, pristatymas (paštomatas - pačiame būde), mokėjimo būdas.
+// Nepavyko įkelti Stripe - atsarginis Stripe puslapis (startCheckout(btn, { hosted: true })). Stripe.js - tik iš js.stripe.com.
+const STRIPE_JS = "https://js.stripe.com/endive/stripe.js";
+const pay = { data: null, co: null, actions: null, els: [], busy: false, ro: null, ses: null };
+const ckBusy = () => pay.busy;
+
+function loadStripeJs() {
+  if (window.Stripe) return Promise.resolve(window.Stripe);
+  if (loadStripeJs.p) return loadStripeJs.p;
+  loadStripeJs.p = new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = STRIPE_JS;
+    s.async = true;
+    s.onload = () => (window.Stripe ? ok(window.Stripe) : no(new Error("Stripe.js")));
+    s.onerror = () => {
+      loadStripeJs.p = null;
+      s.remove();
+      no(new Error("Stripe.js"));
+    };
+    document.head.appendChild(s);
+  });
+  return loadStripeJs.p;
+}
+
+// Stripe laukų išvaizda - iš tų pačių dizaino kintamųjų (01-tokens.css), šriftas Jost
+const ckVar = (name, fb) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb;
+function ckAppearance() {
+  const ink = ckVar("--ink", "#121212");
+  const brand = ckVar("--brand", "#111111");
+  const line = ckVar("--line2", "#d6d6d6");
+  const soft = ckVar("--ink3", "#6b6b6b");
+  return {
+    theme: "stripe",
+    variables: {
+      colorPrimary: brand,
+      colorText: ink,
+      colorTextSecondary: soft,
+      colorTextPlaceholder: soft,
+      colorBackground: ckVar("--bg", "#ffffff"),
+      colorDanger: ckVar("--red", "#be123c"),
+      fontFamily: "Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      fontSizeBase: "16px",
+      fontWeightNormal: "400",
+      fontWeightMedium: "500",
+      borderRadius: "12px",
+      spacingUnit: "4px",
+      gridRowSpacing: "14px",
+      focusBoxShadow: `0 0 0 3px ${ckVar("--brand-ring", "rgba(17,17,17,.14)")}`,
+      focusOutline: "none"
+    },
+    rules: {
+      ".Input": { border: `1px solid ${line}`, boxShadow: "none", padding: "14px" },
+      ".Input:focus": { borderColor: brand },
+      ".Label": { fontWeight: "500", color: ink },
+      ".Tab, .AccordionItem, .PickerItem": { border: `1px solid ${line}`, boxShadow: "none" },
+      ".Tab--selected, .PickerItem--selected": { borderColor: brand, boxShadow: `0 0 0 1px ${brand}` }
+    }
+  };
+}
+
+// ── Duomenys ekranui: krepšelio eilutės (ta pati nuolaidų logika kaip serverio - promo.js) ──
+function ckRows() {
+  return state.cart.map(l => {
+    const disc = isDisc(l.id);
+    const p = disc ? BY_ID.get(l.picks[0]) : BY_ID.get(l.id);
+    const pl = pricedLine(l);
+    const full = linePrice(l) * l.qty;
+    const now = l.gift ? 0 : pl ? pl.total / 100 : full;
+    const name = disc ? DISC.name : p ? p.name : "";
+    const sub = disc ? "" : p ? sizeLabel(l.ml, p) : "";
+    return { key: lineKey(l), p, name, sub, qty: l.qty, full, now, gift: !!l.gift };
+  });
+}
+const ckMoney = c => eur(c / 100);
+// Sesijos (Stripe) sumos centais; nėra - vietinis skaičiavimas
+function ckTotals() {
+  const rows = ckRows();
+  const items = rows.reduce((s, r) => s + r.full, 0);
+  const now = rows.reduce((s, r) => s + r.now, 0);
+  const ship = shipPrice() || 0;
+  const tot = pay.ses?.total || {};
+  const cents = x => (x && Number.isFinite(Number(x.minorUnitsAmount)) ? Number(x.minorUnitsAmount) : null);
+  const total = cents(tot.total) ?? Math.round((now + ship + giftPrice()) * 100);
+  const shipping = cents(tot.shippingRate) ?? Math.round(ship * 100);
+  return { items: Math.round(items * 100), discount: Math.round((items - now) * 100), shipping, gift: Math.round(giftPrice() * 100), total };
+}
+
+// ── Piešimas ──
+function ckThumbsHTML(rows) {
+  return rows
+    .map(
+      r =>
+        `<span class="ckThumb" style="--tint:${r.p?.look?.tint || "transparent"}">${r.p ? artImg(r.p, { eager: true }) : ""}${r.qty > 1 ? `<i class="ckQty">${r.qty}</i>` : ""}</span>`
+    )
+    .join("");
+}
+function ckReceiptHTML() {
+  const rows = ckRows();
+  const T = ckTotals();
+  const row = r => `<li class="rcRow">
+<span class="ckThumb sm" style="--tint:${r.p?.look?.tint || "transparent"}">${r.p ? artImg(r.p) : ""}</span>
+<span class="rcName"><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(nb(r.sub))}</small>` : ""}<small class="rcQty">${esc(t("pay.qty", { n: r.qty }))}</small></span>
+<span class="rcPrice">${r.now < r.full - 0.004 ? `<s class="money">${eur(r.full)}</s>` : ""}<b class="money">${r.gift ? t("common.free") : eur(r.now)}</b></span>
+</li>`;
+  const sum = (label, v, cls = "") => `<div class="rcSum${cls}"><span>${label}</span><b class="money">${v}</b></div>`;
+  return `<div class="rcPanel" role="dialog" aria-modal="true" aria-labelledby="rcTitle" tabindex="-1">
+<div class="grabber" aria-hidden="true"></div>
+<header class="rcHead"><h3 id="rcTitle">${t("pay.receiptTitle")}</h3><button class="roundBtn" type="button" data-rc-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
+<ul class="rcList">${rows.map(row).join("")}</ul>
+<div class="rcSums">
+${sum(t("pay.items"), ckMoney(T.items))}
+${T.discount > 0 ? sum(t("pay.discount"), `-${ckMoney(T.discount)}`, " isDisc") : ""}
+${T.gift > 0 ? sum(t("cart.giftWrap"), ckMoney(T.gift)) : ""}
+${sum(t("pay.shipping"), T.shipping ? ckMoney(T.shipping) : t("common.free"))}
+${sum(t("pay.total"), ckMoney(T.total), " isTotal")}
+<p class="rcNote">${t("pay.vatNote")}</p>
+</div>
+</div>`;
+}
+function ckDeliveryHTML() {
+  const m = curMethod();
+  const lk = pay.data.locker ? shipLocker() : null;
+  const T = ckTotals();
+  const where = lk ? `<b>${esc(lk.name || "")}</b>${[lk.addr, lk.city].filter(Boolean).length ? `<small>${esc([lk.addr, lk.city].filter(Boolean).join(", "))}</small>` : ""}` : "";
+  return `<div class="ckShip">
+<span class="ckShipIco">${glyph(lk ? "locker" : "truck")}</span>
+<span class="ckShipTxt"><span class="ckShipName">${esc(methodName(m))}${m?.days ? ` · ${methodDays(m)}` : ""}</span>${where}</span>
+<span class="ckShipEnd"><b class="money">${T.shipping ? ckMoney(T.shipping) : t("common.free")}</b><button class="linkBtn" type="button" data-pay-close>${t("common.change")}</button></span>
+</div>`;
+}
+function ckLinks() {
+  const a = (rel, txt) => `<a href="${absUrl(rel)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+  return { terms: a("salygos", t("pay.termsLink")), privacy: a("privatumas", t("pay.privacyLink")) };
+}
+function renderPay() {
+  const d = pay.data;
+  const rows = ckRows();
+  const T = ckTotals();
+  const prof = auth.profile || {};
+  const email = auth.user?.email || "";
+  const field = (id, label, type, val, auto, extra = "") =>
+    `<label class="ckField" for="${id}"><span>${label}</span><input id="${id}" type="${type}" autocomplete="${auto}" value="${esc(val || "")}"${extra} /><em class="ckFieldErr" hidden></em></label>`;
+  $("#ck").innerHTML = `<header class="ckHead">
+<button class="ckBack" type="button" data-pay-close>${glyph("x")}<span>${t("cart.title")}</span></button>
+<h2 id="ckTitle">${t("pay.title")}</h2>
+<button class="ckRcBtn" type="button" data-pay-receipt>${glyph("doc")}<span>${t("pay.receipt")}</span></button>
+</header>
+<div class="ckScroll" id="ckScroll">
+<div class="ckInner">
+<div class="ckItems"><div class="ckThumbs" id="ckThumbs">${ckThumbsHTML(rows)}</div><button class="ckAll" type="button" data-pay-receipt hidden>${t("pay.showAll", { n: rows.length })}</button></div>
+<div class="ckTotal"><span>${t("pay.toPay")}</span><b class="money" id="ckTotal">${ckMoney(T.total)}</b></div>
+${d.terms ? `<label class="ckTerms" id="ckTermsRow"><input type="checkbox" id="ckTerms" /><span>${t("pay.termsAccept", ckLinks())}</span></label>` : ""}
+<div class="ckExpress" id="ckExpressWrap"><div id="ckExpress"><div class="ckSkel" style="height:50px"></div></div><div class="ckOr" hidden><span>${t("pay.or")}</span></div></div>
+<section class="ckSec"><h3>${t("pay.contact")}</h3>
+<div class="ckBox">
+${email ? `<div class="ckFixed"><span>${t("pay.email")}</span><b>${esc(email)}</b></div>` : field("ckEmail", t("pay.email"), "email", "", "email", ' inputmode="email" autocapitalize="off" spellcheck="false"')}
+${field("ckPhone", t("pay.phone"), "tel", prof.phone || "", "tel", ' inputmode="tel"')}
+${d.locker ? field("ckName", t("pay.name"), "text", prof.name || "", "name") : ""}
+<p class="ckHint">${t("pay.phoneHint")}</p>
+</div></section>
+<section class="ckSec"><h3>${t("pay.delivery")}</h3>${ckDeliveryHTML()}${d.locker ? "" : `<div class="ckEl" id="ckAddress"><div class="ckSkel" style="height:180px"></div></div>`}</section>
+<section class="ckSec"><h3>${t("pay.payment")}</h3><div class="ckEl" id="ckElement"><div class="ckSkel" style="height:220px"></div></div>
+${d.taxId ? `<details class="ckCompany"><summary>${t("pay.company")}</summary><div class="ckEl" id="ckTaxId"></div></details>` : ""}
+</section>
+${d.terms ? "" : `<p class="ckNote">${t("pay.terms", ckLinks())}</p>`}
+</div>
+</div>
+<footer class="ckBar">
+<p class="ckErr" id="ckErr" role="alert" hidden></p>
+<button class="btn primary ckBtn" type="button" id="ckBtn" disabled>${glyph("lock")}<span>${t("pay.pay", { sum: ckMoney(T.total) })}</span></button>
+<p class="ckSecure">${glyph("shield")}<span>${t("pay.secure")}</span></p>
+</footer>
+<div class="ckRc" id="ckRc" hidden></div>`;
+  hydrateIcons($("#ck"));
+  fitPayThumbs();
+}
+// Visos nuotraukos vienoje eilutėje; netelpa - matomos tiek, kiek telpa, ir „Rodyti visas (N)“
+function fitPayThumbs() {
+  const box = $("#ckThumbs");
+  const all = $(".ckAll", $("#ck"));
+  if (!box || !all) return;
+  const items = $$(".ckThumb", box);
+  items.forEach(x => (x.hidden = false));
+  all.hidden = false;
+  const fitsAll = () => box.scrollWidth <= box.clientWidth + 1;
+  all.hidden = true;
+  if (fitsAll()) return;
+  all.hidden = false;
+  for (let i = items.length - 1; i > 0 && !fitsAll(); i--) items[i].hidden = true;
+}
+function updatePay() {
+  if (!pay.data || !$("#ckBtn")) return;
+  const T = ckTotals();
+  $("#ckTotal").textContent = ckMoney(T.total);
+  if (!pay.busy) $("#ckBtn span").textContent = t("pay.pay", { sum: ckMoney(T.total) });
+  if (!$("#ckRc").hidden) $("#ckRc").innerHTML = ckReceiptHTML();
+}
+
+// ── Čekis: lapas apačioje (telefone) / centre (kompiuteryje), pačiame apmokėjimo lange ──
+function openPayReceipt() {
+  const rc = $("#ckRc");
+  rc.innerHTML = ckReceiptHTML();
+  hydrateIcons(rc);
+  rc.hidden = false;
+  rc.classList.remove("closing");
+  requestAnimationFrame(() => $(".rcPanel", rc)?.focus({ preventScroll: true }));
+}
+function closePayReceipt() {
+  const rc = $("#ckRc");
+  if (!rc || rc.hidden) return;
+  if (reduceMotion()) return void (rc.hidden = true);
+  rc.classList.add("closing");
+  setTimeout(() => {
+    rc.hidden = true;
+    rc.classList.remove("closing");
+  }, 220);
+}
+
+// ── Klaidos prie laukų ──
+function ckFieldErr(id, msg) {
+  const inp = $(`#${id}`);
+  const em = inp?.closest(".ckField")?.querySelector(".ckFieldErr");
+  if (em) {
+    em.textContent = msg || "";
+    em.hidden = !msg;
+  }
+  inp?.classList.toggle("bad", !!msg);
+  if (msg) {
+    inp?.focus();
+    inp?.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+  return !msg;
+}
+function ckError(msg) {
+  const e = $("#ckErr");
+  if (!e) return;
+  e.textContent = msg || "";
+  e.hidden = !msg;
+}
+// Telefono numeris E.164: Lietuvoje įprasti „86…“ ir „6…“ - +370
+function normPhone(v, cc) {
+  let s = String(v || "").replace(/[^\d+]/g, "");
+  if (cc === "LT" || !cc) {
+    if (/^86\d{7}$/.test(s)) s = `+370${s.slice(1)}`;
+    else if (/^6\d{7}$/.test(s)) s = `+370${s}`;
+    else if (/^3706\d{7}$/.test(s)) s = `+${s}`;
+  }
+  if (/^00\d/.test(s)) s = `+${s.slice(2)}`;
+  return s;
+}
+
+// ── Atidarymas: ekranas iškart (nuotraukos, suma), Stripe laukai - kai įsikelia ──
+async function openPay(data, btn) {
+  teardownPay();
+  pay.data = data;
+  pay.busy = false;
+  renderPay();
+  showOverlay("pay", { onClose: teardownPay });
+  try {
+    const Stripe = await loadStripeJs();
+    if (pay.data !== data) return;
+    const stripe = Stripe(data.pk, { locale: LANG === "en" ? "en-GB" : "lt" });
+    const fontUrl = new URL("fonts/jost-vf.woff2", document.baseURI).href;
+    const co = stripe.initCheckoutElementsSdk({
+      clientSecret: data.client_secret,
+      elementsOptions: { appearance: ckAppearance(), fonts: [{ family: "Jost", src: `url(${fontUrl})`, weight: "300 700", display: "swap" }] }
+    });
+    pay.co = co;
+    // Apple Pay / Google Pay - viršuje; nėra - blokas paslepiamas
+    const ex = co.createExpressCheckoutElement({
+      buttonHeight: 50,
+      buttonTheme: { applePay: "black", googlePay: "black" },
+      buttonType: { applePay: "buy", googlePay: "buy" },
+      paymentMethods: { applePay: "auto", googlePay: "auto", link: "never", paypal: "never", amazonPay: "never", klarna: "never" },
+      layout: { maxColumns: 1, maxRows: 2, overflow: "never" }
+    });
+    ex.on("ready", e => {
+      const any = Object.values(e?.availablePaymentMethods || {}).some(Boolean);
+      const w = $("#ckExpressWrap");
+      if (!w) return;
+      w.classList.toggle("none", !any);
+      $(".ckOr", w).hidden = !any;
+    });
+    ex.on("confirm", async ev => {
+      pay.busy = true;
+      store.set("vaidore_pending_v1", { at: Date.now(), session: data.id || null });
+      const r = await pay.actions?.confirm({ expressCheckoutConfirmEvent: ev });
+      if (r?.type === "error") {
+        pay.busy = false;
+        ckError(r.error?.message || t("pay.errFail"));
+      }
+    });
+    $("#ckExpress").innerHTML = "";
+    ex.mount("#ckExpress");
+    pay.els.push(ex);
+    if (!data.locker) {
+      const addr = co.createShippingAddressElement({ display: { name: "full" } });
+      $("#ckAddress").innerHTML = "";
+      addr.mount("#ckAddress");
+      pay.els.push(addr);
+    }
+    const pe = co.createPaymentElement({
+      layout: { type: "accordion", defaultCollapsed: false, radios: true, spacedAccordionItems: true },
+      fields: { billingDetails: { email: "never", phone: "never" } },
+      wallets: { applePay: "never", googlePay: "never" }
+    });
+    $("#ckElement").innerHTML = "";
+    pe.mount("#ckElement");
+    pay.els.push(pe);
+    if (data.taxId && $("#ckTaxId")) {
+      const tax = co.createTaxIdElement?.({ visibility: "always" });
+      if (tax) {
+        tax.mount("#ckTaxId");
+        pay.els.push(tax);
+      } else $(".ckCompany")?.remove();
+    }
+    const lr = await co.loadActions();
+    if (pay.data !== data) return;
+    if (lr.type === "error") throw lr.error;
+    pay.actions = lr.actions;
+    pay.ses = pay.actions.getSession();
+    co.on("change", s => {
+      pay.ses = s;
+      updatePay();
+    });
+    updatePay();
+    $("#ckBtn").disabled = false;
+    track("Atidarė apmokėjimą", { suma: Math.round(ckTotals().total / 100) });
+  } catch (err) {
+    if (pay.data !== data) return;
+    logError("pay", err);
+    // Stripe laukai neįsikėlė - tas pats pirkinys Stripe puslapyje
+    finishOverlay();
+    teardownPay();
+    startCheckout(btn, { hosted: true });
+  }
+}
+function teardownPay() {
+  for (const el of pay.els) {
+    try {
+      el.destroy?.();
+    } catch {}
+  }
+  pay.els = [];
+  pay.ro?.disconnect();
+  pay.ro = null;
+  pay.co = null;
+  pay.actions = null;
+  pay.ses = null;
+  pay.busy = false;
+  pay.data = null;
+}
+
+async function submitPay() {
+  if (pay.busy || !pay.actions || !pay.data) return;
+  ckError("");
+  const cc = state.ship.country;
+  const emailIn = $("#ckEmail");
+  const email = emailIn ? emailIn.value.trim() : "";
+  const phone = normPhone($("#ckPhone")?.value, cc);
+  const name = ($("#ckName")?.value || "").trim().replace(/\s+/g, " ");
+  if (emailIn && !ckFieldErr("ckEmail", /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? "" : t("pay.errEmail"))) return;
+  if (!ckFieldErr("ckPhone", phone.replace(/\D/g, "").length >= 7 ? "" : t("pay.errPhone"))) return;
+  if (pay.data.locker && !ckFieldErr("ckName", name.split(" ").length >= 2 ? "" : t("pay.errName"))) return;
+  if (pay.data.terms && !$("#ckTerms")?.checked) {
+    ckError(t("pay.errTerms"));
+    $("#ckTermsRow")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  const btn = $("#ckBtn");
+  const label = btn.innerHTML;
+  pay.busy = true;
+  btn.classList.add("loading");
+  btn.innerHTML = `<span class="spin"></span><span>${t("pay.paying")}</span>`;
+  try {
+    if (pay.data.locker) {
+      const r = await pay.actions.updateIndividualName?.(name);
+      if (r?.type === "error") throw Object.assign(new Error(r.error?.message), { user: r.error?.message });
+    }
+    store.set("vaidore_pending_v1", { at: Date.now(), session: pay.data.id || null });
+    track("Mokėjo parduotuvėje", { suma: Math.round(ckTotals().total / 100) });
+    const r = await pay.actions.confirm({ ...(emailIn ? { email } : {}), phoneNumber: phone });
+    // Sėkmė - Stripe nukreipia į padėkos puslapį (return_url); čia - tik klaida
+    if (r?.type === "error") throw Object.assign(new Error(r.error?.message), { user: r.error?.message });
+  } catch (err) {
+    logError("pay.confirm", err);
+    pay.busy = false;
+    btn.classList.remove("loading");
+    btn.innerHTML = label;
+    hydrateIcons(btn);
+    ckError(err.user || t("pay.errFail"));
+  }
+}
+
+function bindPay() {
+  const root = $("#ck");
+  if (!root) return;
+  root.addEventListener("click", e => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el) return;
+    if (el.closest("[data-pay-close]") && !pay.busy) return void closeOverlay();
+    if (el.closest("[data-pay-receipt]")) return void openPayReceipt();
+    if (el.closest("[data-rc-close]") || el === $("#ckRc")) return void closePayReceipt();
+    if (el.closest("#ckBtn")) return void submitPay();
+  });
+  root.addEventListener("input", e => {
+    const id = e.target?.id;
+    if (id && e.target.classList.contains("bad")) ckFieldErr(id, "");
+    if (id === "ckTerms") ckError("");
+  });
+  root.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("#ckRc")?.hidden) {
+      e.stopPropagation();
+      closePayReceipt();
+    }
+  });
+  window.addEventListener("resize", () => overlay.kind === "pay" && fitPayThumbs());
+}

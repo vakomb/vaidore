@@ -4,7 +4,9 @@
 // Siunčiama: items [{ id, ml, qty, picks?, gift? }], code (v40 nuolaidos kodas), shipping { method, locker? }, gift { on, note }.
 // Nuolaidas (promo.js) serveris perskaičiuoja pats - naršyklės sumos nesiunčiamos.
 // Atsakymas { url } - Stripe Checkout puslapis (kortelė, Apple Pay, Google Pay; adresas - jei ne paštomatas).
-async function startCheckout(btn) {
+// v41: ui: "elements" - jei administravime įjungta, atsakymas { ui: "elements", client_secret, pk } - apmokėjimas
+// pačioje parduotuvėje (34-pay.js); { hosted: true } - visada Stripe puslapis (atsarginis kelias).
+async function startCheckout(btn, { hosted = false } = {}) {
   if (!state.cart.length) return;
   if (!state.ship.country) {
     toast(t("ship.chooseCountry"), { icon: "info" });
@@ -16,6 +18,8 @@ async function startCheckout(btn) {
     return openLockerPicker();
   }
   const label = btn.innerHTML;
+  const inShop = !hosted && !!SB;
+  if (inShop) loadStripeJs().catch(() => {}); // Stripe.js kraunasi kartu su sesija
   btn.classList.add("loading");
   btn.innerHTML = `<span class="spin"></span>${t("checkout.connecting")}`;
   try {
@@ -27,10 +31,17 @@ async function startCheckout(btn) {
         code: promoCodes()[0] || undefined,
         shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker() },
         gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
-        site: SITE_ROOT.replace(/\/$/, "")
+        site: SITE_ROOT.replace(/\/$/, ""),
+        ...(inShop ? { ui: "elements" } : {})
       })
     });
     const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ui === "elements" && data.client_secret && data.pk) {
+      btn.classList.remove("loading");
+      btn.innerHTML = label;
+      track("Pradėjo apmokėjimą", { suma: Math.round(cartSubtotal()), kur: "parduotuvėje" });
+      return openPay(data, btn);
+    }
     if (res.ok && data.url) {
       track("Pradėjo apmokėjimą", { suma: Math.round(cartSubtotal()) });
       store.set("vaidore_pending_v1", { at: Date.now(), session: data.id || null });

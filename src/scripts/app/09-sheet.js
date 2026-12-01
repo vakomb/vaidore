@@ -5,7 +5,8 @@ const overlay = { kind: null, pushed: false, onClose: null, closing: false, last
 const OVL = {
   sheet: { wrap: () => $("#backdrop"), panel: () => $("#sheet") },
   drawer: { wrap: () => $("#drawerWrap"), panel: () => $("#drawer") },
-  mini: { wrap: () => $("#miniWrap"), panel: () => $("#mini") }
+  mini: { wrap: () => $("#miniWrap"), panel: () => $("#mini") },
+  pay: { wrap: () => $("#ckWrap"), panel: () => $("#ck") } // v41: apmokėjimas parduotuvėje (34-pay.js)
 };
 function showOverlay(kind, { onClose = null } = {}) {
   if (overlay.kind === kind) {
@@ -114,11 +115,12 @@ function bindOverlays() {
   for (const kind of Object.keys(OVL)) {
     OVL[kind].wrap().addEventListener("click", e => {
       const tx = e.target instanceof Element ? e.target : null;
+      if (kind === "pay" && ckBusy()) return; // v41: apmokant langas neuždaromas
       if (e.target === OVL[kind].wrap() || tx?.closest("[data-sheet-close]")) closeOverlay();
     });
   }
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && overlay.kind) closeOverlay();
+    if (e.key === "Escape" && overlay.kind && !(overlay.kind === "pay" && ckBusy())) closeOverlay();
     // Fokusas lieka atidarytame lange
     if (e.key === "Tab" && overlay.kind) {
       const panel = OVL[overlay.kind].panel();

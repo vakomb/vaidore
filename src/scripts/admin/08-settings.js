@@ -194,12 +194,22 @@ ${groupHTML(`${sswitch("giftOn", "Siūlyti krepšelyje", g.on !== false)}${sfld(
         head: "PVM ir dokumentai",
         foot: "Ne PVM mokėtojui - visi išjungti (PVM neskaičiuojamas, Stripe kvitas pakanka). Stripe Tax įjunkite tik tapę PVM mokėtoju, prieš tai Stripe → Tax užregistravę Lietuvą (ir OSS). Stripe Tax ir sąskaitos faktūros - Stripe mokesčiai (~0,5 % ir ~0,4 %)."
       })}
+${groupHTML(`${sswitch("payInShop", "Apmokėjimas pačioje parduotuvėje", p.inShop !== false)}${sfld("payPk", "Stripe viešas raktas", p.publishableKey || "", { max: 200, ph: "pk_live_…" })}`, {
+  head: "Apmokėjimo langas",
+  foot: "Įjungus - pirkėjas moka parduotuvės lange (Apple Pay, Google Pay, kortelė), be Stripe puslapio. Viešas raktas - Stripe → Developers → API keys → Publishable key (pk_live_…). Išjungus ar be rakto - Stripe apmokėjimo puslapis."
+})}
 ${groupHTML(sswitch("payTerms", "Privalomas sutikimas su sąlygomis", p.terms === true), {
   head: "Pirkimo sąlygos",
   foot: "Įjungus - žymimasis langelis Stripe lange (prieš tai Stripe → Settings → Public details įrašykite sąlygų adresą). Išjungus - po mygtuku tekstas su nuoroda į sąlygas."
 })}`;
     },
-    read: (f, S) => ({ next: { payments: { ...(S.payments || {}), autoTax: f.payAutoTax.checked, invoice: f.payInvoice.checked, taxId: f.payTaxId.checked, terms: f.payTerms.checked } }, errors: [] }),
+    read: (f, S) => {
+      const pk = f.payPk.value.trim();
+      return {
+        next: { payments: { ...(S.payments || {}), autoTax: f.payAutoTax.checked, invoice: f.payInvoice.checked, taxId: f.payTaxId.checked, terms: f.payTerms.checked, inShop: f.payInShop.checked, publishableKey: pk } },
+        errors: [pk && !/^pk_(live|test)_[A-Za-z0-9]+$/.test(pk) && "Stripe viešas raktas prasideda pk_live_ (ne slaptas sk_ raktas)"].filter(Boolean)
+      };
+    },
     sum: S => [S.payments?.autoTax && "Stripe Tax", S.payments?.invoice && "sąskaitos"].filter(Boolean).join(", ") || "Kortelė, Apple Pay, Google Pay"
   },
   matavimas: {
