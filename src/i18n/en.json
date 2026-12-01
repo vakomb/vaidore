@@ -799,5 +799,7 @@
   "pay.errName": "Enter your full name",
   "pay.errTerms": "Please accept the terms",
   "pay.errFail": "Payment failed - check your details and try again",
+  "pay.count": "Items: {n}",
+  "pay.saved": "You save {sum}",
   "pay.qty": "Qty {n}"
 }

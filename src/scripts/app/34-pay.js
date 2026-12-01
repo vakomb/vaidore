@@ -1,8 +1,10 @@
 // 34 - Apmokėjimas parduotuvėje (v41): Stripe Elements su Checkout Sessions - be Stripe puslapio, vientisai su parduotuve.
 // Serveris (shop/checkout, ui: "elements") sukuria sesiją ir grąžina client_secret + viešą raktą; kainas, nuolaidas ir
 // pristatymą skaičiuoja serveris (tas pats kaip Stripe puslapyje). Ekranas - visas langas kaip iOS programėlėje:
-// visų prekių nuotraukos (netelpa - „Rodyti visas (N)“), „Peržiūrėti čekį“ (nuotrauka, pavadinimas, kiekis, kaina; nuolaida -
-// perbraukta sena kaina), Apple Pay / Google Pay, kontaktai, pristatymas (paštomatas - pačiame būde), mokėjimo būdas.
+// didelė mokėtina suma (+ „Sutaupote …“), kompiuteryje - ir prekių nuotraukos (telefone jų nėra); „Peržiūrėti čekį“ su raudonu
+// prekių skaičiuku - prekės (nuotrauka, pavadinimas, kiekis, kaina; nuolaida - perbraukta sena kaina), pristatymas, nuolaidos
+// pavadinimais, suma. Pristatymas (v41c): pavadinimas - būdas + laikas („2-4 d. d.“), paantraštė - paštomatas ir adresas,
+// „Nemokamai“ - paryškinta. Toliau - Apple Pay / Google Pay, kontaktai, mokėjimo būdas.
 // Nepavyko įkelti Stripe - atsarginis Stripe puslapis (startCheckout(btn, { hosted: true })). Stripe.js - tik iš js.stripe.com.
 const STRIPE_JS = "https://js.stripe.com/endive/stripe.js";
 const pay = { data: null, co: null, actions: null, els: [], busy: false, ro: null, ses: null };
@@ -86,7 +88,8 @@ function ckTotals() {
   const cents = x => (x && Number.isFinite(Number(x.minorUnitsAmount)) ? Number(x.minorUnitsAmount) : null);
   const total = cents(tot.total) ?? Math.round((now + ship + giftPrice()) * 100);
   const shipping = cents(tot.shippingRate) ?? Math.round(ship * 100);
-  return { items: Math.round(items * 100), discount: Math.round((items - now) * 100), shipping, gift: Math.round(giftPrice() * 100), total };
+  const save = rows.reduce((s, r) => s + (r.gift ? 0 : r.full - r.now), 0);
+  return { items: Math.round(items * 100), discount: Math.round((items - now) * 100), save: Math.round(save * 100), shipping, gift: Math.round(giftPrice() * 100), total };
 }
 
 // ── Piešimas ──
@@ -98,40 +101,74 @@ function ckThumbsHTML(rows) {
     )
     .join("");
 }
+// Pristatymo laikas: išsiuntimas + vežėjo dienos (kaip prekės puslapyje - deliveryEta)
+function ckEta(m) {
+  const rng = v => {
+    const x = String(v || "").match(/(\d+)\s*(?:[\u2013-]\s*(\d+))?/);
+    return x ? [Number(x[1]), Number(x[2] || x[1])] : null;
+  };
+  const s = rng(m?.days);
+  if (!s) return "";
+  const d = rng(dispatchText()) || [0, 0];
+  const lo = d[0] + s[0];
+  const hi = d[1] + s[1];
+  return nb(t("ship.days", { d: lo === hi ? lo : `${lo}-${hi}` }));
+}
+// Pristatymas: pavadinimas - būdas + laikas, paantraštė - paštomatas ir jo adresas (kurjeriui - šalis); nemokamai - paryškinta.
+// „Keisti“ - skilties antraštėje (grįžta į krepšelį); čekyje - be rėmelio (change = false)
+function ckShipHTML(change) {
+  const m = curMethod();
+  const lk = pay.data?.locker ? shipLocker() : null;
+  const T = ckTotals();
+  const eta = ckEta(m);
+  const addr = lk ? [lk.addr, lk.city].filter(Boolean).join(", ") : "";
+  const sub = lk ? `<span class="ckShipSub"><b>${esc(lk.name || "")}</b>${addr ? `<span>${esc(addr)}</span>` : ""}</span>` : state.ship.country ? `<span class="ckShipSub"><span>${esc(regionName(state.ship.country))}</span></span>` : "";
+  return `<div class="ckShip${change ? "" : " plain"}">
+<span class="ckShipIco" aria-hidden="true">${glyph(lk || isLocker(m) ? "locker" : "truck")}</span>
+<span class="ckShipTop"><b class="ckShipName">${esc(methodName(m))}</b>${eta ? `<span class="ckEta">${glyph("clock")}${esc(eta)}</span>` : ""}</span>
+<span class="ckShipEnd">${T.shipping ? `<b class="money">${ckMoney(T.shipping)}</b>` : `<b class="ckFree">${t("common.free")}</b>`}</span>
+${sub}
+</div>`;
+}
+// Pritaikytos nuolaidos (pavadinimas - suma); serverio sesija skaičiuoja tą patį (promo.js)
+function ckDiscRows(T) {
+  const rows = cartPricing()
+    .applied.filter(a => a.amount > 0 && a.kind !== "ship")
+    .map(a => ({ label: promoLabel(promoById(a.id)) || t("pay.discount"), amount: a.amount }));
+  if (!rows.length && T.discount > 0) rows.push({ label: t("pay.discount"), amount: T.discount });
+  return rows;
+}
 function ckReceiptHTML() {
   const rows = ckRows();
   const T = ckTotals();
   const row = r => `<li class="rcRow">
 <span class="ckThumb sm" style="--tint:${r.p?.look?.tint || "transparent"}">${r.p ? artImg(r.p) : ""}</span>
-<span class="rcName"><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(nb(r.sub))}</small>` : ""}<small class="rcQty">${esc(t("pay.qty", { n: r.qty }))}</small></span>
-<span class="rcPrice">${r.now < r.full - 0.004 ? `<s class="money">${eur(r.full)}</s>` : ""}<b class="money">${r.gift ? t("common.free") : eur(r.now)}</b></span>
+<span class="rcName"><b>${esc(r.name)}</b><small>${esc(nb([r.sub, t("pay.qty", { n: r.qty })].filter(Boolean).join(" · ")))}</small></span>
+<span class="rcPrice">${r.now < r.full - 0.004 ? `<s class="money">${eur(r.full)}</s>` : ""}<b class="money${r.gift ? " ckFree" : ""}">${r.gift ? t("common.free") : eur(r.now)}</b></span>
 </li>`;
   const sum = (label, v, cls = "") => `<div class="rcSum${cls}"><span>${label}</span><b class="money">${v}</b></div>`;
   return `<div class="rcPanel" role="dialog" aria-modal="true" aria-labelledby="rcTitle" tabindex="-1">
 <div class="grabber" aria-hidden="true"></div>
 <header class="rcHead"><h3 id="rcTitle">${t("pay.receiptTitle")}</h3><button class="roundBtn" type="button" data-rc-close aria-label="${t("common.close")}">${glyph("x")}</button></header>
+<div class="rcBody">
 <ul class="rcList">${rows.map(row).join("")}</ul>
+<p class="rcLabel">${t("pay.delivery")}</p>
+${ckShipHTML(false)}
 <div class="rcSums">
 ${sum(t("pay.items"), ckMoney(T.items))}
-${T.discount > 0 ? sum(t("pay.discount"), `-${ckMoney(T.discount)}`, " isDisc") : ""}
+${ckDiscRows(T)
+  .map(d => sum(esc(d.label), `-${ckMoney(d.amount)}`, " isDisc"))
+  .join("")}
 ${T.gift > 0 ? sum(t("cart.giftWrap"), ckMoney(T.gift)) : ""}
-${sum(t("pay.shipping"), T.shipping ? ckMoney(T.shipping) : t("common.free"))}
+${T.shipping ? sum(t("pay.shipping"), ckMoney(T.shipping)) : `<div class="rcSum"><span>${t("pay.shipping")}</span><b class="ckFree">${t("common.free")}</b></div>`}
 ${sum(t("pay.total"), ckMoney(T.total), " isTotal")}
 <p class="rcNote">${t("pay.vatNote")}</p>
 </div>
+</div>
 </div>`;
 }
-function ckDeliveryHTML() {
-  const m = curMethod();
-  const lk = pay.data.locker ? shipLocker() : null;
-  const T = ckTotals();
-  const where = lk ? `<b>${esc(lk.name || "")}</b>${[lk.addr, lk.city].filter(Boolean).length ? `<small>${esc([lk.addr, lk.city].filter(Boolean).join(", "))}</small>` : ""}` : "";
-  return `<div class="ckShip">
-<span class="ckShipIco">${glyph(lk ? "locker" : "truck")}</span>
-<span class="ckShipTxt"><span class="ckShipName">${esc(methodName(m))}${m?.days ? ` · ${methodDays(m)}` : ""}</span>${where}</span>
-<span class="ckShipEnd"><b class="money">${T.shipping ? ckMoney(T.shipping) : t("common.free")}</b><button class="linkBtn" type="button" data-pay-close>${t("common.change")}</button></span>
-</div>`;
-}
+// Sutaupoma suma - po mokėtina suma (tik jei yra nuolaidų)
+const ckSaveHTML = T => (T.save > 0 ? `<span class="ckSave" id="ckSave">${t("pay.saved", { sum: ckMoney(T.save) })}</span>` : "");
 function ckLinks() {
   const a = (rel, txt) => `<a href="${absUrl(rel)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
   return { terms: a("salygos", t("pay.termsLink")), privacy: a("privatumas", t("pay.privacyLink")) };
@@ -147,12 +184,12 @@ function renderPay() {
   $("#ck").innerHTML = `<header class="ckHead">
 <button class="ckBack" type="button" data-pay-close>${glyph("x")}<span>${t("cart.title")}</span></button>
 <h2 id="ckTitle">${t("pay.title")}</h2>
-<button class="ckRcBtn" type="button" data-pay-receipt>${glyph("doc")}<span>${t("pay.receipt")}</span></button>
+<button class="ckRcBtn" type="button" data-pay-receipt>${glyph("doc")}<span>${t("pay.receipt")}</span><i class="ckCount" id="ckCount" aria-label="${esc(t("pay.count", { n: cartCount() }))}">${cartCount()}</i></button>
 </header>
 <div class="ckScroll" id="ckScroll">
 <div class="ckInner">
 <div class="ckItems"><div class="ckThumbs" id="ckThumbs">${ckThumbsHTML(rows)}</div><button class="ckAll" type="button" data-pay-receipt hidden>${t("pay.showAll", { n: rows.length })}</button></div>
-<div class="ckTotal"><span>${t("pay.toPay")}</span><b class="money" id="ckTotal">${ckMoney(T.total)}</b></div>
+<div class="ckTotal"><span>${t("pay.toPay")}</span><b class="money" id="ckTotal">${ckMoney(T.total)}</b>${ckSaveHTML(T)}</div>
 ${d.terms ? `<label class="ckTerms" id="ckTermsRow"><input type="checkbox" id="ckTerms" /><span>${t("pay.termsAccept", ckLinks())}</span></label>` : ""}
 <div class="ckExpress" id="ckExpressWrap"><div id="ckExpress"><div class="ckSkel" style="height:50px"></div></div><div class="ckOr" hidden><span>${t("pay.or")}</span></div></div>
 <section class="ckSec"><h3>${t("pay.contact")}</h3>
@@ -162,7 +199,7 @@ ${field("ckPhone", t("pay.phone"), "tel", prof.phone || "", "tel", ' inputmode="
 ${d.locker ? field("ckName", t("pay.name"), "text", prof.name || "", "name") : ""}
 <p class="ckHint">${t("pay.phoneHint")}</p>
 </div></section>
-<section class="ckSec"><h3>${t("pay.delivery")}</h3>${ckDeliveryHTML()}${d.locker ? "" : `<div class="ckEl" id="ckAddress"><div class="ckSkel" style="height:180px"></div></div>`}</section>
+<section class="ckSec"><div class="ckSecHead"><h3>${t("pay.delivery")}</h3><button class="linkBtn" type="button" data-pay-close>${t("common.change")}</button></div><div id="ckShipBox">${ckShipHTML(true)}</div>${d.locker ? "" : `<div class="ckEl" id="ckAddress"><div class="ckSkel" style="height:180px"></div></div>`}</section>
 <section class="ckSec"><h3>${t("pay.payment")}</h3><div class="ckEl" id="ckElement"><div class="ckSkel" style="height:220px"></div></div>
 ${d.taxId ? `<details class="ckCompany"><summary>${t("pay.company")}</summary><div class="ckEl" id="ckTaxId"></div></details>` : ""}
 </section>
@@ -196,6 +233,10 @@ function updatePay() {
   if (!pay.data || !$("#ckBtn")) return;
   const T = ckTotals();
   $("#ckTotal").textContent = ckMoney(T.total);
+  $("#ckSave")?.remove();
+  $("#ckTotal").insertAdjacentHTML("afterend", ckSaveHTML(T));
+  $("#ckShipBox").innerHTML = ckShipHTML(true);
+  hydrateIcons($("#ckShipBox"));
   if (!pay.busy) $("#ckBtn span").textContent = t("pay.pay", { sum: ckMoney(T.total) });
   if (!$("#ckRc").hidden) $("#ckRc").innerHTML = ckReceiptHTML();
 }

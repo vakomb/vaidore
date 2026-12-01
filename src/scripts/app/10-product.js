@@ -188,7 +188,7 @@ ${
 <div class="sizes" role="radiogroup" aria-label="${unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size")}">${sizes.map(sizeBtn).join("")}</div>`
 }
 ${sold ? "" : `<p class="pdLabel pdLabQty">${t("common.qty")}</p>`}
-<div class="pdBuy" data-buy-anchor>${sold ? "" : qtyHTML()}${buyBtn}</div>
+<div class="pdBuy" data-buy-anchor>${sold ? "" : qtyHTML()}${buyBtn}${sold ? "" : xpSlotHTML("product")}</div>
 ${pairsHTML}
 ${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms, { after: isPerfume(p) ? "" : setLinkHTML(p) })}
 <div class="pdActs">${heartBtn(p, "pdAct")}<button class="pdAct" type="button" data-share="${p.id}">${glyph("share")}<span>${t("pd.share")}</span></button></div>
@@ -249,6 +249,7 @@ function renderProduct(id, params) {
   const bar = $("#buyBar", root);
   buyObs = new IntersectionObserver(([en]) => bar.classList.toggle("show", !en.isIntersecting && en.boundingClientRect.top < 0), { threshold: 0 });
   buyObs.observe($("[data-buy-anchor]", root));
+  xpProduct(); // v41c: Apple Pay / Google Pay - „Pirkti dabar“
   return true;
 }
 function bindProduct() {
@@ -272,6 +273,7 @@ function bindProduct() {
         $(".pdPrice", root).innerHTML = priceBlockHTML(p, pdState.ml);
         $("#buyBar [data-buy-size]", root).textContent = `${p.name} · ${sizeLabel(pdState.ml, p)}`;
         $("[data-note-slot]", root).innerHTML = pdState.ml === SAMPLE_ML ? sampleNoteHTML() : "";
+        xpProduct(400);
       }
       return;
     }
@@ -279,6 +281,7 @@ function bindProduct() {
     if (qs) {
       pdState.qty = Math.max(1, Math.min(SET.maxQty, pdState.qty + Number(qs.dataset.qtyStep)));
       $$("[data-qty]", root).forEach(o => (o.textContent = pdState.qty));
+      xpProduct(400);
       return;
     }
     const add = tx?.closest("[data-add]");
@@ -286,6 +289,7 @@ function bindProduct() {
       addToCart(p.id, pdState.ml, pdState.qty);
       pdState.qty = 1;
       $$("[data-qty]", root).forEach(o => (o.textContent = "1"));
+      xpProduct(400);
       $$("[data-add]", root).forEach(b => {
         b.dataset.html ||= b.innerHTML;
         b.innerHTML = `<span class="addMain">${glyph("check")}${t("cart.addedShort")}</span>`;

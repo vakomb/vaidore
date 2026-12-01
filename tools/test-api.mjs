@@ -283,6 +283,27 @@ delete S.payments;
   await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } }));
   const kb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
   check(kb.get("shipping_address_collection[allowed_countries][0]") === "LT" && !kb.has("name_collection[individual][enabled]"), "v41: kurjeriui - adresas (vardas iš adreso)");
+  // v41c: Apple Pay / Google Pay mygtukai (express) - „Pirkti dabar“ prekės puslapyje ir krepšeliuose
+  calls.length = 0;
+  er = await res(await shop.checkout(req(`${F}/checkout`, { body: { express: "product", items: [{ id: "arven", ml: 33, qty: 2 }], shipping: { country: "LT", method: "omniva" } } })));
+  const xb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+  check(er.status === 200 && er.body.ui === "elements" && er.body.client_secret && er.body.pk === "pk_test_abc123", "v41c express: sesija parduotuvėje (client_secret, viešas raktas)");
+  check(
+    xb.get("ui_mode") === "elements" && xb.get("return_url") === "https://vaidore.com/aciu?s={CHECKOUT_SESSION_ID}&k=1" && xb.get("line_items[0][quantity]") === "2",
+    "v41c express: „Pirkti dabar“ - tik ši prekė, krepšelis po apmokėjimo lieka (k=1)"
+  );
+  check(
+    xb.get("shipping_address_collection[allowed_countries][0]") === "LT" && !xb.has("name_collection[individual][enabled]") && ![...xb.keys()].some(k => /shipping_options\[\d+\]\[shipping_rate_data\]\[metadata\]\[method\]/.test(k) && xb.get(k) === "omniva"),
+    "v41c express: paštomatas nepasirinktas - kurjerio būdai, adresas iš piniginės"
+  );
+  calls.length = 0;
+  await shop.checkout(req(`${F}/checkout`, { body: { express: "cart", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
+  const xc = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+  check(xc.get("return_url") === "https://vaidore.com/aciu?s={CHECKOUT_SESSION_ID}" && /Kauno paštomatas/.test(xc.get("shipping_options[0][shipping_rate_data][display_name]")) && !xc.has("name_collection[individual][enabled]"), "v41c express krepšelyje: pasirinktas paštomatas, vardas - iš piniginės");
+  globalThis.stripeElementsFail = true;
+  er = await res(await shop.checkout(req(`${F}/checkout`, { body: { express: "cart", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
+  check(er.status === 502 && !er.body.url, "v41c express: Stripe klaida - mygtuko nėra (Stripe puslapis nekuriamas)");
+  globalThis.stripeElementsFail = false;
   globalThis.stripeElementsFail = true;
   calls.length = 0;
   er = await res(await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
@@ -291,6 +312,9 @@ delete S.payments;
   S.payments = { publishableKey: "pk_test_abc123", inShop: false };
   er = await res(await shop.checkout(req(`${F}/checkout`, { body: { ui: "elements", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
   check(er.body.url && !er.body.client_secret, "v41: administravime išjungta - Stripe puslapis");
+  calls.length = 0;
+  er = await res(await shop.checkout(req(`${F}/checkout`, { body: { express: "product", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } })));
+  check(er.status === 200 && er.body.ui === "none" && !calls.some(c => c.url.endsWith("/checkout/sessions")), "v41c express: administravime išjungta - mygtukų nėra, sesija nekuriama");
   delete S.payments;
 }
 

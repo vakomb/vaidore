@@ -836,9 +836,12 @@ async function run(viewport) {
   await page.click("#payBtn");
   check(await until(() => page.locator("#ckWrap").isVisible(), 4000), "v41: „Apmokėti“ - apmokėjimas parduotuvėje (be Stripe puslapio)");
   check(await until(async () => !(await page.locator("#ckBtn").isDisabled()), 4000), "v41: Stripe laukai įkelti, „Mokėti“ aktyvus");
-  const ckIn = sb.calls.filter(c => c.name === "checkout").pop();
+  const ckIn = sb.calls.filter(c => c.name === "checkout" && !c.body?.express).pop();
   check(ckIn?.body.ui === "elements", "v41: serverio prašoma parduotuvės apmokėjimo (ui: elements)");
-  check((await page.locator("#ckThumbs .ckThumb").count()) === 3, "v41: visų prekių nuotraukos (3)");
+  if (mobile) check(await page.locator("#ckThumbs").isHidden(), "v41c: telefone - be prekių nuotraukų viršuje");
+  else check((await page.locator("#ckThumbs .ckThumb").count()) === 3, "v41: kompiuteryje - visų prekių nuotraukos (3)");
+  check((await page.locator("#ckCount").textContent()).trim() === String(await page.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1")).reduce((n, l) => n + l.qty, 0))), "v41c: „Peržiūrėti čekį“ - raudonas prekių skaičius");
+  check((await page.locator("#ckShipBox .ckShipName").textContent()).length > 3 && (await page.locator("#ckShipBox .ckEta").count()) === 1, "v41c: pristatymas - būdas pavadinime ir laikas šalia");
   check((await page.locator("#ckTotal").textContent()).includes("123,45"), "v41: mokėtina suma - iš Stripe sesijos");
   check((await page.locator("#ckBtn").textContent()).includes("123,45"), "v41: „Mokėti 123,45 €“");
   check((await page.locator(".ckShip").textContent()).includes(lkName.split("\n")[0].slice(0, 12)), "v41: paštomatas - pačiame pristatymo būde");
@@ -849,9 +852,15 @@ async function run(viewport) {
   check((await page.evaluate(() => window.__stripe.appearance?.variables?.colorPrimary)) === "#111111", "v41: Stripe laukai - parduotuvės spalvos");
   if (shots) await page.waitForTimeout(600);
   await shot(page, `${tag}-apmokejimas`);
+  if (shots) {
+    await page.locator("#ckShipBox").scrollIntoViewIfNeeded();
+    await shot(page, `${tag}-apmokejimas-pristatymas`);
+    await page.locator("#ckScroll").evaluate(e => (e.scrollTop = 0));
+  }
   await page.click(".ckRcBtn");
   await page.waitForSelector(".rcPanel");
   check((await page.locator(".rcRow").count()) === 3 && (await page.locator(".rcSum.isTotal").textContent()).includes("123,45"), "v41: „Peržiūrėti čekį“ - prekės ir suma");
+  check((await page.locator(".rcPanel .ckShipSub").textContent()).includes(lkName.split("\n")[0].slice(0, 12)) && (await page.locator(".rcPanel .ckEta").count()) === 1, "v41c: čekyje - pristatymas, laikas ir paštomatas");
   if (shots) await page.waitForTimeout(600);
   await shot(page, `${tag}-cekis`);
   await page.click("[data-rc-close]");
@@ -874,7 +883,7 @@ async function run(viewport) {
   // Apmokėjimas (Stripe puslapis - kai parduotuvės apmokėjimas išjungtas)
   await page.click("#payBtn");
   await page.waitForURL(/__stripe/);
-  const co = sb.calls.find(c => c.name === "checkout");
+  const co = sb.calls.find(c => c.name === "checkout" && !c.body?.express);
   check(!!co, "„Apmokėti“ → Stripe (serverio funkcija)");
   const items = co?.body.items || [];
   check(items.length === 3 && items.every(i => i.id && i.qty && !("price" in i) && !("unit" in i)), "serveriui siunčiami tik id, ml / picks, kiekis (be kainų)");
@@ -1053,6 +1062,27 @@ async function run(viewport) {
   check((await v.page.locator("#shopHead.hasStage .scenePic img").getAttribute("src")) === "og/home.jpg", "grupės puslapyje - ta pati nuotrauka");
   await shot(v.page, `${tag}-variantas`);
   await v.page.context().close();
+
+  // v41c: Apple Pay / Google Pay - prekės puslapyje („Pirkti dabar“), mini krepšelyje ir krepšelio puslapyje
+  {
+    const { page: xp, sb: xsb } = await newPage(siteA, viewport, shopCat);
+    xsb.opt.express = true;
+    await open(xp, `${A}kvepalai/vanor`);
+    check(await until(() => xp.locator("#productRoot .xpSlot").isVisible(), 4000), "v41c: prekės puslapyje - Apple Pay po „Į krepšelį“");
+    const c1 = xsb.calls.filter(c => c.name === "checkout" && c.body?.express === "product").pop();
+    check(c1?.body.items.length === 1 && c1.body.items[0].id === "vanor" && c1.body.items[0].qty === 1 && !("price" in c1.body.items[0]), "v41c: „Pirkti dabar“ - tik ši prekė (id, talpa, kiekis; be kainų)");
+    await xp.click('#productRoot .pdBuy [data-qty-step="1"]');
+    check(await until(() => xsb.calls.some(c => c.body?.express === "product" && c.body.items[0].qty === 2), 3000), "v41c: pakeitus kiekį - nauja sesija");
+    await shot(xp, `${tag}-applepay-preke`);
+    await xp.click("#productRoot .pdBuy [data-add]");
+    check(await until(() => xp.locator("#mini .xpSlot").isVisible(), 4000), "v41c: mini krepšelyje - Apple Pay");
+    check(xsb.calls.some(c => c.body?.express === "cart" && c.body.items.length === 1), "v41c: mini krepšelis - visas krepšelis");
+    await shot(xp, `${tag}-applepay-mini`);
+    await open(xp, `${A}krepselis`);
+    check(await until(() => xp.locator("#cartRoot .xpSlot").isVisible(), 4000), "v41c: krepšelio puslapyje - Apple Pay po „Apmokėti“");
+    await shot(xp, `${tag}-applepay-krepselis`);
+    await xp.context().close();
+  }
 }
 
 await run({ width: 430, height: 932 });

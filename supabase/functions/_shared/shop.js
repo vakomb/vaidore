@@ -354,6 +354,10 @@ export function createShop(env) {
     const { S, BY_ID } = await loadShop();
     const DISC = S.discovery || null;
     const currency = S.currency || "eur";
+    // v41c: Apple Pay / Google Pay mygtukai prekės puslapyje („product“ - perkama tik ta prekė) ir krepšeliuose („cart“) -
+    // ta pati sesija parduotuvėje (ui_mode elements); išjungus apmokėjimą parduotuvėje - mygtukų nėra (Stripe puslapis nekuriamas)
+    const express = body?.express === "product" || body?.express === "cart" ? body.express : "";
+    if (express && !payOpts(S).inShop) return json(200, { ui: "none" });
     // v39c: prekės nuotrauka Stripe sąraše („Duomenys“) - absoliutus https adresas (Stripe jį parsisiunčia pats)
     const imgBase = pickSite(body?.site);
     const imagesOf = x => {
@@ -483,7 +487,7 @@ export function createShop(env) {
     const asked = zone.methods.find(m => m.id === body?.shipping?.method && m.on !== false) || null;
     if (asked && asked.perfume === false && hasPerfume) return fail(400, lang, "method_perfume");
     if (!allowed.length) return fail(400, lang, "bad_method");
-    const method = asked && allowed.includes(asked) ? asked : null;
+    let method = asked && allowed.includes(asked) ? asked : null;
     const free = subtotal >= Number(zone.freeFrom ?? S.freeShippingFrom) || promoInfo.freeShip;
     const lk = body?.shipping?.locker;
     const locker =
@@ -492,6 +496,8 @@ export function createShop(env) {
           ? /^\d{4,6}$/.test(String(lk.zip)) && { zip: String(lk.zip), name: clean(lk.name, 120), addr: clean(lk.addr, 120), city: clean(lk.city, 60) }
           : clean(lk.name, 120).length >= 3 && { zip: "", name: clean(lk.name, 120), addr: "", city: "" }
         : null;
+    // v41c: greitasis mokėjimas be pasirinkto paštomato - kurjerio būdai (adresas - iš Apple Pay / Google Pay)
+    if (express && method?.kind === "locker" && !locker) method = null;
     if (method?.kind === "locker" && method.carrier !== "omniva" && !locker) return fail(400, lang, "locker_needed");
     const mName = o => o.name?.trim() || tx(lang, `${o.carrier}.${o.kind}`);
     const dayRange = o => {
@@ -599,16 +605,19 @@ export function createShop(env) {
       }
     }
     // v41: apmokėjimas parduotuvėje (Stripe Elements) - ta pati sesija, tik be Stripe puslapio; nepavyko - Stripe puslapis
-    if (body?.ui === "elements" && P.inShop) {
-      const ep = { ...params, ui_mode: "elements", return_url: params.success_url };
+    if ((body?.ui === "elements" || express) && P.inShop) {
+      // „Pirkti dabar“ prekės puslapyje - krepšelis po apmokėjimo neišvalomas (k=1)
+      const ep = { ...params, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
       for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection"]) delete ep[k];
       // Paštomatui pristatymo adreso nėra - gavėjo vardas renkamas atskirai (kurjeriui - iš adreso)
-      if (locker) ep.name_collection = { individual: { enabled: true, optional: false } };
+      // (Apple Pay / Google Pay - vardą duoda piniginė)
+      if (locker && !express) ep.name_collection = { individual: { enabled: true, optional: false } };
       try {
         const data = await stripe("checkout/sessions", { method: "POST", params: ep, version: ELEMENTS_API });
         return json(200, { id: data.id, ui: "elements", client_secret: data.client_secret, pk: P.pk, terms: P.terms, taxId: P.taxId, locker: !!locker });
       } catch (err) {
         console.error("Stripe elements", err.status, err.message);
+        if (express) return fail(502, lang, err.status ? "stripe_error" : "stripe_unreachable");
       }
     }
     try {
