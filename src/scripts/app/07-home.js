@@ -254,6 +254,8 @@ function applyRail(wrap, m) {
   if (wrap.hasAttribute("data-fit") !== pages < 2) wrap.toggleAttribute("data-fit", pages < 2);
   const txt = `${cur}/${pages}`;
   if (page.textContent !== txt) {
+    // v51: pasikeitęs puslapio numeris švelniai „įšoka“ (Web Animations - be išdėstymo perskaičiavimo)
+    if (page.textContent && !reduceMotion()) page.animate?.([{ opacity: 0.25, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
     page.textContent = txt;
     page.setAttribute("aria-label", t("common.nOfM", { i: cur, n: pages }));
   }
@@ -283,6 +285,7 @@ function bindRails(root = document) {
   });
   bindStages(root); // v40: kvapo rinkinių bendros nuotraukos (31-discover.js)
   bindEdges(root); // v37: rodyklės kairėje / dešinėje kompiuteryje (32-edges.js)
+  railFx(root); // v51: įslinkimas, užuomina telefone, tempimas pele (37-rails.js)
 }
 document.addEventListener("click", e => {
   const b = e.target instanceof Element && e.target.closest("[data-rail-step]");

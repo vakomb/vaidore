@@ -941,6 +941,104 @@
     scroll-snap-stop: always;
   }
 }
+/* v51: gyvos karuselės (37-rails.js). Judesys - tik transform / opacity (GPU), be išdėstymo perskaičiavimų.
+   1) Skyriui pasirodžius ekrane kortelės įslenka iš dešinės viena po kitos (.rvWait → .rvIn).
+   2) Slenkant eilę nuotrauka juda šiek tiek lėčiau nei kortelė (gylis), telefone centrinė kortelė - visa ir ryški,
+      kaimynės - mažesnės ir blankesnės (kaip iOS) - naršyklės slinkimo animacijos, be JS.
+   3) Telefone vieną kartą eilė „pajuda“ - aišku, kad galima slinkti; kompiuteryje eilę galima tempti pele. */
+.rail.dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  user-select: none;
+  cursor: grabbing;
+}
+.rail.dragging * {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* judinamas kortelės turinys, ne pati kortelė - jos slinkimo pritraukimo vieta (scroll-snap) nesikeičia */
+  .rvWait .rail > .card > * {
+    opacity: 0;
+    transform: translateX(var(--rail-in-shift));
+  }
+  .rvIn .rail > .card > * {
+    transition: opacity var(--rail-in-fade), transform var(--rail-in-move);
+    transition-delay: calc(var(--i, 0) * var(--rail-in-step));
+  }
+  .rail.peek > .card > * {
+    animation: railPeek 1.2s var(--spring) both;
+  }
+  @supports (animation-timeline: view()) {
+    .rail > .card .art img.photo {
+      animation: railDepth linear both;
+      animation-timeline: view(inline);
+      /* nuotraukos kraštai išblunka - pasislinkus nesimato jos fono ribos */
+      -webkit-mask-image: var(--rail-edge-mask);
+      mask-image: var(--rail-edge-mask);
+    }
+    @media (max-width: 699.98px) {
+      /* kortelės rėmas nekinta - kaimynėse tik nuotrauka šiek tiek tolsta */
+      .rail > .card .art img.photo {
+        animation-name: railFocus;
+      }
+      .rail > .card > .cardHead,
+      .rail > .card > .cardTxt {
+        animation: railDim linear both;
+        animation-timeline: view(inline);
+      }
+    }
+  }
+}
+@keyframes railPeek {
+  0%,
+  100% {
+    translate: 0;
+  }
+  45% {
+    translate: var(--rail-peek) 0;
+  }
+}
+@keyframes railDepth {
+  from {
+    translate: var(--rail-parallax) 0;
+  }
+  to {
+    translate: calc(var(--rail-parallax) * -1) 0;
+  }
+}
+@keyframes railFocus {
+  0% {
+    translate: var(--rail-parallax) 0;
+    scale: var(--rail-focus-scale);
+  }
+  42%,
+  58% {
+    translate: 0;
+    scale: 1;
+  }
+  100% {
+    translate: calc(var(--rail-parallax) * -1) 0;
+    scale: var(--rail-focus-scale);
+  }
+}
+@keyframes railDim {
+  0%,
+  100% {
+    opacity: var(--rail-focus-dim);
+  }
+  42%,
+  58% {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .rail > .card .art img.photo {
+    transition: scale 0.7s var(--spring);
+  }
+  .rail > .card:hover .art img.photo {
+    scale: var(--rail-hover-zoom);
+  }
+}
 .railNav {
   display: flex;
   align-items: center;

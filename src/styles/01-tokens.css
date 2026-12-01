@@ -180,6 +180,17 @@
   --edgeSize: 48px;
   --edgeShadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px -8px rgba(15, 23, 42, 0.28);
   --edgeShadowHover: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(15, 23, 42, 0.08), 0 16px 32px -10px rgba(15, 23, 42, 0.36);
+  /* v51: gyvos karuselės (37-rails.js, 05-products.css) */
+  --rail-focus-scale: 0.9; /* telefone: kaimyninės kortelės nuotrauka - mažesnė, centrinė - visa */
+  --rail-focus-dim: 0.4; /* telefone: kaimyninės kortelės tekstas - blankesnis */
+  --rail-parallax: 4%; /* nuotrauka slenkant eilę juda šiek tiek lėčiau (gylis) */
+  --rail-edge-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  --rail-in-shift: 56px; /* kortelės įslenka iš dešinės, kai skyrius pasirodo ekrane */
+  --rail-in-move: 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  --rail-in-fade: 0.55s ease;
+  --rail-in-step: 70ms; /* tarpas tarp kortelių įslinkimo */
+  --rail-peek: -34px; /* telefone: vieną kartą parodoma, kad eilę galima slinkti */
+  --rail-hover-zoom: 1.045;
 
   /* v40: kvapo rinkiniai (31-discover.js, 14-discover.css) - bendra nuotrauka ir pasirinkimai */
   --set-bg: #f6f5f3; /* rinkinio „studija“: produktų nuotraukų baltas fonas susilieja (multiply) į šiltą pilką */
