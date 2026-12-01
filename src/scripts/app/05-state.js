@@ -68,7 +68,8 @@ const methodName = m => (m ? t(`ship.${m.carrier}.${m.kind}`) : "");
 // v41l: vežėjo logotipas (Omniva, DPD, LP Express) - krepšelio pristatymo būduose
 const CARRIER_MARK = { omniva: "omniva", dpd: "dpd", lpexpress: "<b>LP</b><small>EXPRESS</small>" };
 const carrierMark = (m, cls = "") => (m && CARRIER_MARK[m.carrier] ? `<span class="cMark cMark-${m.carrier}${cls ? ` ${cls}` : ""}" aria-hidden="true">${CARRIER_MARK[m.carrier]}</span>` : "");
-const ccFlag = cc => (/^[A-Z]{2}$/.test(cc || "") ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : "");
+// v42f: vėliava - SVG paveikslas (img/flags/, flag-icons, MIT), ne emoji (Windows emoji vėliavų nerodo - tik raides)
+const ccFlag = cc => (/^[A-Z]{2}$/.test(cc || "") ? `<img src="img/flags/${cc.toLowerCase()}.svg" alt="" width="28" height="21" loading="lazy" decoding="async" />` : "");
 const methodDays = m => (m?.days ? nb(t("ship.days", { d: m.days })) : "");
 function sanitizeShip(v) {
   const all = ALL_COUNTRIES();

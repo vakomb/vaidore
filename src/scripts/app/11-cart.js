@@ -87,9 +87,12 @@ function pointHTML(m, cur) {
     return `<div class="dPicked">${carrierMark(m, "dMark")}<span class="dSelTxt"><b>${esc(cur.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><button class="dChange" type="button" data-lk-edit>${t("common.change")}</button></div>`;
   }
   const cancel = cur ? `<button class="dChange" type="button" data-lk-cancel>${t("common.cancel")}</button>` : "";
+  // v42f: Omniva - išskleidžiama lentelė (be iššokančio lango): paieška, „Rasti artimiausius“, visas sąrašas
   if (m.carrier === "omniva") {
-    return `<div class="dSearch">${glyph("search")}<input id="lkIn" type="search" placeholder="${t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-controls="lkRes" data-lk-find />${cancel}</div>
-<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div>`;
+    const open = lk.edit;
+    return `<button class="dSelect dPoint${open ? " on" : ""}" type="button" aria-expanded="${open}" aria-controls="lkDrop" data-lk-toggle>${glyph("pin")}<span class="dSelTxt"><span class="dPh">${t("ship.pointPick")}</span></span>${glyph("chev-down")}</button>
+<div class="dDrop${open ? " open" : ""}" id="lkDrop"><div class="dDropIn"><div class="dDropPad"><div class="dSearch">${glyph("search")}<input id="lkIn" type="search" placeholder="${t("locker.ph")}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-controls="lkRes" data-lk-find />${cancel}</div>
+<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button></div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
   }
   const ph = state.ship.country === "LT" && m.carrier === "lpexpress" ? t("locker.lpPh") : t("locker.anyPh");
   return `<p class="dHint">${t("locker.lpText")}</p><div class="dSearch dSave">${glyph("locker")}<input id="lkIn" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="${esc(ph)}" value="${esc(cur?.name || "")}" data-lk-text /><button class="dSaveBtn" type="button" data-lk-save>${t("common.save")}</button></div><p class="formErr" id="lkErr" role="alert" hidden></p>${cancel ? `<div class="dCancel">${cancel}</div>` : ""}`;
@@ -113,19 +116,18 @@ async function drawLockers() {
   const all = lk.all.filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
   const words = fold(q.value.trim()).split(/\s+/).filter(Boolean).map(stem);
   const list = words.length ? all.filter(l => words.every(w => l.ix.includes(w))) : lk.near || [];
-  if (!words.length && !lk.near) {
-    res.innerHTML = `<p class="dHint">${tn("locker.count", all.length, { country: regionName(state.ship.country || "LT") })}</p>`;
-    return;
-  }
+  // be paieškos - visas šalies sąrašas pagal miestą (slenkamas lentelėje)
+  const shown = words.length || lk.near ? list : [...all].sort((a, b) => a.city.localeCompare(b.city, LOCALE) || a.name.localeCompare(b.name, LOCALE));
+  const cap = words.length || lk.near ? 30 : 600;
   const cur = state.ship.locker;
-  res.innerHTML = list.length
-    ? `${list
-        .slice(0, 8)
+  res.innerHTML = shown.length
+    ? `${shown
+        .slice(0, cap)
         .map(
           l =>
             `<button class="dResRow" type="button" role="option" aria-selected="${cur?.zip === l.zip}" data-lk-pick="${esc(l.zip)}">${glyph("pin")}<span class="dSelTxt"><b>${esc(l.name)}</b><small>${esc([l.addr, l.city].filter(Boolean).join(", "))}</small></span></button>`
         )
-        .join("")}${list.length > 8 ? `<p class="dHint">${t("locker.shown", { n: list.length })}</p>` : ""}`
+        .join("")}${shown.length > cap ? `<p class="dHint">${t("locker.shown", { n: shown.length })}</p>` : ""}`
     : `<p class="dHint">${t("locker.none")}</p>`;
 }
 function saveLpLocker() {
@@ -149,6 +151,14 @@ function focusPoint() {
   requestAnimationFrame(() => {
     const box = $("#shipPoint");
     if (!box) return;
+    // Omniva - lentelė išskleidžiama
+    const drop = $("#lkDrop", box);
+    if (drop && !drop.classList.contains("open")) {
+      lk.edit = true;
+      drop.classList.add("open");
+      $("[data-lk-toggle]", box)?.setAttribute("aria-expanded", "true");
+      $("[data-lk-toggle]", box)?.classList.add("on");
+    }
     box.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
     const q = $("#lkIn", box);
     q?.focus({ preventScroll: true });
@@ -163,7 +173,7 @@ function openCountryPicker() {
   openSheet({
     title: t("ship.countryTitle"),
     html: `<div class="sheetPad lockerPick"><label class="search"><span aria-hidden="true">${glyph("search")}</span><input id="ccQ" type="search" placeholder="${t("ship.countryPh")}" autocomplete="off" /></label><div class="group ccList" role="radiogroup">${list
-      .map(x => `<button class="row" role="radio" aria-checked="${x.cc === state.ship.country}" data-cc="${x.cc}" data-ix="${esc(fold(`${x.name} ${x.cc}`))}"><span class="rowTxt">${esc(x.name)}</span>${x.cc === state.ship.country ? `<span class="tickIco">${glyph("check")}</span>` : ""}</button>`)
+      .map(x => `<button class="row" role="radio" aria-checked="${x.cc === state.ship.country}" data-cc="${x.cc}" data-ix="${esc(fold(`${x.name} ${x.cc}`))}"><span class="ccFlag" aria-hidden="true">${ccFlag(x.cc)}</span><span class="rowTxt">${esc(x.name)}</span>${x.cc === state.ship.country ? `<span class="tickIco">${glyph("check")}</span>` : ""}</button>`)
       .join("")}</div></div>`
   });
   const root = $("#sheetBody");
@@ -318,6 +328,17 @@ function bindCart() {
       lk.near = null;
       setShip(state.ship.method, { zip: l.zip, name: l.name, addr: l.addr, city: l.city, cc: l.cc, carrier: "omniva" });
       return;
+    }
+    if (tx?.closest("[data-lk-toggle]")) {
+      const drop = $("#lkDrop");
+      if (drop?.classList.contains("open")) {
+        lk.edit = false;
+        drop.classList.remove("open");
+        tx.closest("[data-lk-toggle]").setAttribute("aria-expanded", "false");
+        tx.closest("[data-lk-toggle]").classList.remove("on");
+        return;
+      }
+      return focusPoint();
     }
     if (tx?.closest("[data-lk-edit]")) {
       lk.edit = true;

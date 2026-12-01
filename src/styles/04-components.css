@@ -830,3 +830,20 @@ a.row:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* v42f: vėliava - SVG (img/flags/), vienodo dydžio, plonas kontūras (baltos vėliavos dalys matomos) */
+.ccFlag {
+  flex: none;
+  display: inline-flex;
+  line-height: 0;
+}
+.ccFlag img {
+  width: 28px;
+  height: 21px;
+  border-radius: 4px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.ccList .row .ccFlag {
+  margin-right: 12px;
+}
