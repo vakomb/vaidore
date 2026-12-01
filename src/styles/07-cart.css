@@ -754,3 +754,16 @@
 .cartOpts .dSec:first-child {
   margin-top: 8px;
 }
+.dKind span {
+  white-space: nowrap;
+}
+/* Siauras telefonas - piktograma virš užrašo, kad „Atsiėmimo punktas“ tilptų vienoje eilutėje */
+@media (max-width: 440px) {
+  .dKinds:not(.one) .dKind {
+    flex-direction: column;
+    gap: 6px;
+    min-height: 74px;
+    padding: 10px 8px;
+    font-size: 15px;
+  }
+}
