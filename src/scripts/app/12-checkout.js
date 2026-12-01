@@ -12,7 +12,18 @@ async function startCheckout(btn, { hosted = false } = {}) {
     toast(t("ship.chooseCountry"), { icon: "info" });
     return openCountryPicker();
   }
-  if (!curMethod()) return toast(t("ship.noMethods"), { icon: "info" });
+  if (!shipMethods().length) return toast(t("ship.noMethods"), { icon: "info" });
+  // v42c: pristatymo būdas nepasirinktas - parodoma, kur pasirinkti
+  if (!curMethod()) {
+    toast(t("ship.pickMethod"), { icon: "info" });
+    if (ui.view !== "cart") return navigate("krepselis");
+    const box = $("#shipKinds");
+    box?.closest(".dSec")?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    box?.classList.remove("need");
+    void box?.offsetWidth;
+    box?.classList.add("need");
+    return;
+  }
   if (needLocker() && !shipLocker()) {
     toast(t("locker.choose"), { icon: "info" });
     return openLockerPicker();

@@ -74,14 +74,15 @@ function sanitizeShip(v) {
   const all = ALL_COUNTRIES();
   const country = all.includes(v?.country) ? v.country : guessCountry();
   const ms = (zoneOf(country)?.methods || []).filter(m => m.on !== false);
-  const method = ms.some(o => o.id === v?.method) ? v.method : ms[0]?.id || null;
+  // v42c: pristatymo būdas parenkamas tik paties pirkėjo (picked) - automatiškai nepasirenkamas
+  const method = v?.picked && ms.some(o => o.id === v?.method) ? v.method : null;
   const lk = v?.locker;
   const carrier = lk?.carrier || "omniva";
   const locker =
     lk && (carrier === "omniva" ? /^\d{4,6}$/.test(String(lk.zip)) : String(lk.name || "").trim().length >= 3)
       ? { zip: String(lk.zip || ""), name: String(lk.name || "").slice(0, 120), addr: String(lk.addr || "").slice(0, 120), city: String(lk.city || "").slice(0, 60), cc: String(lk.cc || country || "").slice(0, 2), carrier }
       : null;
-  return { country, method, locker };
+  return { country, method, locker, picked: !!method };
 }
 // Paštomatas tinka tik savo vežėjui ir šaliai
 const shipLocker = () => {
@@ -164,7 +165,7 @@ function clearCart() {
   saveCart();
 }
 function setShip(method, locker = state.ship.locker, country = state.ship.country) {
-  state.ship = sanitizeShip({ country, method, locker });
+  state.ship = sanitizeShip({ country, method, locker, picked: true });
   store.set(SHIP_KEY, state.ship);
   emit("ship");
 }

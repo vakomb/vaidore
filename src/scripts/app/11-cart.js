@@ -47,6 +47,8 @@ ${price}
 // v41p: pristatymas kaip programėlėje - 1) šalis, 2) būdas: atsiėmimo punktas / kurjeris (tik šalyje esantys; vienas -
 // pasirinktas automatiškai), 3) „Pristatyti per“ - vežėjai su logotipu, laiku ir kaina, 4) atsiėmimo punktas (paieška) arba
 // pastaba, kad adresą nurodysite apmokėdami
+// v42c: pasirinkta rūšis (atsiėmimo punktas / kurjeris), kol vežėjas dar nepasirinktas
+let shipKindUI = null;
 function deliveryHTML() {
   const free = shipLeft() <= 0;
   const cc = state.ship.country;
@@ -54,7 +56,7 @@ function deliveryHTML() {
   const lk = shipLocker();
   const m = curMethod();
   const kinds = ["locker", "courier"].filter(k => ms.some(o => (o.kind === "locker") === (k === "locker")));
-  const kind = m ? (isLocker(m) ? "locker" : "courier") : kinds[0];
+  const kind = m ? (isLocker(m) ? "locker" : "courier") : kinds.includes(shipKindUI) ? shipKindUI : null;
   const tick = `<i class="dTick" aria-hidden="true">${glyph("check")}</i>`;
   const sec = (title, body) => `<div class="dSec"><p class="dTitle"><span>${title}</span></p>${body}</div>`;
   const country = sec(
@@ -63,14 +65,14 @@ function deliveryHTML() {
   );
   if (!cc || !ms.length) return `${country}<p class="groupNote">${esc(!cc ? t("ship.chooseCountryNote") : t("ship.noMethods"))}</p>`;
   const kindBtn = k =>
-    `<button class="dKind" type="button" role="radio" aria-checked="${k === kind}" data-ship-kind="${k}"${kinds.length < 2 ? " disabled" : ""}>${glyph(k === "locker" ? "locker" : "truck")}<span>${t(k === "locker" ? "ship.kindLocker" : "ship.kindCourier")}</span>${k === kind ? tick : ""}</button>`;
-  const kindSec = sec(t("cart.deliveryMethod"), `<div class="dKinds${kinds.length < 2 ? " one" : ""}" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${kinds.map(kindBtn).join("")}</div>`);
+    `<button class="dKind" type="button" role="radio" aria-checked="${k === kind}" data-ship-kind="${k}">${glyph(k === "locker" ? "locker" : "truck")}<span>${t(k === "locker" ? "ship.kindLocker" : "ship.kindCourier")}</span>${k === kind ? tick : ""}</button>`;
+  const kindSec = sec(t("cart.deliveryMethod"), `<div class="dKinds${kinds.length < 2 ? " one" : ""}" id="shipKinds" role="radiogroup" aria-label="${t("cart.deliveryMethod")}">${kinds.map(kindBtn).join("")}</div>`);
   const opts = ms.filter(o => (o.kind === "locker") === (kind === "locker"));
   const optBtn = o => {
     const on = m?.id === o.id;
     return `<button class="dOpt" type="button" role="radio" aria-checked="${on}" data-ship="${esc(o.id)}">${carrierMark(o, "dMark")}<span class="dOptTxt"><b>${esc(methodName(o))}</b><small>${esc(methodDays(o))}</small></span><b class="dPrice money">${free ? `<span class="dFree">${t("common.free")}</span>` : eur(Number(o.price))}</b>${on ? tick : ""}</button>`;
   };
-  const via = sec(t("ship.via"), `<div class="dOpts" role="radiogroup" aria-label="${t("ship.via")}">${opts.map(optBtn).join("")}</div>`);
+  const via = kind ? sec(t("ship.via"), `<div class="dOpts" role="radiogroup" aria-label="${t("ship.via")}">${opts.map(optBtn).join("")}</div>`) : "";
   let point = "";
   if (m && isLocker(m) && (m.carrier !== "omniva" || LOCKERS_N)) {
     point = sec(
@@ -227,11 +229,13 @@ function bindCart() {
     if (kb) {
       const want = kb.dataset.shipKind === "locker";
       const cur = curMethod();
+      shipKindUI = kb.dataset.shipKind;
       // v42b: atsiėmimo punktas - iškart atidaromas paštomato pasirinkimas
       if (cur && isLocker(cur) === want) return want && needLocker() ? openLockerPicker() : undefined;
+      // v42c: vežėjas parenkamas tik jei jis vienintelis (arba tas pats vežėjas); kitaip - pirkėjas renkasi pats
       const list = shipMethods().filter(o => isLocker(o) === want);
-      const next = list.find(o => o.carrier === cur?.carrier) || list[0];
-      if (next) setShip(next.id);
+      const next = list.find(o => o.carrier === cur?.carrier) || (list.length === 1 ? list[0] : null);
+      setShip(next ? next.id : null);
       if (want && needLocker() && !shipLocker()) openLockerPicker();
       return;
     }
