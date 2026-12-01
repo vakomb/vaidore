@@ -326,6 +326,21 @@
   .scenePic img {
     object-position: var(--fx, 50% 50%);
   }
+  /* v50: stati skaidrės nuotrauka (plakatas) - visa, centre, kraštai išblunka į jos kraštų spalvą (07-home.js posterOf) */
+  .slide.poster .scenePic {
+    background: linear-gradient(90deg, var(--pl) 0%, var(--pl) 25%, var(--pr) 75%, var(--pr) 100%);
+  }
+  .slide.poster .scenePic img {
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    object-fit: contain;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  }
+  .slide.poster .scenePic::after {
+    display: none;
+  }
   .slide .scenePic::after {
     background: linear-gradient(90deg, var(--scrim) 0%, transparent 55%);
   }

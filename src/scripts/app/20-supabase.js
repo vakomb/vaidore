@@ -274,6 +274,7 @@ async function fetchCatalog() {
   return catalogFromDb({ products, families, categories, links, settings, reviews, scents, notes, promos });
 }
 let lastCatalogJson = "";
+const catalogSig = c => JSON.stringify(c, (k, v) => (k === "updated" || (k === "i18n" && LANG === "lt") ? undefined : v));
 async function refreshCatalog({ rerender = true } = {}) {
   if (!SB) return false;
   try {
@@ -282,7 +283,10 @@ async function refreshCatalog({ rerender = true } = {}) {
     const json = JSON.stringify(c);
     if (json === lastCatalogJson) return false;
     lastCatalogJson = json;
-    const changed = json !== JSON.stringify(CAT);
+    // v50: lyginama be laukų, kurių į puslapį įdėtas katalogas neturi arba turi kitaip (prekių „updated“; lietuviškame
+    // puslapyje - vertimai „i18n“). Anksčiau jie skyrėsi visada, todėl po kiekvieno įkėlimo visas puslapis būdavo
+    // perpieštas (~0,5 s darbo telefone, karuselės nušokdavo į pradžią).
+    const changed = catalogSig(c) !== catalogSig(CAT);
     if (!auth.isAdmin) store.set(CATALOG_KEY, { at: Date.now(), c });
     if (!changed) return false;
     setCatalog(c);

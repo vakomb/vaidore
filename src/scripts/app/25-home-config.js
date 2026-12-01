@@ -293,13 +293,15 @@ function groupPhoto(key) {
   return null;
 }
 // Nuotrauka (kompiuteriui / telefonui) - užpildo vietą, „focus“ - object-position
-function photoHTML({ image, imageM = "", focus = "50% 50%", focusM = "" }, { eager = false, cls = "", cors = false, lazy = !eager } = {}) {
-  // v45: cors - kategorijų plytelėms (nuotrauka nuskaitoma drobėje, kad prekė būtų išlygiuota - frameTile, 07-home.js)
-  const load = `${eager ? 'fetchpriority="high"' : lazy ? 'loading="lazy"' : ""}${cors ? ' crossorigin="anonymous"' : ""}`;
+function photoHTML({ image, imageM = "", focus = "50% 50%", focusM = "" }, { eager = false, cls = "", cors = false, lazy = !eager, sizes = "100vw", attrs = "" } = {}) {
+  // v45: cors - kategorijų plytelėms (nuotrauka nuskaitoma drobėje, kad prekė būtų išlygiuota - frameTile, 07-home.js);
+  // v50: su lengvomis kopijomis (36-img.js) ribos jau žinomos - drobės nereikia
+  const load = `${eager ? 'fetchpriority="high"' : lazy ? 'loading="lazy"' : ""}${cors && !imgEntry(imageM || image) ? ' crossorigin="anonymous"' : ""}`;
   const style = `--fx:${esc(focus)};--fxm:${esc(focusM || focus)}`;
+  const big = imageM ? imgSrcset(image) : null;
   return `<picture class="scenePic${cls ? ` ${cls}` : ""}" style="${style}">${
-    imageM ? `<source media="(min-width: 700px), (orientation: landscape) and (max-height: 500px)" srcset="${esc(image)}" />` : ""
-  }<img src="${esc(imageM || image)}" alt="" ${load} decoding="async" /></picture>`;
+    imageM ? `<source media="(min-width: 700px), (orientation: landscape) and (max-height: 500px)" srcset="${big ? `${big.srcset}" sizes="${sizes}` : esc(image)}" />` : ""
+  }<img ${imgAttrs(imageM || image, sizes)} alt=""${attrs} ${load} decoding="async" /></picture>`;
 }
 
 // ── Peržiūra administravimo skydelyje ────────────────

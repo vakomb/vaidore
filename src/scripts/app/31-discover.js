@@ -132,7 +132,7 @@ function bindStages(root = document) {
 }
 function setStageHTML(s, { all = false, eager = false, link = true } = {}) {
   const shot = p => {
-    const img = p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />` : artSVG(p);
+    const img = p.images?.[0] ? `<img ${imgAttrs(p.images[0], "(min-width: 1024px) 240px, 33vw")} alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />` : artSVG(p);
     return link
       ? `<a class="setShot" data-shot="${esc(p.id)}" href="${setHref(s, p)}" data-nav tabindex="-1" aria-hidden="true" title="${esc(formName(p))}">${img}</a>`
       : `<span class="setShot" data-shot="${esc(p.id)}" aria-hidden="true">${img}</span>`;
@@ -250,7 +250,7 @@ function setPageHTML(s) {
 <div class="setPanel">
 <header class="setHead"><p class="setEyebrow">${esc(t("dc.sets.single"))}</p><h1 class="setTitle">${esc(s.name)}</h1>${
     s.inspired
-      ? `<p class="setInsp">${s.image ? `<img src="${esc(s.image)}" alt="" width="36" height="36" decoding="async" />` : ""}<span>${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</span></p>`
+      ? `<p class="setInsp">${s.image ? `<img ${imgAttrs(s.image, "36px")} alt="" width="36" height="36" decoding="async" />` : ""}<span>${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</span></p>`
       : ""
   }${s.tagline ? `<p class="setLead">${esc(s.tagline)}</p>` : ""}</header>
 ${

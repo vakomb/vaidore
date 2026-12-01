@@ -6,6 +6,20 @@ const sampleFrom = () => Math.min(...PRODUCTS.filter(hasSample).map(p => p.sampl
 // Pradžios skaidrės ir plytelės - iš nustatymų (25-home-config.js, administravimo skydelis „Pradžia“):
 // nuotrauka arba Vaidore scena (24-stage.js), trumpas tekstas ir VIENAS aiškus veiksmas.
 // Aukštis fiksuotas (CSS) - keičiantis skaidrėms ir kraunantis nuotraukoms niekas nepasislenka.
+// v50: stati ar kvadratinė skaidrės nuotrauka (pvz. plakatas su užrašais) kompiuteryje nebenukerpama - rodoma visa, centre,
+// o šonuose - jos pačios kraštų spalva (.poster, 12-stage.css; matmenys ir spalvos - images.json, tools/optimize-images.py)
+const hexLum = h => {
+  const n = parseInt(String(h).slice(1), 16) || 0;
+  return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+};
+function posterOf(x) {
+  const e = x.image && imgEntry(x.image);
+  if (!e || !e.c || e.w / e.h >= 1.6) return { cls: "", style: "" };
+  // Abu kraštai tamsūs - vienoda tamsesnė spalva (be rudų / pilkų dėmių šonuose)
+  let [l, r] = e.c;
+  if (hexLum(l) < 0.3 && hexLum(r) < 0.3) l = r = hexLum(l) <= hexLum(r) ? l : r;
+  return { cls: " poster", style: ` style="--pl:${l};--pr:${r}"` };
+}
 const slideBg = (x, i) => (x.image ? photoHTML(x, { eager: !i, cls: "heroStage" }) : stageHTML(x.stage, x.list, { eager: !i, cls: "heroStage" }));
 function heroHTML() {
   const slides = homeSlides();
@@ -13,14 +27,15 @@ function heroHTML() {
   return `<section class="hero" aria-roledescription="carousel" aria-label="${t("home.heroAria")}"><div class="railWrap heroWrap"><div class="rail heroRail">${slides
     .map((x, i) => {
       const H = i ? "h2" : "h1";
+      const ps = posterOf(x);
       // Tik nuotrauka: su nuoroda - visa skaidrė paspaudžiama, be nuorodos - tiesiog paveikslas; pavadinimas - skaitytuvams
       if (x.textless) {
         const tag = x.href ? "a" : "div";
-        return `<${tag} class="slide hasPhoto textless"${x.href ? ` href="${esc(x.href)}" data-nav` : ""} aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(
+        return `<${tag} class="slide hasPhoto textless${ps.cls}"${ps.style}${x.href ? ` href="${esc(x.href)}" data-nav` : ""} aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(
           x.title
         )}">${slideBg(x, i)}<${H} class="sr">${esc(x.title)}</${H}></${tag}>`;
       }
-      return `<a class="slide${x.dark ? " onDark" : ""}${x.image ? " hasPhoto" : ""}${/\n\s*\S/.test(x.text || "") ? " claims" : ""}" href="${esc(x.href)}" data-nav aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(x.title)}">${slideBg(x, i)}<div class="slideIn">
+      return `<a class="slide${x.dark ? " onDark" : ""}${x.image ? " hasPhoto" : ""}${/\n\s*\S/.test(x.text || "") ? " claims" : ""}${ps.cls}"${ps.style} href="${esc(x.href)}" data-nav aria-roledescription="slide" aria-label="${t("common.nOfM", { i: i + 1, n: slides.length })}: ${esc(x.title)}">${slideBg(x, i)}<div class="slideIn">
 <div class="heroTxt">${x.eyebrow ? `<p class="eyebrow">${esc(x.eyebrow)}</p>` : ""}<${H} class="heroTitle">${esc(x.title)}</${H}>
 ${heroTextHTML(x.text)}
 ${x.cta ? `<span class="heroCta">${esc(x.cta)}${glyph("chev-right")}</span>` : ""}</div>
@@ -80,8 +95,10 @@ function startHeroAuto() {
 // Kategorijos plytelė (kaip parfumada.lt): pavadinimas VIRŠ paveikslo (22,75 px / 700, didžiosiomis), po juo - paveikslas
 // 4:5 su apvalintais kampais (nuotrauka arba scena su tos grupės buteliukais - 24-stage.js).
 function tileHTML({ name, href, list, stage, image, focus, dark, zoom }) {
-  let bg = image ? photoHTML({ image, focus }, { cls: "tileStage", cors: true, lazy: false }) : stageHTML(stage, list, { cls: "tileStage" });
-  if (image && zoom && zoom !== 1) bg = bg.replace("<img ", `<img data-zoom="${Number(zoom)}" `);
+  // v50: kompozicijos ribos - iš surinkimo (imgBox, 36-img.js), plytelė išlygiuojama iškart, be drobės
+  const box = image && imgBox(image);
+  const attrs = `${box ? ` data-box="${[box.t, box.b, box.l, box.r, box.a, box.cut ? 1 : 0].join(",")}"` : ""}${zoom && zoom !== 1 ? ` data-zoom="${Number(zoom)}"` : ""}`;
+  const bg = image ? photoHTML({ image, focus }, { cls: "tileStage", cors: true, lazy: false, sizes: "(min-width: 1024px) 360px, 70vw", attrs }) : stageHTML(stage, list, { cls: "tileStage" });
   return `<a class="tile${dark ? " onDark" : ""}${image ? " hasPhoto" : ""}" href="${href}" data-nav><span class="tileName">${esc(name)}</span><span class="tileArt">${bg}</span></a>`;
 }
 // v49: kategorijų nuotraukos - vienodai, kaip lentynoje. Nuotraukoje randama visa kompozicija (prekė ir ingredientai aplink,
@@ -134,11 +151,11 @@ function tileBox(img) {
   if (t >= b || l >= r) return null;
   return { t: t / H, b: (b + 1) / H, l: l / W, r: (r + 1) / W, a: iw / ih, cut: (b + 1) / H > 0.985 };
 }
-function placeTile(img) {
+function placeTile(img, R) {
   const bb = img._tileBox;
   const art = img.closest(".tileArt");
   if (!bb || !art) return;
-  const R = art.clientHeight / art.clientWidth || 1.1; // plytelės aukštis / plotis (telefone 10:11, kompiuteryje 4:5)
+  R ||= art.clientHeight / art.clientWidth || 1.1; // plytelės aukštis / plotis (telefone 10:11, kompiuteryje 4:5)
   const F = TILE_FRAME;
   const ph = bb.b - bb.t; // kompozicijos aukštis nuotraukos aukščiais
   const pw = (bb.r - bb.l) * bb.a; // kompozicijos plotis nuotraukos aukščiais
@@ -164,9 +181,20 @@ function frameTile(img) {
   }
   img.classList.add("fr");
 }
+// Visų plytelių santykis vienodas - matuojama vieną kartą (be išdėstymo perskaičiavimo kiekvienai plytelei)
+const tileRatio = root => {
+  const art = $(".tileArt", root);
+  return art && art.clientWidth ? art.clientHeight / art.clientWidth : 0;
+};
 function frameTiles(root) {
+  let R = 0;
   $$(".tile.hasPhoto .tileArt img", root).forEach(img => {
-    if (img.complete) frameTile(img);
+    if (img.dataset.box) {
+      const [t, b, l, r, a, cut] = img.dataset.box.split(",").map(Number);
+      img._tileBox = { t, b, l, r, a, cut: !!cut };
+      placeTile(img, (R ||= tileRatio(root)));
+      img.classList.add("fr");
+    } else if (img.complete) frameTile(img);
     else {
       img.addEventListener("load", () => frameTile(img), { once: true });
       img.addEventListener("error", () => img.classList.add("fr"), { once: true });
@@ -175,7 +203,10 @@ function frameTiles(root) {
 }
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdTileT);
-  window.__vdTileT = setTimeout(() => $$("#homeTiles img.framed").forEach(placeTile), 150);
+  window.__vdTileT = setTimeout(() => {
+    const R = tileRatio($("#homeTiles"));
+    $$("#homeTiles img.framed").forEach(img => placeTile(img, R));
+  }, 150);
 });
 // Skyrius su juosta ir karusele (rodyklės ir „1/3“, kaip parfumada.lt)
 function railHTML(cards) {
@@ -202,26 +233,42 @@ function railPageStep(rail) {
   const gap = Math.max(0, c - (rail.children[0]?.offsetWidth || c));
   return Math.max(1, c * Math.max(1, Math.floor((rail.clientWidth + gap + 2) / c)));
 }
-function syncRail(wrap) {
+// v50: matavimas (skaitymas) ir pakeitimai (rašymas) atskirai - daug karuselių sutvarkomos per vieną išdėstymą
+function measureRail(wrap) {
   const rail = $(".rail", wrap);
   const nav = $(".railNav", wrap);
-  if (!rail || !nav) return;
+  if (!rail || !nav) return null;
   const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
   const step = railPageStep(rail);
   // v48: paklaida - telefone (kortelė centre) šoninės paraštės prideda kelis px, todėl 24 kortelės nebetampa „1/25“
   const pages = max < 4 ? 1 : Math.ceil((max - Math.max(4, step * 0.12)) / step) + 1;
-  nav.hidden = pages < 2;
-  wrap.toggleAttribute("data-fit", pages < 2);
   const end = rail.scrollLeft >= max - 4;
   const cur = end ? pages : Math.min(pages, Math.round(rail.scrollLeft / step) + 1);
-  $(".railPage", nav).textContent = `${cur}/${pages}`;
-  $(".railPage", nav).setAttribute("aria-label", t("common.nOfM", { i: cur, n: pages }));
+  return { nav, pages, cur };
+}
+function applyRail(wrap, m) {
+  if (!m) return;
+  const { nav, pages, cur } = m;
+  const page = $(".railPage", nav);
+  if (nav.hidden !== pages < 2) nav.hidden = pages < 2;
+  if (wrap.hasAttribute("data-fit") !== pages < 2) wrap.toggleAttribute("data-fit", pages < 2);
+  const txt = `${cur}/${pages}`;
+  if (page.textContent !== txt) {
+    page.textContent = txt;
+    page.setAttribute("aria-label", t("common.nOfM", { i: cur, n: pages }));
+  }
   $('[data-rail-step="-1"]', nav).disabled = cur <= 1;
   $('[data-rail-step="1"]', nav).disabled = cur >= pages;
 }
+const syncRail = wrap => applyRail(wrap, measureRail(wrap));
+function syncRails(wraps) {
+  const ms = wraps.map(measureRail);
+  wraps.forEach((w, i) => applyRail(w, ms[i]));
+}
 function bindRails(root = document) {
-  $$(".railWrap", root).forEach(w => {
-    syncRail(w);
+  const wraps = $$(".railWrap", root);
+  syncRails(wraps);
+  wraps.forEach(w => {
     if (w.dataset.bound) return;
     w.dataset.bound = "1";
     let tx = 0;
@@ -245,7 +292,7 @@ document.addEventListener("click", e => {
 });
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdRailT);
-  window.__vdRailT = setTimeout(() => $$(".view.active .railWrap").forEach(syncRail), 150);
+  window.__vdRailT = setTimeout(() => syncRails($$(".view.active .railWrap")), 150);
 });
 
 function renderHome() {
@@ -304,7 +351,7 @@ function renderReviews(el, list, { title = t("reviews.title"), showProduct = tru
     .slice(0, 9)
     .map(
       r =>
-        `<figure class="review">${showProduct ? `<a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p)}</a>` : ""}${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
+        `<figure class="review">${showProduct ? `<a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>` : ""}${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
           showProduct ? ` · <a href="${productUrl(r.p)}" data-nav>${esc(r.p.name)}</a>` : ""
         }${r.verified ? ` · <span class="verified">${t("reviews.verified")}</span>` : ""}${(r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""}</figcaption></figure>`
     )

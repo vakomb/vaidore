@@ -38,6 +38,20 @@ const fromDb = !!dbCat;
 // v30: tekstai be ilgų brūkšnių (kaip programėlėje - plainDeep, 01-util.js)
 const catalog = plainDeep(dbCat || fileCatalog);
 const S = catalog.settings;
+// v50: lengvos nuotraukų kopijos (tools/optimize-images.py → src/public/img/o, src/data/images.json) - kaip 36-img.js
+const IMGS = fs.existsSync(path.join(src, "data", "images.json")) ? JSON.parse(fs.readFileSync(path.join(src, "data", "images.json"), "utf8")) : {};
+const IMG_PRE = `${sb.url}/storage/v1/object/public/products/`;
+function optImg(u) {
+  const e = u && IMGS[String(u).startsWith(IMG_PRE) ? `~${String(u).slice(IMG_PRE.length)}` : u];
+  if (!e) return null;
+  const at = w => `img/o/${e.k}-${w}.webp`;
+  return { src: at(e.v.find(w => w >= 640) || e.v[e.v.length - 1]), srcset: e.v.map(w => `${at(w)} ${w}w`).join(", ") };
+}
+// <img> šaltinio atributai statiniam turiniui (be JS) - ta pati kopija kaip programėlėje
+const imgSrcAttr = (u, sizes) => {
+  const o = optImg(u);
+  return o ? `src="${esc(o.src)}" srcset="${esc(o.srcset)}" sizes="${sizes}"` : `src="${esc(u)}"`;
+};
 // Prekių puslapių tekstai pagal tipą (v29): numatytieji + administravimo pakeitimai - SEO puslapiuose natos ir naudojimas tekstu.
 // v33f: anglų kalba - src/i18n/pdp.en.json + settings.i18n.en.pdp, natos - src/i18n/notes.en.json
 const PDP_DEF = JSON.parse(fs.readFileSync(path.join(src, "data", "pdp.json"), "utf8"));
@@ -324,7 +338,11 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   const ogSized = image.startsWith(`${SITE}/og/`);
   const head = [
     // v38 (greitis): didžiausias paveikslas (LCP) pradedamas siųsti iškart, nelaukiant programėlės
-    ...preload.map(([href, media]) => `<link rel="preload" as="image" href="${esc(href)}" fetchpriority="high"${media ? ` media="${media}"` : ""} />`),
+    // v50: lengvos kopijos - imagesrcset / imagesizes, kaip <img> programėlėje (naršyklė pasirenka tą patį failą)
+    ...preload.map(([href, media, sizes = "100vw"]) => {
+      const o = optImg(href);
+      return `<link rel="preload" as="image" href="${esc(o ? o.src : href)}"${o ? ` imagesrcset="${esc(o.srcset)}" imagesizes="${sizes}"` : ""} fetchpriority="high"${media ? ` media="${media}"` : ""} />`;
+    }),
     lr != null ? `<link rel="canonical" href="${esc(canonical)}" />` : "",
     lr != null ? `<meta property="og:url" content="${esc(canonical)}" />` : "",
     alt ? `<link rel="alternate" hreflang="lt" href="${esc(urlOf(route))}" />` : "",
@@ -715,7 +733,7 @@ const ssrList = (lang, list) =>
     ? `<ul>${list
         .map(
           p =>
-            `<li><a href="${esc(hrefOf(lang, prodRoute(p)))}">${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async" /> ` : ""}${esc(p.name)}</a>${priceLine(lang, p) ? ` - ${esc(priceLine(lang, p))}` : ""}</li>`
+            `<li><a href="${esc(hrefOf(lang, prodRoute(p)))}">${p.images?.[0] ? `<img ${imgSrcAttr(p.images[0], "320px")} alt="${esc(p.name)}" loading="lazy" decoding="async" /> ` : ""}${esc(p.name)}</a>${priceLine(lang, p) ? ` - ${esc(priceLine(lang, p))}` : ""}</li>`
         )
         .join("")}</ul>`
     : "";
@@ -892,7 +910,7 @@ for (const p0 of products)
     const more = listOf(lang, ids(ranked.filter(x => typeOf(x) === ty && x.id !== p.id && !same.some(y => y.id === x.id)).slice(0, 8)));
     const imgs = (p.images || [])
       .slice(0, 4)
-      .map((src, i, a) => `<img src="${esc(src)}" alt="${esc(p.name)}${a.length > 1 ? ` - ${i + 1} / ${a.length}` : ""}" ${i ? 'loading="lazy" ' : ""}decoding="async" />`)
+      .map((src, i, a) => `<img ${imgSrcAttr(src, "(min-width: 1024px) 50vw, 100vw")} alt="${esc(p.name)}${a.length > 1 ? ` - ${i + 1} / ${a.length}` : ""}" loading="lazy" decoding="async" />`)
       .join("");
     const priceRows = sizes.map(s => `<li>${esc(sizeTxt(s) || kind)} - ${esc(X.money(Number(s.price)))}${s.was > s.price ? ` <s>${esc(X.money(Number(s.was)))}</s>` : ""}</li>`).join("");
     return {
@@ -904,7 +922,7 @@ for (const p0 of products)
       crumbs: [[X.home1, ""], [X.type[ty].name, ty], [p.name, route]],
       images: image,
       lastmod: p0.updated || "",
-      preload: p.images?.[0] ? [[p.images[0]]] : [],
+      preload: p.images?.[0] ? [[p.images[0], "", "(min-width: 1024px) 50vw, 100vw"]] : [],
       extra: [ld(product), ld({ ...pageLd(lang, route, "ItemPage", title.replace(` | ${S.shop}`, ""), desc), mainEntity: { "@id": `${url}#product` } })],
       ssr: {
         h1,

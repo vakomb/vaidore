@@ -68,7 +68,7 @@ function infoAboutHTML() {
   const trio = [...PRODUCTS].sort((a, b) => a.rank - b.rank).slice(0, 3);
   return `<header class="pageHead"><h1>${esc(L(st, "title") || t("about.title"))}</h1><p class="pageSub">${esc(L(SET, "tagline") || "")}</p></header>
 <section class="story about">
-<div class="storyArt">${st.image ? `<img src="${esc(st.image)}" alt="" loading="lazy" decoding="async" />` : stageHTML("collection", trio, { cls: "storyStage" })}</div>
+<div class="storyArt">${st.image ? `<img ${imgAttrs(st.image, "(min-width: 1024px) 50vw, 100vw")} alt="" loading="lazy" decoding="async" />` : stageHTML("collection", trio, { cls: "storyStage" })}</div>
 <div class="storyTxt"><p>${esc(L(st, "text") || "")}</p></div>
 </section>
 <section class="sec"><div class="secHead"><h2>${t("about.how")}</h2></div>
@@ -94,7 +94,7 @@ function infoReviewsHTML() {
   return `${head}<div class="revGrid">${all
     .map(
       r =>
-        `<figure class="review"><a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p)}</a>${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(
+        `<figure class="review"><a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(
           r.text
         )}</blockquote><figcaption>${esc(r.name)} · <a href="${productUrl(r.p)}" data-nav>${esc(L(r.p, "name"))}</a>${r.verified ? ` · <span class="verified">${t("reviews.verified")}</span>` : ""}${
           (r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""

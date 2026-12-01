@@ -10,7 +10,7 @@ function galleryHTML(p) {
   return `<div class="gal" tabindex="0" aria-label="${esc(p.name)} nuotraukos">${imgs
     .map(
       (src, i) =>
-        `<img${flatImg(src) ? ' class="flat"' : ""} src="${esc(src)}" alt="${esc(L(p, "name"))}${imgs.length > 1 ? ` - ${t("common.nOfM", { i: i + 1, n: imgs.length })}` : ""}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" />`
+        `<img${flatImg(src) ? ' class="flat"' : ""} ${imgAttrs(src, "(min-width: 1024px) 50vw, 100vw")} alt="${esc(L(p, "name"))}${imgs.length > 1 ? ` - ${t("common.nOfM", { i: i + 1, n: imgs.length })}` : ""}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" />`
     )
     .join("")}</div>${imgs.length > 1 ? `<div class="galDots" aria-hidden="true">${imgs.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}`;
 }
