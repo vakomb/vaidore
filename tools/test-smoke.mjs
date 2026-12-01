@@ -815,15 +815,15 @@ async function run(viewport) {
   check(await until(async () => (await page.locator("#cartRoot [data-line]").count()) === 2), "kiekis 0 - eilutė pašalinta");
   await page.locator(".toast button", { hasText: "Atšaukti" }).click();
   check(await until(async () => (await page.locator("#cartRoot [data-line]").count()) === 3), "„Atšaukti“ - eilutė grąžinta");
-  // Pristatymas: paštomatas
+  // Pristatymas: paštomatas (v42c-v42j: šalis → atsiėmimo punktas → vežėjas → sąrašas krepšelyje)
+  if (await page.locator('#cartRoot [data-ship-kind="locker"]').count()) await page.click('#cartRoot [data-ship-kind="locker"]');
   await page.click('#cartRoot [data-ship="omniva"]');
-  // Paštomato langas atsidaro pats, jei paštomatas dar nepasirinktas
-  if (!(await until(() => page.locator("#lkQ").isVisible(), 1200))) await page.click("#cartRoot [data-pick-locker]");
-  await page.waitForSelector("#lkQ");
-  await page.fill("#lkQ", "Vilni");
-  await page.waitForTimeout(250);
-  const lk = page.locator("#sheetBody [data-locker]").first();
-  const lkName = (await lk.locator(".rowTxt").textContent()).trim();
+  if (!(await until(() => page.locator("#lkIn").isVisible(), 1200))) await page.click("#cartRoot [data-lk-toggle]");
+  await page.waitForSelector("#lkIn", { state: "visible" });
+  await page.fill("#lkIn", "Vilni");
+  await page.waitForTimeout(300);
+  const lk = page.locator("#lkRes [data-lk-pick]").first();
+  const lkName = (await lk.locator("b").textContent()).trim();
   await lk.click();
   check(await until(async () => (await page.locator("#cartRoot").textContent()).includes(lkName.split("\n")[0].slice(0, 12))), "paštomatas pasirinktas");
   // Dovanų pakavimas

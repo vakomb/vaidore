@@ -55,6 +55,7 @@ export const TXT = {
     free: "{name} - nemokamai",
     locker: "Paštomatas",
     changeShip: "Keisti pristatymo būdą",
+    trustNote: "Saugus apmokėjimas • Išsiuntimas per {days} d. d.",
     "omniva.locker": "Omniva paštomatas",
     "lpexpress.locker": "LP Express paštomatas",
     "dpd.locker": "DPD Pickup paštomatas",
@@ -130,6 +131,7 @@ export const TXT = {
     free: "{name} - free",
     locker: "Parcel locker",
     changeShip: "Change delivery method",
+    trustNote: "Secure payment • Ships in {days} business days",
     "omniva.locker": "Omniva parcel locker",
     "lpexpress.locker": "LP Express parcel locker",
     "dpd.locker": "DPD Pickup parcel locker",
@@ -361,14 +363,8 @@ export function createShop(env) {
     // ta pati sesija parduotuvėje (ui_mode elements); išjungus apmokėjimą parduotuvėje - mygtukų nėra (Stripe puslapis nekuriamas)
     const express = body?.express === "product" || body?.express === "cart" ? body.express : "";
     if (express && !payOpts(S).express) return json(200, { ui: "none" });
-    // v39c: prekės nuotrauka Stripe sąraše („Duomenys“) - absoliutus https adresas (Stripe jį parsisiunčia pats)
-    const imgBase = pickSite(body?.site);
-    const imagesOf = x => {
-      const src = (Array.isArray(x?.images) ? x.images : [x?.image]).find(Boolean);
-      if (!src) return undefined;
-      const url = /^https:\/\//.test(src) ? src : /^\/\//.test(src) ? `https:${src}` : `${imgBase}/${String(src).replace(/^\.?\//, "")}`;
-      return /^https:\/\/[^/]+\.[^/]+\//.test(url) && url.length < 2000 ? [url] : undefined;
-    };
+    // v43: Stripe eilutėse - BE nuotraukų (images): pagrindiniame Stripe ekrane jokių prekių nuotraukų,
+    // prekės matomos tik „Peržiūrėti duomenis“ sąraše (pavadinimas · talpa, kiekis, kaina)
     const maxQty = S.maxQty || 10;
     const items = Array.isArray(body?.items) ? body.items.slice(0, 30) : [];
     const lines = [];
@@ -397,7 +393,6 @@ export function createShop(env) {
             product_data: {
               name: plain(`${setLoc(lang, S, ["discovery", "name"], DISC.name)} · ${DISC.count} × 2 ml`),
               description: plain(picks.map(id => loc(lang, BY_ID.get(id), "name")).join(", ")),
-              images: imagesOf(DISC) || imagesOf(BY_ID.get(picks[0])),
               metadata: { product_id: DISC.id, picks: picks.join(",") }
             }
           }
@@ -422,8 +417,7 @@ export function createShop(env) {
           unit_amount: cents(price),
           product_data: {
             name: plain(`${loc(lang, p, "name")} · ${sizeName(p, ml, lang)}`),
-            // v39d: apmokant - tik nuotrauka, pavadinimas, kiekis ir kaina (be tipo, šūkio ir natų)
-            images: imagesOf(p),
+            // v39d / v43: apmokant - tik pavadinimas, kiekis ir kaina (be nuotraukos, tipo, šūkio ir natų)
             metadata: { product_id: p.id, ml: String(ml) }
           }
         }
@@ -568,6 +562,11 @@ export function createShop(env) {
     const change = `**[${tx(lang, "changeShip")}](${site}/${pathFor(lang, "krepselis")})**`;
     const after = params.custom_text.after_submit?.message;
     params.custom_text.after_submit = { message: (after ? `${change}  \n${after}` : change).slice(0, 1200) };
+    // v43: virš „Mokėti“ - pasitikėjimo žinutė (išsiuntimo laikas - iš nustatymų „dispatch“)
+    {
+      const days = String(S.dispatch || "").match(/\d+(?:\s*-\s*\d+)?/)?.[0]?.replace(/\s/g, "") || "1-2";
+      params.custom_text.submit = { message: tx(lang, "trustNote", { days }) };
+    }
     if (method) metadata.ship_method = method.id;
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;

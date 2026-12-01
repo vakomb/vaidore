@@ -208,7 +208,8 @@ check(!b.has("customer") && !b.has("metadata[user_id]"), "checkout: svečias - b
 const exp = Number(b.get("expires_at")) - Math.floor(Date.now() / 1000);
 check(exp > 30 * 60 && exp <= 36 * 60, "v39 checkout: apmokėjimo langas galioja 35 min. (likučiai neperparduodami)");
 check(/\[pirkimo sąlygomis\]\(https:\/\/vakomb\.github\.io\/vaidore\/salygos\)/.test(b.get("custom_text[after_submit][message]")) && !b.has("consent_collection[terms_of_service]"), "v39 checkout: po mygtuku - nuoroda į pirkimo sąlygas");
-check(/\[privatumo politika\]\(https:\/\/vakomb\.github\.io\/vaidore\/privatumas\)/.test(b.get("custom_text[after_submit][message]")) && b.get("allow_promotion_codes") === "false" && /^https:\/\//.test(b.get("line_items[0][price_data][product_data][images][0]") || "") && !/^Vaidore /.test(b.get("line_items[0][price_data][product_data][name]")), "v39c checkout: privatumo nuoroda, nuotrauka, be Stripe kodo lauko ir be „Vaidore“ priešdėlio");
+check(/\[privatumo politika\]\(https:\/\/vakomb\.github\.io\/vaidore\/privatumas\)/.test(b.get("custom_text[after_submit][message]")) && b.get("allow_promotion_codes") === "false" && ![...b.keys()].some(k => /\[images\]/.test(k)) && !/^Vaidore /.test(b.get("line_items[0][price_data][product_data][name]")), "v39c / v43 checkout: privatumo nuoroda, BE nuotraukų, be Stripe kodo lauko ir be „Vaidore“ priešdėlio");
+check(/^Saugus apmokėjimas • Išsiuntimas per \d+(-\d+)? d\. d\.$/.test(b.get("custom_text[submit][message]") || ""), "v43 checkout: virš „Mokėti“ - pasitikėjimo žinutė");
 check(b.get("tax_id_collection[enabled]") === "true" && !b.has("automatic_tax[enabled]") && !b.has("invoice_creation[enabled]") && !b.has("line_items[0][price_data][tax_behavior]"), "v39 checkout: įmonės PVM kodo laukas; Stripe Tax ir sąskaitos - išjungta (numatyta)");
 check(b.get("submit_type") === "pay" && /užsakymas internetu/.test(b.get("payment_intent_data[description]")) && /^\*\*\[Keisti pristatymo būdą\]\(https:\/\/vakomb.github.io\/vaidore\/krepselis\)\*\*  \nApmokėdami/.test(b.get("custom_text[after_submit][message]")) && b.get("shipping_options[0][shipping_rate_data][display_name]") === "Omniva paštomatas · Kauno EXPRESS MARKET Donelaičio paštomatas" && !b.has("custom_fields[0][key]") && !b.has("name_collection[individual][enabled]"), "v42b checkout: būdas ir paštomatas, be papildomų laukų (Apple Pay lieka mygtukais)");
 
@@ -258,6 +259,7 @@ check(
 check(cb.get("invoice_creation[enabled]") === "true" && /Vako Group, MB · į. k. 123456789/.test(cb.get("invoice_creation[invoice_data][footer]")), "v39 sąskaita faktūra: įjungta, poraštėje - rekvizitai (be šablonų)");
 check(cb.get("consent_collection[terms_of_service]") === "required" && /\(https:\/\/vaidore\.com\/en\/terms\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39 sutikimas: privalomas langelis, nuoroda į en/terms");
 check(/\(https:\/\/vaidore\.com\/en\/privacy\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39c sutikimas EN: privatumo nuoroda - en/privacy");
+check(/^Secure payment • Ships in \d+(-\d+)? business days$/.test(cb.get("custom_text[submit][message]") || "") && ![...cb.keys()].some(k => /\[images\]/.test(k)), "v43 EN: pasitikėjimo žinutė angliškai, be nuotraukų");
 delete S.payments;
 
 // ── v41: apmokėjimas parduotuvėje (Stripe Elements su Checkout Sessions) ──
