@@ -23,14 +23,15 @@ const EN_TYPE = {
 const LT_PREFIX = /^(kvapni žvakė|aromatinis aliejus|namų kvapų difuzorius|elektrinis difuzorius|difuzorius|namų purškiklis|kaitinamas vaškas|automobilio kvapas|aromalempa)\s+/i;
 const EN_FOR = { moterims: "for women", vyrams: "for men", unisex: "for her and for him" };
 const EN_TPL = {
-  oil: "A few drops in your diffuser's water are enough - the scent spreads evenly through the whole room. For room fragrancing only.",
-  candle: "On the first burn, let it burn for at least an hour so the wax melts evenly across the whole surface.",
-  reed: "The reeds draw up the fragrance evenly and diffuse it with no flame or electricity. Turn the reeds every few days to refresh the scent.",
+  // v48: be naudojimo nurodymų (juos rodo „Kaip naudoti“ pamoka)
+  oil: "For room fragrancing only.",
+  candle: "",
+  reed: "The reeds draw up the fragrance evenly and diffuse it with no flame or electricity.",
   edp: "concentration - long-lasting on the skin.",
   skin: "Every fragrance develops differently on each person's skin, so it's worth starting with a 2 ml sample.",
-  spray: "One or two sprays are enough - into the air or onto curtains, bedding and upholstery from about 30 cm.",
+  spray: "",
   car: "An 8 ml smoked black glass bottle with a natural black wood cap: the scent evaporates slowly and evenly for up to 30-45 days.",
-  melt: "Place one or two cubes in the bowl of a wax burner and light a tealight underneath - the wax slowly melts and releases its fragrance for a long time."
+  melt: ""
 };
 // Ar produktui trūksta vertimo: aprašymas ar trumpas aprašymas be EN; ne kvepalams - ir pavadinimas
 function enMissing(p) {
@@ -61,11 +62,11 @@ function enAutoFill(v) {
     zvakes: [`${name} - a fragrance for a cosy home.`, noteLine, EN_TPL.candle],
     aliejai: [`${name} - a fragrance for electric diffusers and humidifiers.`, noteLine, EN_TPL.oil],
     difuzoriai: [`${name} - a fragrance for your home.`, noteLine, EN_TPL.reed],
-    "elektriniai-difuzoriai": [`${name} - an electric aroma diffuser that quietly and evenly spreads your favourite fragrance throughout your home.`, "Add a few drops of fragrance oil to the water and your home will fill with scent."],
+    "elektriniai-difuzoriai": [`${name} - an electric aroma diffuser that quietly and evenly spreads your favourite fragrance throughout your home.`],
     purskikliai: [`${name} - instant fragrance for your home.`, noteLine, EN_TPL.spray],
     "automobiliu-kvapai": [`${name} - a fragrance for your car.`, noteLine, EN_TPL.car],
     vaskai: [`${name} - a fragrance for your wax burner.`, noteLine, EN_TPL.melt],
-    aromalempos: [`${name} - a wax and oil burner that gently warms your favourite fragrance with the light of a tealight.`, EN_TPL.melt]
+    aromalempos: [`${name} - a wax and oil burner that gently warms your favourite fragrance with the light of a tealight.`]
   }[type];
   return { name, tagline, description: (desc || []).filter(Boolean).join(" ") };
 }

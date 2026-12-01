@@ -152,15 +152,19 @@ function setCardHTML(s) {
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
   }<b class="money">${eur(pr.total)}</b></span></span></a>`;
 }
-// Produkto puslapyje (10-product.js, „Tas pats kvapas kitomis formomis“) - nuoroda į viso kvapo rinkinį
+// Produkto puslapyje (10-product.js, po „Tas pats kvapas kitomis formomis“) - viso kvapo rinkinio kortelė (v48): bendra
+// studijinė nuotrauka (visos formos kartu, kaip rinkinio puslapyje), pavadinimas, formų skaičius, nuolaida, kaina ir rodyklė
 function setLinkHTML(p) {
   const s = p.scent && SCENT_SETS().get(p.scent);
   if (!s) return "";
   const pr = setPrice(s.items);
   const max = maxSetPct(s);
-  return `<a class="dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav><span class="dcSetIco">${glyph("box")}</span><span class="dcSetTxt"><b>${t("dc.sets.full")}</b><small>${esc(tn("dc.forms", s.items.length))}${
-    max ? ` · ${esc(t("set.upTo", { pct: max }))}` : ""
-  } · ${eur(pr.total)}</small></span>${glyph("chev-right")}</a>`;
+  const n = s.items.filter(inStock).length;
+  return `<a class="pdSet dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav>${setStageHTML(s, { all: true, link: false })}<span class="pdSetRow"><span class="pdSetTxt"><b>${t(
+    "dc.sets.full"
+  )}</b><small>${esc(tn("dc.forms", n))}${max ? ` · <em>${esc(t("set.upTo", { pct: max }))}</em>` : ""}</small></span><span class="pdSetEnd"><span class="pdSetPrice">${
+    pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
+  }<b class="money">${eur(pr.total)}</b></span><span class="pdSetGo" aria-hidden="true">${glyph("chev-right")}</span></span></span></a>`;
 }
 // Prekės puslapis, atidarytas iš rinkinio (?rinkinys=<kvapas>): „‹ Atgal į rinkinį“ ir varnelė „Rinkinyje“
 function setBackHTML(p) {

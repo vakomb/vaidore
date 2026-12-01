@@ -213,8 +213,7 @@ ${
 }
 <ol class="demoSteps">${steps}</ol>
 <p class="demoCap" aria-live="polite">${esc(t("demo.start"))}</p>
-</div>`,
-    { lead: modes.length ? t("demo.lead") : t("demo.leadUse") }
+</div>`
   );
 }
 function setDemo(box, step, mode = box.dataset.mode) {

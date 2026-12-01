@@ -1,9 +1,10 @@
-// 28 - prekės puslapio turinys pagal kategoriją (v29, parfumada.lt „namų kvapo“ lygis, Vaidore stiliumi):
-//   paantraštė po pavadinimu, aprašymas su automatiškai paryškintais pavadinimu, talpa ir natomis („Skaityti daugiau“),
-//   blokai po pirkimu: natos (kvepalams - segmentai Viršutinės · Širdies · Bazinės), kvapo charakteris, nuotaikos juosta,
-//   „Kaip naudoti“ žingsniai, „Kur …“ piktogramos, mėginuko kortelė, pastaba; pabaigoje - išskleidžiamos dalys.
+// 28 - prekės puslapio turinys pagal kategoriją (v29; v48 - vientisa tvarka visoms kategorijoms):
+//   aprašymas - paprastas tekstas be paryškinimų („Skaityti daugiau“, jei ilgas), blokai po pirkimu: natos (segmentai
+//   Viršutinės · Širdies · Bazinės), kvapo charakteris (kvepalams), teisinė pastaba apie prekių ženklus, „Kaip naudoti“
+//   (interaktyvi pamoka, 30-demo.js), mėginuko kortelė (kvepalams), saugos pastaba; pabaigoje - išskleidžiamos dalys.
+//   Paantraštės, nuotaikos juostos ir „Kur …“ piktogramų nebėra (v48).
 // Blokas rodomas tik turėdamas duomenų. Tekstai - data/pdp.json (window.VAIDORE_PDP) + administravimo settings.pdp[tipas];
-// natų nuotraukos - natų biblioteka (NOTE_IMG), nuotaikos juosta - kvapo (SCENT_INFO) arba produkto laukai (moodOf).
+// natų nuotraukos - natų biblioteka (NOTE_IMG).
 
 // Savos linijinės piktogramos (24 × 24, brūkšnys - CSS): kūno vietos, kambariai, naudojimo žingsniai
 const STORY_ICO = {
@@ -97,12 +98,6 @@ function subtitleOf(p) {
   if (d) return d;
   return isPerfume(p) ? [CONC_NAME[p.conc] || p.conc, GENDER_NAME[p.gender]].filter(Boolean).join(" · ") : TYPE.get(typeOf(p)).one;
 }
-// Nuotaikos juosta: produkto laukai, tušti - iš bendro kvapo (scents)
-function moodOf(p) {
-  const s = (p.scent && SCENT_INFO.get(p.scent)) || {};
-  return { image: p.moodImage || s.moodImage || "", title: p.moodTitle || s.moodTitle || "", line: p.moodLine || s.moodLine || "" };
-}
-
 // ── Aprašymas: pastraipos ir paryškinimai ──
 // Ilgą vientisą tekstą skaido į 2-3 pastraipas sakinių riba
 function descParas(text) {
@@ -128,63 +123,15 @@ function descParas(text) {
   if (cur.trim()) out.push(cur.trim());
   return out;
 }
-// Lietuviškų galūnių šalinimas: „Vanilė“ randa „vanilę“, „Tonkos pupelės“ - „tonkos pupeles“
-const LT_END = /(iams|iems|ams|ems|oms|ėms|ims|ius|iai|ies|ių|ais|is|ys|us|as|ai|ės|os|ą|ę|į|ų|ū|a|ė|e|i|o|u|y)$/;
-const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function termRe(phrase) {
-  const words = String(phrase || "")
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (!words.length) return null;
-  const body = words
-    .map(w => {
-      const stem = w.length >= 4 ? w.replace(LT_END, "") : w;
-      return `${reEsc(stem.length >= 3 ? stem : w)}\\p{L}{0,4}`;
-    })
-    .join("\\s+");
-  try {
-    return new RegExp(`(^|[^\\p{L}])(${body})(?![\\p{L}])`, "iu");
-  } catch {
-    return null;
-  }
-}
-const VOLUME_RE = /(^|[^\p{L}\d])(\d+(?:[.,]\d+)?\s?(?:ml|g))(?![\p{L}\d])/iu;
-// Tekstas su paryškintais terminais (kiekvienas - tik pirmą kartą): segmentai [{ t, b }] → HTML
-function boldify(segs, regs) {
-  for (const re of regs) {
-    for (let i = 0; i < segs.length; i++) {
-      const s = segs[i];
-      if (s.b) continue;
-      const m = re.exec(s.t);
-      if (!m) continue;
-      const start = m.index + m[1].length;
-      const end = start + m[2].length;
-      segs.splice(i, 1, { t: s.t.slice(0, start), b: false }, { t: s.t.slice(start, end), b: true }, { t: s.t.slice(end), b: false });
-      break;
-    }
-  }
-  return segs;
-}
+// v48: be paryškinimų. Pirma pastraipa: aprašymas, prasidedantis pavadinimu - kaip yra; kitaip - „PAVADINIMAS - šūkis.“
 function descHTML(p) {
-  const notes = [...new Set([...p.notes.top, ...p.notes.heart, ...p.notes.base].filter(Boolean).map(noteName))].sort((a, b) => b.length - a.length);
-  const regs = [...notes.map(termRe), VOLUME_RE].filter(Boolean);
-  // Pirma pastraipa: „PAVADINIMAS - šūkis.“ (be šūkio - pavadinimas prieš pirmą aprašymo pastraipą). Jei aprašymas pats
-  // prasideda pavadinimu („Difuzorius CREEDORE - lengvas…“) - jis neištęsiamas: pavadinimas paryškinamas aprašyme, be šūkio
   const body = descParas(p.desc);
   const tag = String(p.tagline || "").replace(/[.\s]+$/, "");
   const own = body[0] && fold(body[0]).startsWith(fold(p.name));
-  const head = own ? body[0].slice(0, p.name.length) : p.name;
-  const paras = own ? [body[0].slice(p.name.length), ...body.slice(1)] : tag ? [` - ${tag}.`, ...body] : [` - ${body[0] || ""}`, ...body.slice(1)];
-  // Visas tekstas - viena segmentų eilė (pastraipos atskirtos \n), kad terminas būtų paryškintas tik pirmą kartą
-  const segs = boldify([{ t: head, b: true }, { t: paras.join("\n"), b: false }], regs);
-  const html = segs
-    .map(s => (s.b ? `<b>${esc(nb(s.t))}</b>` : esc(nb(s.t))))
-    .join("")
-    .split("\n");
-  const len = paras.join(" ").length;
-  const long = paras.length > 3 || len > 560;
-  return `<div class="pdText${long ? " clamp" : ""}" data-pd-text><div class="pdTextIn">${html.map((h, i) => `<p class="${i ? "pdDesc" : "pdTag"}">${h}</p>`).join("")}</div>${
+  const paras = own ? body : tag ? [`${p.name} - ${tag}.`, ...body] : body.length ? [`${p.name} - ${body[0]}`, ...body.slice(1)] : [];
+  if (!paras.length) return "";
+  const long = paras.length > 3 || paras.join(" ").length > 560;
+  return `<div class="pdText${long ? " clamp" : ""}" data-pd-text><div class="pdTextIn">${paras.map(x => `<p class="pdDesc">${esc(nb(x))}</p>`).join("")}</div>${
     long ? `<button class="pdMore" type="button" data-pd-more aria-expanded="false">${t("story.more")}${glyph("chev-down")}</button>` : ""
   }</div>`;
 }
@@ -261,34 +208,6 @@ function traitsBlockHTML(p, cfg) {
     `<div class="tr"><dt>${esc(label)}</dt><dd><span class="trBar" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<i${k < v ? ` class="on" style="--k:${k}"` : ""}></i>`).join("")}</span><span class="trVal">${esc(nb(val))}</span></dd></div>`;
   return blockHTML("pbTraits", cfg.traits.title || t("story.traits"), `<dl class="traits">${row(t("story.longevity"), l, LASTS[l])}${row(t("story.sillage"), s, LEVEL[s])}</dl>`);
 }
-// Kvapo linija (be įkeltos nuotaikos nuotraukos): tikros to paties kvapo produktų nuotraukos vienoje eilėje - kvepalai, aliejus,
-// žvakė, difuzorius (kaip parduotuvės nuotraukose: produktas su ingredientais baltame fone). Tik tikros nuotraukos, nieko savo.
-const FORM_SHORT = { kvepalai: t("form.kvepalai"), difuzoriai: t("form.difuzoriai"), zvakes: t("form.zvakes"), aliejai: t("form.aliejai") };
-function scentLine(p) {
-  const kin = p.scent ? PRODUCTS.filter(x => x.scent === p.scent && x.id !== p.id && TYPE.get(typeOf(x)).scented && x.images?.[0]) : [];
-  if (!kin.length || !p.images?.[0]) return null;
-  const forms = [p, ...kin.sort((a, b) => TYPES.findIndex(tx => tx.id === typeOf(a)) - TYPES.findIndex(tx => tx.id === typeOf(b)))].slice(0, 4);
-  const pic = x => `<img src="${esc(x.images[0])}" alt="${esc(L(x, "name"))}" loading="lazy" decoding="async" />`;
-  const perfume = forms.find(isPerfume);
-  return {
-    html: `<span class="mlStrip" data-n="${forms.length}">${forms
-      .map(x => (x.id === p.id ? `<span class="mlItem" aria-current="page">${pic(x)}</span>` : `<a class="mlItem" href="${productUrl(x)}" data-nav>${pic(x)}</a>`))
-      .join("")}</span>`,
-    title: L(perfume || p, "name"),
-    line: forms.map(x => FORM_SHORT[typeOf(x)]).join(" · ")
-  };
-}
-function moodBlockHTML(p, cfg) {
-  if (!blockOn(cfg.mood)) return "";
-  const m = moodOf(p);
-  const line2 = m.image ? null : scentLine(p);
-  if (!m.image && !line2) return "";
-  const title = m.title || line2?.title || "";
-  const line = m.line || line2?.line || "";
-  return `<figure class="pdMood${line2 ? " isLine" : ""}" data-rv>${
-    line2 ? line2.html : `<span class="moodPh"><img src="${esc(m.image)}" alt="" loading="lazy" decoding="async" /></span>`
-  }${title || line ? `<figcaption>${title ? `<b>${esc(title)}</b>` : ""}${line ? `<span>${esc(line)}</span>` : ""}</figcaption>` : ""}</figure>`;
-}
 function stepsBlockHTML(cfg) {
   const b = cfg.steps;
   const items = (b?.items || []).filter(x => x?.title || x?.text);
@@ -299,17 +218,6 @@ function stepsBlockHTML(cfg) {
     `<ol class="useSteps" data-n="${items.length}">${items
       .map((x, i) => `<li class="useStep"><span class="useIco">${storyIco(x.ico)}</span><b class="useT"><i>${i + 1}</i>${esc(x.title || "")}</b>${x.text ? `<p>${esc(nb(x.text))}</p>` : ""}</li>`)
       .join("")}</ol>`
-  );
-}
-function whereBlockHTML(cfg) {
-  const b = cfg.where;
-  const items = (b?.items || []).filter(x => x?.label);
-  if (!blockOn(b) || !items.length) return "";
-  return blockHTML(
-    "pbWhere",
-    b.title || t("story.where"),
-    `<ul class="icoGrid" data-n="${items.length}">${items.map(x => `<li><span class="icoC">${storyIco(x.ico)}</span><span class="icoL">${esc(x.label)}</span></li>`).join("")}</ul>`,
-    { lead: b.text || "" }
   );
 }
 // Mėginuko kortelė (kvepalams su 2 ml mėginuku): „Rinktis mėginuką“ - pasirenka 2 ml ir grąžina prie pirkimo
@@ -326,12 +234,15 @@ function noticeHTML(cfg, p) {
   if ((!blockOn(b) || !b.text) && !alc) return "";
   return `<aside class="pdNotice" data-rv>${glyph("info")}<div>${blockOn(b) && b.text ? `<p>${b.title ? `<b>${esc(b.title)}.</b> ` : ""}${esc(nb(b.text))}</p>` : ""}${alc}</div></aside>`;
 }
+// Teisinė pastaba apie prekių ženklus (prekei su originalu „Įkvėpti …“) - po natomis (v48)
+const legalHTML = p => (inspiredOf(p) && SET.inspired?.note ? `<p class="pdLegal">${esc(L(SET.inspired, "note"))}</p>` : "");
 // Visi turinio blokai + išskleidžiamos dalys (pabaigoje). details - jau paruoštos dalys (10-product.js)
+// v48 tvarka: natos → (kvapo charakteris) → teisinė pastaba → „Kaip naudoti“ (interaktyvi pamoka) → mėginukas → saugos pastaba
 function storyHTML(p, details = "") {
   const cfg = pdpOf(typeOf(p));
   // v34d: aromalempai ir kaitinamam vaškui - interaktyvus „Kaip tai veikia“ (30-demo.js; v34e - ir kitiems namų kvapams) vietoj įprastų žingsnių
   const demo = demoBlockHTML(p, cfg);
-  const blocks = [notesBlockHTML(p, cfg), traitsBlockHTML(p, cfg), moodBlockHTML(p, cfg), demo || stepsBlockHTML(cfg), whereBlockHTML(cfg), sampleBlockHTML(p, cfg), noticeHTML(cfg, p)].filter(Boolean);
+  const blocks = [notesBlockHTML(p, cfg), traitsBlockHTML(p, cfg), legalHTML(p), demo || stepsBlockHTML(cfg), sampleBlockHTML(p, cfg), noticeHTML(cfg, p)].filter(Boolean);
   return `<div class="pdStory">${blocks.join("")}${details ? `<div class="accs pdAccs">${details}</div>` : ""}</div>`;
 }
 

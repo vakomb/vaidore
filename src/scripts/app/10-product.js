@@ -1,7 +1,8 @@
-// 10 - prekės puslapis /<tipas>/<id> (kaip parfumada.lt): PAVADINIMAS tarp linijų ir paantraštė, švari galerija
-// (nuotraukos braukiant arba buteliukas), kaina, talpa (33 ml / 100 ml / 2 ml mėginukas), kiekis, „Įdėti į krepšelį“,
-// susietos prekės, „Į mėgstamus“ / „Dalintis“, aprašymas; po straipsniu - turinio blokai pagal kategoriją ir išskleidžiamos
-// dalys (28-story.js, v29), atsiliepimai (tik tikri), „Jums gali patikti“. Prilipusi pirkimo juosta: telefone - praslinkus mygtuką, kompiuteryje -
+// 10 - prekės puslapis /<tipas>/<id> (v48 - visoms kategorijoms vienodai): PAVADINIMAS (be linijų ir paantraštės) →
+// originalas „Įkvėpti …“ centre → nuotraukos (braukiant) → aprašymas (be paryškinimų) → savybės ir talpa / svoris → kiekis
+// ir kaina → „Įdėti į krepšelį“ → susietos prekės, tas pats kvapas kitomis formomis ir viso kvapo rinkinio kortelė; po
+// straipsniu - natos, teisinė pastaba, „Kaip naudoti“ (28-story.js), atsiliepimai (tik tikri), „Jums gali patikti“
+// (24 atsitiktinės visų kategorijų prekės). Prilipusi pirkimo juosta: telefone - praslinkus mygtuką, kompiuteryje -
 // kai mygtuko nesimato (nuotrauka, pavadinimas, kaina, kiekis, mygtukas - kaip parfumada.lt). Išparduotam - „Pranešti, kai bus“.
 function galleryHTML(p) {
   const imgs = (p.images || []).filter(Boolean);
@@ -105,11 +106,22 @@ function sampleNoteHTML() {
     DISC ? ` <button class="linkBtn" type="button" data-disc>${t("pd.orDisc", { n: DISC.count, price: eur(DISC.price) })}</button>` : ""
   }</span></p>`;
 }
+// Kaina šalia kiekio (v48): akcijos atveju - sena kaina perbraukta virš naujos
 function priceBlockHTML(p, ml) {
   const was = wasOf(p, ml);
-  return `${was ? `<s class="money" data-buy-was>${eur(was)}</s>` : ""}<b class="money${was ? " sale" : ""}" data-buy-price>${eur(priceOf(p, ml))}</b><small data-buy-size>${sizeLabel(ml, p)}</small>${
-    was ? `<span class="pill salePill">${t("common.sale")}</span>` : ""
-  }`;
+  return `${was ? `<s class="money" data-buy-was>${eur(was)}</s>` : ""}<b class="money${was ? " sale" : ""}" data-buy-price>${eur(priceOf(p, ml))}</b>`;
+}
+// „Jums gali patikti“ (v48): atsitiktinės visų kategorijų prekės (be šios, turimos; su nuotrauka - jei jų užtenka)
+const SIMILAR_N = 24;
+function similarOf(p) {
+  const pool = PRODUCTS.filter(x => x.id !== p.id && x.visible !== false && inStock(x));
+  const pics = pool.filter(x => x.images?.length);
+  const list = (pics.length >= 20 ? pics : pool).slice();
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list.slice(0, SIMILAR_N);
 }
 const accHTML = (ico, title, body, { open = false, id = "" } = {}) =>
   `<details class="acc"${open ? " open" : ""}><summary${id ? ` id="${id}"` : ""}><span class="accIco">${glyph(ico)}</span>${esc(title)}${glyph("chev-down")}</summary><div class="accBody">${body}</div></details>`;
@@ -126,9 +138,7 @@ function productPageHTML(p, ml) {
   const T = TYPE.get(typeOf(p));
   // Tas pats kvapas kitose kategorijose (products.scent_id): „Šis kvapas taip pat“ - kvepalai, difuzorius, žvakė…
   const forms = p.scent ? PRODUCTS.filter(x => x.scent === p.scent && x.id !== p.id).sort((a, b) => TYPES.findIndex(tx => tx.id === typeOf(a)) - TYPES.findIndex(tx => tx.id === typeOf(b))) : [];
-  const similar = PRODUCTS.filter(x => x.id !== p.id && inStock(x) && typeOf(x) === typeOf(p) && (x.family === p.family || x.gender === p.gender || !isPerfume(p)))
-    .sort((a, b) => (b.family === p.family) - (a.family === p.family) || a.rank - b.rank)
-    .slice(0, 8);
+  const similar = similarOf(p);
   // Kartu reikalingos prekės (v28): aliejui - elektriniai difuzoriai, elektriniam difuzoriui - aliejai (pirmi 5, kiti - „Rodyti dar“)
   const byNeed = list => list.sort((a, b) => inStock(b) - inStock(a) || a.rank - b.rank);
   // v34: kaitinamam vaškui - aromalempos, aromalempai - kaitinami vaškai
@@ -172,32 +182,27 @@ function productPageHTML(p, ml) {
     p.ingredients ? accHTML("doc", t("pd.ingredients"), `<p>${esc(L(p, "ingredients"))}</p>`) : "",
     accHTML("truck", t("pd.shipReturns"), ship)
   ].join("");
+  const sizeLab = unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size");
   return `${setBackHTML(p)}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
-<header class="pdHead"><h1 class="pdH1"><span>${esc(p.name)}</span></h1><p class="pdSub">${esc(subtitleOf(p))}</p>${
+<header class="pdHead"><h1 class="pdH1">${esc(p.name)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${
     rate ? `<p class="pdRate">${starsHTML(rate.avg)}<button class="linkBtn" type="button" data-scroll-to="pdReviews">${tn("pd.reviews", rate.n)}</button></p>` : ""
   }</header>
 <div class="pdGal${p.images?.length ? " hasPhoto" : ""}">
 ${galleryHTML(p)}
 </div>
 <div class="pdInfo">
-${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}
 ${descHTML(p)}
-<div class="pdPrice">${sold ? `<b>${t("pd.tempSold")}</b>` : priceBlockHTML(p, ml)}</div>
-${sold ? "" : promoNoteHTML(p)}
 ${specsHTML(p)}
+${device ? "" : `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" role="radiogroup" aria-label="${sizeLab}">${sizes.map(sizeBtn).join("")}</div>`}
 ${
-  device
-    ? ""
-    : `<p class="pdLabel pdLabSize">${unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size")}</p>
-<div class="sizes" role="radiogroup" aria-label="${unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size")}">${sizes.map(sizeBtn).join("")}</div>`
+  sold
+    ? `<p class="pdSold">${t("pd.tempSold")}</p>`
+    : `<p class="pdLabel pdLabQty">${t("common.qty")}</p><div class="pdQtyRow">${qtyHTML()}<div class="pdPrice">${priceBlockHTML(p, ml)}</div></div>${promoNoteHTML(p)}`
 }
-${sold ? "" : `<p class="pdLabel pdLabQty">${t("common.qty")}</p>`}
-<div class="pdBuy" data-buy-anchor>${sold ? "" : qtyHTML()}${buyBtn}${sold ? "" : xpSlotHTML("product")}</div>
+<div class="pdBuy" data-buy-anchor>${buyBtn}</div>
+<div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}
 ${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms, { after: isPerfume(p) ? "" : setLinkHTML(p) })}
-<div class="pdActs">${heartBtn(p, "pdAct")}<button class="pdAct" type="button" data-share="${p.id}">${glyph("share")}<span>${t("pd.share")}</span></button></div>
-${inspiredOf(p) && SET.inspired?.note ? `<p class="pdLegal">${esc(L(SET.inspired, "note"))}</p>` : ""}
-<div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 </div>
 </article>
 ${storyHTML(p, details)}
@@ -205,7 +210,7 @@ ${storyHTML(p, details)}
 <section class="sec" id="pdReviews" data-pd-reviews hidden></section>
 ${
   similar.length
-    ? `<section class="hsec pdSimilar">${bandHTML(t("pd.similar"), isPerfume(p) ? t("pd.similarLine") : T.title, isPerfume(p) ? `${shopHome()}?seima=${encodeURIComponent(p.family)}` : typeOf(p))}<div class="wrap">${railHTML(similar.map(x => cardHTML(x, { heart: false })).join(""))}</div></section>`
+    ? `<section class="hsec pdSimilar">${bandHTML(t("pd.similar"), t("pd.similarAll"), "visos-prekes")}<div class="wrap">${railHTML(similar.map(x => cardHTML(x, { heart: false, top: true })).join(""))}</div></section>`
     : ""
 }
 </div>
@@ -247,6 +252,7 @@ function renderProduct(id, params) {
   bindGallery(root);
   bindRails(root);
   bindStory(root);
+  bindStages(root); // v48: viso kvapo rinkinio kortelė - bendra nuotrauka
   track("Peržiūrėjo kvapą", { kvapas: p.name });
   // Prilipusi pirkimo juosta (telefone ir kompiuteryje): kai pagrindinis mygtukas išslenka viršun
   buyObs?.disconnect();

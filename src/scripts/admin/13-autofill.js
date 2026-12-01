@@ -423,6 +423,7 @@ function afDescribe(f) {
   const ft = AF_FAMILY_TXT[f.family] || null;
   const S = [];
   const a = f.attrs || {};
+  // v48: be naudojimo nurodymų - juos rodo interaktyvi pamoka „Kaip naudoti“ prekės puslapyje
   if (f.type === "kvepalai") {
     S.push(`${f.name} - ${ft ? afPick(ft.kind, seed, "kind") : "išskirtinis kvapas"}${AF_GENDER_TXT[f.gender] || ""}.`);
     S.push(afNotesSentence(f, seed));
@@ -433,12 +434,10 @@ function afDescribe(f) {
     const tech = [a.tank && `vandens talpa - ${a.tank} ml`, a.runtime && `veikimo laikas - iki ${a.runtime} val.`].filter(Boolean);
     if (tech.length) S.push(`${afCap(tech.join(", "))}`.replace(/([^.])$/, "$1."));
     if (a.light) S.push(/spalv/.test(a.light) ? `Turi LED apšvietimą (${a.light.replace(/^LED,?\s*/i, "")}), kuris sukuria jaukią nuotaiką.` : "Turi švelnų LED apšvietimą, kuris sukuria jaukią nuotaiką.");
-    S.push("Įlašinkite kelis lašus aromatinio aliejaus į vandenį - ir namai prisipildys kvapo.");
     S.push(afPick(["Tinka miegamajam, svetainei ar biurui.", "Puikiai tinka miegamajam, svetainei ir darbo kambariui."], seed, "rooms"));
   } else if (f.type === "aromalempos") {
     S.push(`${f.name} - ${a.material ? `${String(a.material).toLowerCase().replace(/a$/, "inė")} ` : ""}aromalempa kaitinamam vaškui ir aromatiniams aliejams.`);
     if (a.dims) S.push(`Dydis - ${a.dims} cm.`);
-    S.push("Į viršutinį dubenėlį įdėkite 1-2 vaško kubelius arba įpilkite vandens su keliais lašais aliejaus, apačioje uždekite arbatinę žvakutę - šiluma lėtai ištirpdo vašką ir kvapas tolygiai pasklinda po kambarį.");
     S.push("Kartu sukuria jaukią, šiltą šviesą.");
   } else {
     const home = ft ? afPick(ft.home, seed, "home") : "malonus aromatas";
@@ -457,22 +456,16 @@ function afDescribe(f) {
       if (a.sticks) S.push(`Komplekte - ${a.sticks} ${afPlural(a.sticks, "lazdelė", "lazdelės", "lazdelių")}.`);
       if (a.weeks) S.push(`Kvapo užtenka iki ${a.weeks} ${afPlural(a.weeks, "savaitės", "savaičių", "savaičių")}.`);
       S.push(afPick(["Tinka svetainei, miegamajam ar biurui.", "Puikiai tinka svetainei, prieškambariui ar vonios kambariui."], seed, "rooms"));
-      S.push("Apvertus lazdeles kas kelias dienas, kvapas sustiprėja.");
     } else if (f.type === "zvakes") {
       const wax = AF_WAX.find(w => w[1] === a.wax);
       if (wax) S.push(`Žvakė pagaminta iš ${wax[2]}${a.wick ? `, su ${a.wick === "Medinė" ? "medine" : "medvilnine"} dagtimi` : ""}.`);
       if (a.burn) S.push(`Degimo trukmė - iki ${a.burn} val.`);
-      S.push("Pirmą kartą uždekite bent valandai, kad vaškas tolygiai išsilydytų visu paviršiumi.");
-    } else if (f.type === "purskikliai") {
-      S.push("Užtenka 1-2 purškimų į orą arba ant užuolaidų, patalynės ir minkštų baldų iš maždaug 30 cm atstumo - kvapas ilgai išlieka ore ir audiniuose.");
     } else if (f.type === "automobiliu-kvapai") {
       S.push(`Dūminio juodo stiklo ${f.sizes?.[0]?.ml || 8} ml flakonas su natūralaus juodo medžio kamšteliu: kvapas garuoja lėtai ir tolygiai${a.days ? ` iki ${a.days} dienų` : ""}.`);
-      S.push("Pakabinkite ant galinio vaizdo veidrodėlio taip, kad buteliukas nesiliestų su stiklu ar plastiku.");
     } else if (f.type === "vaskai") {
-      S.push(`Įdėkite 1-2 kubelius į aromalempos dubenėlį ir uždekite arbatinę žvakutę - vaškas pamažu ištirpsta ir ilgai skleidžia kvapą.${a.wax === "Sojų vaškas" ? " Pagamintas iš sojų vaško." : ""}`);
+      if (a.wax === "Sojų vaškas") S.push("Pagamintas iš sojų vaško.");
       if (a.pieces) S.push(`Pakuotėje - ${a.pieces} ${afPlural(a.pieces, "kubelis", "kubeliai", "kubelių")}.`);
     } else if (f.type === "aliejai") {
-      S.push("Užtenka kelių lašų į difuzoriaus vandenį - kvapas tolygiai pasklinda po visą patalpą.");
       if (a.weeks) S.push(`Vieno buteliuko užtenka iki ${a.weeks} ${afPlural(a.weeks, "savaitės", "savaičių", "savaičių")}.`);
       S.push("Skirtas tik patalpoms aromatizuoti.");
     }

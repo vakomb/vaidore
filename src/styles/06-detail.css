@@ -167,39 +167,29 @@
     transform: translate(-50%, 18px) scale(0.96);
   }
 }
-/* Antraštė virš visko: PAVADINIMAS tarp linijų, po juo - trys natos (kaip parfumada.lt) */
+/* Antraštė virš nuotraukos (v48): PAVADINIMAS centre (be linijų ir paantraštės), po juo arti - originalas „Įkvėpti …“ */
 .pdHead {
-  padding: 10px 0 22px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 12px 0 18px;
   text-align: center;
 }
 .pdH1 {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin: 0 calc(var(--pad) * -1);
-  font-size: 32px;
+  max-width: 100%;
+  font-size: clamp(26px, 7.4vw, 32px);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   color: #000;
-}
-.pdH1::before,
-.pdH1::after {
-  content: "";
-  flex: 1 1 20px;
-  min-width: 18px;
-  height: 1px;
-  background: #9a9a9a;
-}
-.pdH1 span {
-  flex: 0 1 auto;
 }
 .pdRate {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
 }
 .pdRate .linkBtn {
   font-size: 14px;
@@ -207,17 +197,30 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* Originalas (v24) - pirmas po nuotrauka (telefone) / po pavadinimu (kompiuteryje), viena eilutė */
+/* Originalas (v48) - po pavadinimu, centre: originalo nuotrauka ir „Prekės ženklas Kvapas“ viena eilute švelnioje kapsulėje */
 .pdInsp {
-  order: 0;
   display: flex;
+  justify-content: center;
   max-width: 100%;
-  margin-top: 6px;
+}
+.pdInsp .insp-pd {
+  padding: 5px 16px 5px 5px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+}
+.pdInsp .insp-pd .inspPh {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.pdInsp .insp-pd .inspTxt {
+  -webkit-line-clamp: 1;
+  font-size: 16.5px;
 }
 /* „Šis kvapas jūsų namams“ / „Tas pats kvapas kitomis formomis“ (v25): prekės viena po kitos - nuotrauka, pavadinimas,
    forma ir talpa, kaina; dešinėje „+“ - iškart į krepšelį */
 .pdForms {
-  margin-top: 26px;
+  margin-top: 30px;
 }
 .pdForms .pdLabel {
   margin: 0 0 12px;
@@ -352,7 +355,6 @@
 }
 /* Pagrindinės savybės kortelėmis po kaina (v28, ne kvepalams): reikšmė stambiai, pavadinimas po ja */
 .pdSpecs {
-  order: 1;
   display: grid;
   padding: 0;
   list-style: none;
@@ -383,7 +385,6 @@
 }
 /* Taip / ne savybė (v28b) - viena eilutė: juodas apskritimas su varnele ir stambus tekstas */
 .pdFit {
-  order: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -459,157 +460,65 @@
 .buyBar .addEta {
   display: none;
 }
-.pdLegal {
-  margin-top: 14px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink3);
-}
-/* Tvarka (v23 - ir telefone, kaip programėlėje): kaina → talpa → kiekis → „Į krepšelį“ → pristatymas → kitos formos →
-   mėgstami / dalintis; po linija - aprašymas, teisinė pastaba. Turinio blokai ir išskleidžiamos dalys - po straipsniu
-   (.pdStory, 13-story.css) */
+/* Tvarka (v48) - kaip HTML: aprašymas → savybės → talpa / svoris → kiekis ir kaina → „Į krepšelį“ → kitos formos ir
+   rinkinys. Turinio blokai ir išskleidžiamos dalys - po straipsniu (.pdStory, 13-story.css) */
 .pdInfo {
   display: flex;
   flex-direction: column;
-  padding-top: 8px;
 }
-.pdPrice {
-  order: 1;
-}
-.pdLabSize {
-  order: 2;
-}
-.pdInfo .sizes {
-  order: 3;
-}
-.pdLabQty {
-  order: 4;
-}
-.pdBuy {
-  order: 5;
-}
-.pdInfo [data-note-slot] {
-  order: 6;
-}
-.pdForms {
-  order: 8;
-}
-.pdText {
-  order: 10;
-}
-.pdActs {
-  order: 11;
-}
-.pdLegal {
-  order: 13;
-}
-
-.pdPrice {
+/* Kiekis kairėje, kaina dešinėje - vienoje eilutėje (kaip programėlėje) */
+.pdQtyRow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin-top: 18px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pdPrice {
+  display: grid;
+  justify-items: end;
+  gap: 0;
+  min-width: 0;
+  text-align: right;
 }
 .pdPrice b {
-  font-size: 20.8px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
   color: #000;
 }
 .pdPrice b.sale {
-  font-size: 23.4px;
-  font-weight: 700;
   color: var(--sale);
 }
 .pdPrice s {
-  font-size: 16.9px;
-  letter-spacing: 0.06em;
-  color: var(--text);
-}
-.pdPrice .pill {
-  align-self: center;
-  height: 30px;
-  padding: 0 14px;
-  font-size: 15.5px;
-  font-weight: 400;
-}
-.pdPrice small {
-  font-size: 15px;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
   color: var(--ink3);
 }
+.pdSold {
+  margin-top: 22px;
+  font-size: 19px;
+  font-weight: 600;
+  color: #000;
+}
 .pdLabel {
-  margin: 22px 0 10px;
+  margin: 20px 0 10px;
   font-size: 16.9px;
   letter-spacing: 0.04em;
   color: var(--text);
 }
 .pdBuy {
   display: grid;
-  gap: 22px;
+  margin-top: 18px;
 }
 .pdBuy .btn.primary {
   width: 100%;
   min-height: 63px;
   font-size: 19.5px;
 }
-/* „Į mėgstamus“ · „Dalintis“ - ramios teksto nuorodos po pirkimu (ne ant nuotraukos) */
-/* Mėgstami / dalintis (v31) - po aprašymu, du lygūs kontūriniai mygtukai */
-.pdActs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 24px;
-}
-.pdAct {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 52px;
-  padding: 0 14px;
-  border-radius: 16px;
-  box-shadow: inset 0 0 0 1px var(--drawerLine);
-  color: #000;
-  font-size: 16px;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.42s var(--spring);
-}
-.pdAct:active {
-  transform: scale(0.97);
-  transition-duration: 0.08s;
-}
-@media (hover: hover) {
-  .pdAct:hover {
-    background: var(--ax-hover);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
-  }
-}
-.pdAct svg {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  transition: fill 0.25s ease, stroke 0.25s ease;
-}
-.pdAct.pop svg {
-  animation: vdHeartPop 0.5s var(--spring);
-}
-/* v33: užrašas - iš data-label (kalba; 06-cards.js heartBtn) */
-.pdAct[data-fav]::after {
-  content: attr(data-label);
-}
-.pdAct[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px #000;
-}
-.pdAct[aria-pressed="true"] svg {
-  fill: #e11d48;
-  stroke: #e11d48;
-}
+
 /* Kiekis - apvalus keitiklis (kaip parfumada) */
 .qty {
   display: inline-flex;
@@ -667,7 +576,6 @@
   background: #000;
   color: #fff;
 }
-
 
 /* Išskleidžiamos dalys: natos, savybės, kam skirti, pristatymas, naudojimas */
 .accs {

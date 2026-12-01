@@ -161,9 +161,6 @@
   #homeHero + #homeRails > .hsec:first-child {
     margin-top: 0;
   }
-  .pdH1 {
-    font-size: 40px;
-  }
   /* Langai - centre, ne iš apačios */
   .backdrop {
     align-items: center;
@@ -184,8 +181,8 @@
   .pdGal svg.bottle {
     height: 78%;
   }
-  /* Kvapo puslapis planšetėje ir kompiuteryje (v17) - du stulpeliai: lipni nuotrauka kairėje; dešinėje - pavadinimas,
-     kaina, talpa, kiekis ir „Į krepšelį“ (pirkimas - iškart matomas), tada aprašymas ir išskleidžiamos dalys */
+  /* Prekės puslapis planšetėje ir kompiuteryje (v17; v48) - du stulpeliai: lipni nuotrauka kairėje; dešinėje - pavadinimas,
+     originalas, aprašymas, savybės, talpa, kiekis ir kaina, „Į krepšelį“, kitos formos ir rinkinys */
   .pd {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "gal head" "gal info";
@@ -201,30 +198,27 @@
   }
   .pdHead {
     grid-area: head;
-    padding: 0 0 6px;
+    justify-items: start;
+    gap: 14px;
+    padding: 0;
     text-align: left;
   }
   .pdH1 {
-    margin: 0;
     font-size: 34px;
     letter-spacing: 0.03em;
-  }
-  .pdH1::before,
-  .pdH1::after {
-    display: none;
+    text-wrap: pretty;
   }
   .pdInsp {
-    margin-top: 16px;
+    justify-content: flex-start;
   }
-  .insp-pd .inspTxt {
-    font-size: 19px;
+  .pdInsp .insp-pd .inspTxt {
+    font-size: 17.5px;
   }
   .pdInfo {
     grid-area: info;
-    padding-top: 0;
   }
-  .pdPrice {
-    margin-top: 18px;
+  .pdText {
+    margin-top: 20px;
   }
   .discGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
