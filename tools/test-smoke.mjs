@@ -204,7 +204,7 @@ const STRIPE_STUB = `window.Stripe = function (pk, o) {
   const S = (window.__stripe = { pk, o, confirms: [], mounted: [] });
   const el = kind => ({ on(ev, fn) { if (ev === "ready") setTimeout(() => fn({ availablePaymentMethods: { applePay: true } }), 10); }, mount(sel) { S.mounted.push(kind); const n = typeof sel === "string" ? document.querySelector(sel) : sel; n.innerHTML = '<div class="stubEl" style="height:56px;border:1px dashed #bbb;border-radius:12px;display:grid;place-items:center;font:14px sans-serif;color:#777">' + kind + '</div>'; }, destroy() {} });
   return { initCheckoutElementsSdk(c) { S.secret = c.clientSecret; S.appearance = c.elementsOptions && c.elementsOptions.appearance; return {
-    createExpressCheckoutElement: () => el("Apple Pay"), createShippingAddressElement: () => el("adresas"), createPaymentElement: () => el("kortelė"), createTaxIdElement: () => el("PVM kodas"), on() {},
+    createExpressCheckoutElement: () => el("Apple Pay"), createShippingAddressElement: () => el("adresas"), createPaymentElement: o => { const r = o && o.layout && o.layout.radios; if (r !== undefined && !["always", "never", "auto", "if_multiple"].includes(r)) throw new Error("IntegrationError: options.layout.radios"); return el("kortelė"); }, createTaxIdElement: () => el("PVM kodas"), on() {},
     loadActions: async () => ({ type: "success", actions: { getSession: () => ({ total: { total: { minorUnitsAmount: 12345 }, shippingRate: { minorUnitsAmount: 0 } } }),
       updateIndividualName: async n => { S.name = n; return { type: "success" }; },
       confirm: async x => { S.confirms.push(x); return { type: "error", error: { message: "Kortelė atmesta (bandymas)" } }; } } })
