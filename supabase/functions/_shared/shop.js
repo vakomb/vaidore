@@ -54,7 +54,7 @@ export const TXT = {
     gift: "Dovanų pakavimas",
     free: "{name} - nemokamai",
     locker: "Paštomatas",
-    changeLocker: "Pakeisti paštomatą",
+    changeShip: "Keisti pristatymo būdą",
     "omniva.locker": "Omniva paštomatas",
     "lpexpress.locker": "LP Express paštomatas",
     "dpd.locker": "DPD Pickup paštomatas",
@@ -129,7 +129,7 @@ export const TXT = {
     gift: "Gift wrapping",
     free: "{name} - free",
     locker: "Parcel locker",
-    changeLocker: "Change parcel locker",
+    changeShip: "Change delivery method",
     "omniva.locker": "Omniva parcel locker",
     "lpexpress.locker": "LP Express parcel locker",
     "dpd.locker": "DPD Pickup parcel locker",
@@ -556,12 +556,14 @@ export function createShop(env) {
     const terms = `${site}/${pathFor(lang, "salygos")}`;
     if (P.terms) params.consent_collection = { terms_of_service: "required" };
     params.custom_text = { [P.terms ? "terms_of_service_acceptance" : "after_submit"]: { message: tx(lang, P.terms ? "termsAccept" : "termsNote", { url: terms, privacy: `${site}/${pathFor(lang, "privatumas")}`, days: Number(S.returnDays) || 14 }) } };
+    // v42d: po „Mokėti“ (centre) - „Keisti pristatymo būdą“ → krepšelis (pristatymas renkamas ten)
+    const change = `**[${tx(lang, "changeShip")}](${site}/${pathFor(lang, "krepselis")})**`;
+    if (params.custom_text.after_submit) params.custom_text.after_submit.message = `${change}\n\n${params.custom_text.after_submit.message}`.slice(0, 1200);
+    else params.custom_text.after_submit = { message: change };
     if (method) metadata.ship_method = method.id;
     metadata.country = cc;
     if (method) metadata.carrier = `${method.carrier}.${method.kind}`;
     if (locker) {
-      // v42b: virš mokėjimo mygtuko - nuoroda atgal į krepšelį paštomatui pakeisti (Stripe puslapyje paštomato pervadinti negalima)
-      params.custom_text.submit = { message: `[${tx(lang, "changeLocker")}](${site}/${pathFor(lang, "krepselis")})` };
       metadata.locker = `${tx("lt", `${method.carrier}.locker`)} · ${[locker.zip, locker.name, [locker.addr, locker.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}`.slice(0, 490);
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
