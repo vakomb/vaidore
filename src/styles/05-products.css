@@ -314,7 +314,32 @@
   --fl: 9cqh;
 }
 .tileArt img {
-  transition: transform 0.5s var(--spring);
+  transition: transform 0.5s var(--spring), opacity 0.3s ease;
+}
+/* v45: nuotraukos plytelėje - prekė išlygiuota (frameTile, 07-home.js): kol neišmatuota - nematoma (nešokinėja) */
+.tile.hasPhoto .tileArt,
+.tile.hasPhoto .scenePic {
+  background: #fff;
+}
+.tile.hasPhoto .tileArt img:not(.fr) {
+  opacity: 0;
+}
+.tileArt img.framed {
+  position: absolute;
+  max-width: none;
+  object-fit: fill;
+}
+.tileArt img.frCut {
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 7%);
+  mask-image: linear-gradient(to top, transparent 0, #000 7%);
+}
+/* v45: kategorijos pradžioje - iškart po header'iu, virš pagrindinės nuotraukos, be juostos */
+.homeCats {
+  margin: 0;
+  padding: 14px 0 16px;
+}
+.homeCats > .wrap > .catTiles:first-child {
+  margin-top: 0;
 }
 @media (hover: hover) {
   .tile:hover {

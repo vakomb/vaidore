@@ -256,23 +256,22 @@ async function run(viewport) {
   );
   check(
     await page.evaluate(() => {
-      const rails = document.querySelector("#homeRails");
+      const hero = document.querySelector("#homeHero");
       const tiles = document.querySelector("#homeTiles").closest(".hsec");
-      return !!(tiles.compareDocumentPosition(rails) & Node.DOCUMENT_POSITION_PRECEDING);
+      return !!(tiles.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING) && !tiles.querySelector(".band, .bandSub");
     }),
-    "pradžia (v33j): kategorijų plytelės - po prekių skyriais (apačioje)"
+    "pradžia (v45): kategorijų plytelės - iškart po header'iu, virš nuotraukos, be juostos"
   );
   check(
     await page.evaluate(() => {
       const sec = document.querySelector("#homeTilesSec");
       const first = document.querySelector("#homeRails > .hsec");
       const gap = first.getBoundingClientRect().top - document.querySelector("#homeHero").getBoundingClientRect().bottom;
-      const band = sec.querySelector(".bandBox .band");
       const name = sec.querySelector(".tile .tileName").getBoundingClientRect();
       const art = sec.querySelector(".tile .tileArt").getBoundingClientRect();
-      return !!band && getComputedStyle(band).backgroundColor === getComputedStyle(document.querySelector("#homeRails .band")).backgroundColor && sec.querySelector(".bandMore") && name.bottom <= art.top + 1 && Math.abs(gap) < 1;
+      return name.bottom <= art.top + 1 && Math.abs(gap) < 1;
     }),
-    "pradžia (v33k): pirmas prekių skyrius iškart po nuotrauka; kategorijos - su juoda juosta, pavadinimai virš paveikslų"
+    "pradžia (v33k / v45): pirmas prekių skyrius iškart po nuotrauka; kategorijų pavadinimai virš paveikslų"
   );
   if (mobile && viewport.width < 700) {
     const tl = await page.evaluate(() => {

@@ -24,7 +24,7 @@ const DEFAULT_SLIDES = [
   { id: "dovana", on: true, preset: "gift" },
   { id: "teiginiai", on: true, preset: "claims" }
 ];
-const DEFAULT_TILES = ["kvepalai", "difuzoriai", "zvakes", "aliejai", "elektriniai-difuzoriai", "purskikliai", "vaskai", "aromalempos"].map(key => ({ key, on: true }));
+const DEFAULT_TILES = ["kvepalai", "difuzoriai", "zvakes", "aliejai", "purskikliai", "vaskai", "aromalempos", "elektriniai-difuzoriai"].map(key => ({ key, on: true }));
 // Numatytieji skyriai - tokie pat kaip iki v15 (naujienos, moterims, vyrams, unisex, nuolaidos)
 const DEFAULT_RAILS = [
   { id: "naujienos", on: true, title: t("rail.new"), line: "", mode: "auto", rule: { type: "kvepalai", sort: "new" }, limit: 8 },
@@ -289,8 +289,9 @@ function groupPhoto(key) {
   return null;
 }
 // Nuotrauka (kompiuteriui / telefonui) - užpildo vietą, „focus“ - object-position
-function photoHTML({ image, imageM = "", focus = "50% 50%", focusM = "" }, { eager = false, cls = "" } = {}) {
-  const load = eager ? 'fetchpriority="high"' : 'loading="lazy"';
+function photoHTML({ image, imageM = "", focus = "50% 50%", focusM = "" }, { eager = false, cls = "", cors = false, lazy = !eager } = {}) {
+  // v45: cors - kategorijų plytelėms (nuotrauka nuskaitoma drobėje, kad prekė būtų išlygiuota - frameTile, 07-home.js)
+  const load = `${eager ? 'fetchpriority="high"' : lazy ? 'loading="lazy"' : ""}${cors ? ' crossorigin="anonymous"' : ""}`;
   const style = `--fx:${esc(focus)};--fxm:${esc(focusM || focus)}`;
   return `<picture class="scenePic${cls ? ` ${cls}` : ""}" style="${style}">${
     imageM ? `<source media="(min-width: 700px), (orientation: landscape) and (max-height: 500px)" srcset="${esc(image)}" />` : ""
