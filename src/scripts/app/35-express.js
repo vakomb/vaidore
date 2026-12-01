@@ -7,7 +7,10 @@
 // Rodoma, kai administravime įjungta „Apple Pay / Google Pay mygtukai“ (settings.payments.express) - nepriklauso nuo
 // apmokėjimo lango (Stripe puslapis ar parduotuvė). Sesija sukuriama, kai mygtuko vieta parodoma, ir atnaujinama pasikeitus prekėms (talpa, kiekis, krepšelis, pristatymas);
 // sesija galioja 35 min. - po 30 min. sukuriama nauja. Vietos: [data-xp] (xpSlot).
-const XP = { slots: new Map(), cache: new Map(), off: false, seq: 0 };
+// v47 (Vaido sprendimas): Apple Pay / Google Pay mygtukų prekės puslapyje, mini krepšelyje ir krepšelyje NĖRA -
+// jie trukdė (šokinėjo vaizdas). Apple Pay / Google Pay lieka tik Stripe apmokėjimo puslapyje. Grąžinti - XP_ON = true.
+const XP_ON = false;
+const XP = { slots: new Map(), cache: new Map(), off: !XP_ON, seq: 0 };
 const XP_TTL = 30 * 60 * 1000;
 
 // Ar verta kurti sesiją: Apple Pay (Safari, iOS) arba Google Pay (Chrome, Edge, Android). Firefox ir Safari be Apple Pay - ne.

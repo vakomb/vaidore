@@ -1066,25 +1066,21 @@ async function run(viewport) {
   await shot(v.page, `${tag}-variantas`);
   await v.page.context().close();
 
-  // v41c: Apple Pay / Google Pay - prekės puslapyje („Pirkti dabar“), mini krepšelyje ir krepšelio puslapyje
+  // v47: Apple Pay / Google Pay mygtukų prekės puslapyje, mini krepšelyje ir krepšelyje nėra (lieka tik Stripe puslapyje)
   {
     const { page: xp, sb: xsb } = await newPage(siteA, viewport, shopCat);
     xsb.opt.express = true;
-    await xp.addInitScript(() => (window.__stubNoAvail = true)); // v41f: Safari / Stripe.js be availablepaymentmethodschange
     await open(xp, `${A}kvepalai/vanor`);
-    check(await until(() => xp.locator("#productRoot .xpSlot.on").isVisible(), 4000), "v41c: prekės puslapyje - Apple Pay po „Į krepšelį“ (v41f: ir be piniginių įvykio)");
-    const c1 = xsb.calls.filter(c => c.name === "checkout" && c.body?.express === "product").pop();
-    check(c1?.body.items.length === 1 && c1.body.items[0].id === "vanor" && c1.body.items[0].qty === 1 && !("price" in c1.body.items[0]), "v41c: „Pirkti dabar“ - tik ši prekė (id, talpa, kiekis; be kainų)");
-    await xp.click('#productRoot .pdBuy [data-qty-step="1"]');
-    check(await until(() => xsb.calls.some(c => c.body?.express === "product" && c.body.items[0].qty === 2), 3000), "v41c: pakeitus kiekį - nauja sesija");
-    await shot(xp, `${tag}-applepay-preke`);
+    await xp.waitForTimeout(700);
     await xp.click("#productRoot .pdBuy [data-add]");
-    check(await until(() => xp.locator("#mini .xpSlot").isVisible(), 4000), "v41c: mini krepšelyje - Apple Pay");
-    check(xsb.calls.some(c => c.body?.express === "cart" && c.body.items.length === 1), "v41c: mini krepšelis - visas krepšelis");
-    await shot(xp, `${tag}-applepay-mini`);
+    await xp.waitForTimeout(500);
+    const inMini = await xp.locator("#mini .xpSlot").count();
     await open(xp, `${A}krepselis`);
-    check(await until(() => xp.locator("#cartRoot .xpSlot").isVisible(), 4000), "v41c: krepšelio puslapyje - Apple Pay po „Apmokėti“");
-    await shot(xp, `${tag}-applepay-krepselis`);
+    await xp.waitForTimeout(500);
+    check(
+      (await xp.locator("#productRoot .xpSlot").count()) + inMini + (await xp.locator("#cartRoot .xpSlot").count()) === 0 && !xsb.calls.some(c => c.body?.express),
+      "v47: Apple Pay / Google Pay mygtukų prekėje, mini krepšelyje ir krepšelyje nėra, sesijos nekuriamos"
+    );
     await xp.context().close();
   }
 }
