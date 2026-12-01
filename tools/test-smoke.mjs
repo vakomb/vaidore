@@ -844,7 +844,7 @@ async function run(viewport) {
   check((await page.locator("#ckShipBox .ckShipName").textContent()).length > 3 && (await page.locator("#ckShipBox .ckEta").count()) === 1, "v41c: pristatymas - būdas pavadinime ir laikas šalia");
   check((await page.locator("#ckShipBox .cMark-omniva").count()) === 1 && (await page.locator("#cartRoot .rowMark.cMark-omniva").count()) === 1, "v41g: vežėjo ženklas (Omniva) - apmokėjime ir krepšelio pristatymo būduose");
   check((await page.locator("#ckName").count()) === 0 && (await page.locator(".ckGroup #ckPhone").count()) === 1, "v41g: be vardo ir pavardės lauko; kontaktai - viena dėžutė su telefonu");
-  check(await page.evaluate(() => { const s = [...document.querySelectorAll("#ck .ckSec h3")].map(h => h.textContent); return s.indexOf("Pristatymas") > -1 && s.indexOf("Pristatymas") < s.indexOf("Kontaktai"); }), "v41g: pristatymas - prieš kontaktus");
+  check(await page.evaluate(() => { const s = [...document.querySelectorAll("#ck .ckSec h3")].map(h => h.textContent); const k = s.findIndex(x => x.startsWith("Kontakt")); return s.indexOf("Pristatymas") > -1 && s.indexOf("Pristatymas") < k; }), "v41g: pristatymas - prieš kontaktus");
   check((await page.locator("#ckTotal").textContent()).includes("123,45"), "v41: mokėtina suma - iš Stripe sesijos");
   check((await page.locator("#ckBtn").textContent()).includes("123,45"), "v41: „Mokėti 123,45 €“");
   check((await page.locator(".ckShip").textContent()).includes(lkName.split("\n")[0].slice(0, 12)), "v41: paštomatas - pačiame pristatymo būde");
@@ -1077,6 +1077,16 @@ async function run(viewport) {
     await xp.click("#productRoot .pdBuy [data-add]");
     check(await until(() => xp.locator("#mini .xpSlot").isVisible(), 4000), "v41c: mini krepšelyje - Apple Pay");
     check(xsb.calls.some(c => c.body?.express === "cart" && c.body.items.length === 1), "v41c: mini krepšelis - visas krepšelis");
+    check((await xp.locator("#mini .miniShip [data-ship]").count()) >= 1 && (await xp.locator("#mini .miniShip .rowMark").count()) >= 1, "v41h: mini krepšelyje - pristatymo būdai su vežėjų ženklais");
+    const nPay = xsb.calls.filter(c => c.name === "checkout" && !c.body?.express).length;
+    await xp.click("#mini [data-mini-pay]");
+    check(
+      await until(async () => xsb.calls.filter(c => c.name === "checkout" && !c.body?.express).length > nPay || (await xp.locator("#lkQ, #ccQ").count()) > 0, 4000),
+      "v41h: mini krepšelis „Apmokėti“ - iškart apmokėjimas arba paštomato / šalies pasirinkimas (be krepšelio puslapio)"
+    );
+    check(!/krepselis/.test(xp.url()), "v41h: mini krepšelis - lieka tame pačiame puslapyje");
+    await shot(xp, `${tag}-mini-apmoketi`);
+    await open(xp, `${A}kvepalai/vanor`);
     await shot(xp, `${tag}-applepay-mini`);
     await open(xp, `${A}krepselis`);
     check(await until(() => xp.locator("#cartRoot .xpSlot").isVisible(), 4000), "v41c: krepšelio puslapyje - Apple Pay po „Apmokėti“");

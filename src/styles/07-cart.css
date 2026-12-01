@@ -290,6 +290,59 @@
   display: grid;
   gap: 8px;
 }
+/* v41h: pristatymas mini krepšelyje (deliveryHTML) - siauresniam langui; suvestinė - pristatymas, iš viso */
+.miniShip .groupTitle {
+  margin: 22px 2px 0;
+  font-size: 15px;
+}
+.miniShip .row {
+  gap: 10px;
+  min-height: 56px;
+  padding: 11px 14px;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+.miniShip .row small {
+  font-size: 13.5px;
+}
+.miniShip .row .money {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.miniShip .groupNote {
+  margin: 8px 2px 0;
+  font-size: 14px;
+}
+.miniRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 15px;
+  color: var(--ink2);
+}
+.miniRow b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.miniRow .miniFree {
+  font-weight: 700;
+}
+.miniNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink3);
+  text-align: center;
+}
+.miniNote svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
 .mini .btn {
   min-height: 52px;
   padding: 0 16px;
