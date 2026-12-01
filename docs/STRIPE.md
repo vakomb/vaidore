@@ -45,3 +45,26 @@ prekių id, talpas ir kiekius.
 6. Skydelis → Nustatymai → Įmonės rekvizitai (be šablonų „[…]“) - rodomi poraštėje, sąlygose ir laiškuose.
 7. Resend: patvirtintas domenas vaidore.com, `MAIL_FROM` iš jo.
 8. Vienas tikras pirkimas mažiausios kainos preke ir grąžinimas iš skydelio.
+
+## Būsena (2026-12-01, live)
+
+Atlikta:
+
+- Paskyra acct_1UhaKTJbgvqFC3X6 (Vako Group, MB) - aktyvi, mokėjimai ir išmokos įjungti, Swedbank sąskaita susieta.
+- Public details: pavadinimas „Vaidore“, svetainė `https://vaidore.com`, pagalba `https://vaidore.com/pagalba`,
+  sąlygos `/salygos`, privatumas `/privatumas`, pagalbos el. paštas `vaidoreperfumes@gmail.com` (kol `info@vaidore.com`
+  neturi pašto dėžutės), statement descriptor `VAIDORE`.
+- Branding: pagrindinė ir akcento spalva `#111111`.
+- Mokėjimo būdai (dinamiškai, kode `payment_method_types` nenurodomi): kortelės, Apple Pay, Google Pay, Revolut Pay.
+- Išmokų greitis - pagreitintas (3 darbo dienos, nemokamai).
+- Stripe kvitai (Customer emails) - išjungti: patvirtinimo ir grąžinimo laiškus siunčia parduotuvė pati, pirkėjo kalba
+  (Stripe kvitai lietuviškai nebūna, būtų dubliai).
+- Live webhook we_1UhdjvJbgvqFC3X6Df22LD2I (5 įvykiai), Supabase Secrets: `STRIPE_SECRET_KEY` (restricted live raktas),
+  `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `ORDER_EMAIL_TO`. Resend domenas vaidore.com (eu-west-1) patvirtintas.
+- v39b: pirkėjas, įsimintas iš test režimo, nebelaužia apmokėjimo (sukuriamas naujas).
+
+Liko savininkui:
+
+- Branding → Icon ir Logo: įkelti `vaidore-icon.png` ir `vaidore-logo.png` (projekto failai `stripe/`).
+- Išmokos: „Automatic payouts“ → Daily (dabar - rankinės).
+- Senoje test (sandbox) paskyroje išjungti webhook, kuris rodo į tą patį adresą (gauna 400).
