@@ -1,8 +1,9 @@
-/* ── v52: pamokos „Kaip naudoti“ su tikromis prekėmis (38-demo-real.js). Scena - studija 10:9, prekės - iškarpos
-   (img), efektai - CSS. Judinama TIK transform / opacity; scenai nesimatant (.dsOff) animacijos sustabdomos. ── */
+/* ── v53: pamokos „Kaip naudoti“ - filmukai su tikromis prekėmis (38-demo-real.js). Scena 10:9, 100 × 90 vienetų
+   (1 vnt. = 1cqw), kamera - .dsCam. Judinama TIK transform / opacity (Web Animations); nuolatiniai efektai - CSS pagal
+   .dsc[data-fx]; scenai nesimatant (.dsOff) ar sustabdžius (.paused) - viskas sustoja. ── */
 .demoReal {
   width: 100%;
-  max-width: 560px;
+  max-width: 640px;
   margin: 0 auto;
 }
 .demoStage.real {
@@ -14,12 +15,11 @@
 .dsc {
   position: relative;
   width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
   aspect-ratio: 10 / 9;
   overflow: hidden;
   border-radius: var(--r-card);
-  background: var(--ds-studio);
+  background: var(--ds-set);
+  container-type: inline-size;
   isolation: isolate;
   touch-action: pan-y;
   user-select: none;
@@ -27,74 +27,58 @@
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
 }
-.dsc::before {
-  content: "";
+.dsCam {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: var(--ds-floor);
+  transform-origin: 0 0;
   pointer-events: none;
 }
-.dsArt,
-.dsL {
+.dsSet {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  left: -10cqw;
+  top: -10cqw;
+  width: 120cqw;
+  height: 110cqw;
+  background: var(--ds-set);
 }
-.dsArt > *,
-.dsL > *,
-.dsWaxL > *,
-.dsOilMode > * {
+.dsE {
   position: absolute;
-}
-.dsWaxL,
-.dsOilMode {
-  position: absolute;
-  inset: 0;
-  transition: opacity 0.5s ease;
-}
-.dsImg {
   display: block;
+}
+.dsE > img,
+.dsE > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   max-width: none;
-  object-fit: fill;
   -webkit-user-drag: none;
 }
-.dsL {
-  transition: transform 0.95s var(--ds-spring), opacity 0.5s ease;
+.dsE > svg {
+  overflow: visible;
 }
-/* Taške pritvirtinti efektai: plotis --w (% scenos pločio); paraštės % - taip pat nuo pločio */
-.dsArt i {
-  display: block;
-  width: calc(var(--w) * 1%);
+.dsOnly {
+  display: contents;
+}
+.dsc[data-m="wax"] .dsOnly[data-only="oil"],
+.dsc[data-m="oil"] .dsOnly[data-only="wax"] {
+  display: none;
 }
 .dsSh {
   border-radius: 50%;
   background: var(--ds-shadow);
-  transition: opacity 0.6s ease;
-  width: auto;
-}
-.dsArt i.dsSh {
-  width: auto;
 }
 
-/* Liepsna: atrama - apačios vidurys */
-.dsFlame {
-  aspect-ratio: 1 / 2.1;
-  margin: calc(var(--w) * -2.1%) 0 0 calc(var(--w) * -0.5%);
-  transform-origin: 50% 100%;
-  transform: scale(0.2);
-  opacity: 0;
-  transition: opacity 0.45s ease, transform 0.7s var(--ds-spring);
-}
-.dsFlame b {
+/* Liepsna, švytėjimas, prigesusi šviesa */
+.dsFl b {
   position: absolute;
   inset: 0;
   border-radius: 50% 50% 46% 46% / 66% 66% 34% 34%;
   background: var(--ds-flame);
   transform-origin: 50% 100%;
-  animation: dsFlick 1.7s ease-in-out infinite;
 }
-.dsFlame b::after {
+.dsFl b::after {
   content: "";
   position: absolute;
   left: 32%;
@@ -103,6 +87,9 @@
   height: 42%;
   border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
   background: var(--ds-flame-core);
+}
+.dsc[data-fx~="fl"] .dsFl b {
+  animation: dsFlick 1.6s ease-in-out infinite;
 }
 @keyframes dsFlick {
   0%,
@@ -119,297 +106,428 @@
     transform: scale(0.97, 1.04) skewX(1deg);
   }
 }
-/* Švytėjimas ir prigęsusi šviesa */
-.dsGlow {
-  aspect-ratio: 1;
-  margin: calc(var(--w) * -0.5%) 0 0 calc(var(--w) * -0.5%);
+.dsGl b {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background: var(--ds-glow);
-  opacity: 0;
-  transition: opacity 0.9s ease;
 }
-.dsArt .dsDim {
-  inset: 0;
-  width: auto;
-  background: var(--ds-dim);
-  opacity: 0;
-  transition: opacity 1.1s ease;
+.dsc[data-fx~="fl"] .dsGl b {
+  animation: dsGlow 2.6s ease-in-out infinite;
 }
-/* Kvapo bangos: atrama - apačios vidurys */
+@keyframes dsGlow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.82;
+  }
+}
+.dsNi {
+  background: radial-gradient(circle at var(--nx) var(--ny), rgba(0, 0, 0, 0) 0, var(--ds-night-mid) 13cqw, var(--ds-night) 64cqw);
+}
+
+/* Kvapo bangos (auksinės), migla, dūmelis */
 .dsWv {
-  aspect-ratio: 2 / 3;
-  margin: calc(var(--w) * -1.5%) 0 0 calc(var(--w) * -0.5%);
-  opacity: 0;
-  transition: opacity 0.7s ease;
+  position: absolute;
 }
 .dsWv svg {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
   fill: none;
   stroke: var(--ds-aroma);
-  stroke-width: 1.7;
+  stroke-width: 2.2;
   stroke-linecap: round;
-}
-.dsWv path {
   opacity: 0;
-  animation: dsRise 3.2s ease-in-out infinite;
 }
-.dsWv path:nth-child(2) {
-  animation-delay: -1.07s;
+.dsc[data-fx~="wv"] .dsWv svg {
+  animation: dsWave 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.15s);
 }
-.dsWv path:nth-child(3) {
-  animation-delay: -2.13s;
-}
-@keyframes dsRise {
+@keyframes dsWave {
   0% {
-    transform: translateY(14px);
+    transform: translateY(30%) scale(0.92);
     opacity: 0;
   }
   30% {
-    opacity: 1;
+    opacity: 0.9;
   }
   100% {
-    transform: translateY(-16px);
+    transform: translateY(-46%) scale(1.06);
     opacity: 0;
   }
 }
-/* Kylanti migla: atrama - apačios vidurys; kiekvienas debesėlis - viso bloko dydžio, kad judėtų jo aukščiu */
-.dsMist {
-  aspect-ratio: 1 / 1.7;
-  margin: calc(var(--w) * -1.7%) 0 0 calc(var(--w) * -0.5%);
-  opacity: 0;
-  transition: opacity 0.9s ease;
-}
-.dsMist b {
+.dsMi b {
   position: absolute;
-  inset: 0;
-  transform-origin: 50% 100%;
-  opacity: 0;
-  animation: dsPuff 4.2s linear infinite;
-  animation-delay: calc(var(--i) * -0.42s);
-}
-.dsMist b::before,
-.dsSpr b::before {
-  content: "";
-  position: absolute;
+  left: 30%;
+  bottom: 0;
+  width: 40%;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--ds-mist);
+  opacity: 0;
 }
-.dsSpr b::before {
-  background: var(--ds-spray);
+.dsc[data-fx~="mi"] .dsMi b {
+  animation: dsMistUp 3.8s linear infinite;
+  animation-delay: calc(var(--i) * -0.475s);
 }
-.dsMist b::before {
-  left: 26%;
-  bottom: 0;
-  width: 48%;
-  aspect-ratio: 1;
-}
-@keyframes dsPuff {
+@keyframes dsMistUp {
   0% {
     transform: translate(0, 0) scale(0.3);
     opacity: 0;
   }
   14% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate(var(--dx), -58%) scale(1.7);
-    opacity: 0;
-  }
-}
-/* Purškiklio migla: atrama - purkštukas (dešinysis kraštas, vidurys) */
-.dsSpr {
-  aspect-ratio: 1 / 0.6;
-  margin: calc(var(--w) * -0.3%) 0 0 calc(var(--w) * -1%);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.dsSpr::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(100% 44%, 100% 56%, 0 0, 0 100%);
-  background: var(--ds-spray-cone);
-  transform-origin: 100% 50%;
-  opacity: 0;
-  animation: dsCone 1.6s ease-out 0.2s infinite;
-}
-@keyframes dsCone {
-  0% {
-    transform: scaleX(0.1);
-    opacity: 0;
-  }
-  14% {
-    opacity: 0.9;
-  }
-  55% {
-    transform: none;
-    opacity: 0.45;
-  }
-  100% {
-    transform: scaleX(1.05);
-    opacity: 0;
-  }
-}
-.dsSpr b {
-  position: absolute;
-  inset: 0;
-  transform-origin: 100% 50%;
-  opacity: 0;
-  animation: dsSpray 1.6s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
-  animation-delay: calc(0.2s + var(--i) * 0.045s);
-}
-.dsSpr b::before {
-  right: 0;
-  top: 39%;
-  width: 22%;
-  aspect-ratio: 1;
-}
-.dsSpr b::after {
-  content: "";
-  position: absolute;
-  right: 4%;
-  top: 48%;
-  width: 1.6%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(90, 80, 70, 0.5);
-}
-@keyframes dsSpray {
-  0% {
-    transform: translate(0, 0) scale(0.25);
-    opacity: 0;
-  }
-  10% {
     opacity: 0.95;
   }
-  70% {
-    opacity: 0.5;
-  }
   100% {
-    transform: translate(-80%, var(--dy)) scale(2.3);
+    transform: translate(var(--dx), calc(var(--rise) * -0.82)) scale(2.2);
     opacity: 0;
   }
 }
-/* Lašai: atrama - viršaus vidurys, krenta bloko aukščiu */
-.dsDrops {
-  aspect-ratio: 1 / 4;
-  margin-left: calc(var(--w) * -0.5%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
+.dsSm svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ds-smoke);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transform-origin: 50% 100%;
 }
-.dsDrops b {
+.dsc[data-fx~="sm"] .dsSm svg {
+  animation: dsSmoke 2.2s ease-out infinite;
+}
+@keyframes dsSmoke {
+  0% {
+    transform: translateY(14%) scale(0.7, 0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-12%) scale(1.25, 1.1) skewX(-6deg);
+    opacity: 0;
+  }
+}
+
+/* Difuzorius: lazdelės, kaklelis, kamštelis, dėžutė */
+.dsReed {
+  border-radius: 1cqw;
+  background: var(--ds-reed);
+}
+.dsReed b {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  animation: dsDrip 1.5s cubic-bezier(0.55, 0, 0.9, 0.55) infinite;
-  animation-delay: calc(var(--i) * 0.5s);
+  border-radius: inherit;
+  background: var(--ds-reed-wet);
+  transform-origin: 50% 100%;
 }
-.dsDrops b::before {
-  content: "";
+.dsPlug {
+  border-radius: 0.6cqw 0.6cqw 0.35cqw 0.35cqw;
+  background: var(--ds-plug);
+  box-shadow: 0 0.2cqw 0.4cqw rgba(0, 0, 0, 0.12);
+}
+.dsBox {
+  box-shadow: 0 1.2cqw 2.4cqw -1.2cqw rgba(0, 0, 0, 0.5);
+}
+.dsShine {
+  overflow: hidden;
+  pointer-events: none;
+}
+.dsShine b {
   position: absolute;
-  left: 12%;
   top: 0;
-  width: 76%;
-  aspect-ratio: 1;
-  border-radius: 0 50% 50% 50%;
-  transform: rotate(45deg);
-  background: var(--ds-oil);
+  bottom: 0;
+  left: 30%;
+  width: 40%;
+  background: var(--ds-shine);
+  opacity: 0;
 }
-@keyframes dsDrip {
+
+/* Žvakė: ištirpęs paviršius, apdegusi dagtis */
+.dsPool {
+  border-radius: 50%;
+  background: var(--ds-pool-hi), var(--c, var(--ds-wax-pool));
+  box-shadow: var(--ds-pool-edge);
+}
+.dsPool.dsWater {
+  background: var(--ds-pool-hi), var(--ds-water-pool);
+}
+.dsChar {
+  border-radius: 0.5cqw 0.5cqw 0.2cqw 0.2cqw;
+  background: var(--ds-char);
+}
+
+/* Aliejus ir elektrinis difuzorius: talpos anga, raibuliai, lašai, srovė, ekranas */
+.dsOpen {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #c9d6dc 0%, #e6eef1 70%, #ffffff 82%, #d9d9d9 100%);
+}
+.dsRip b {
+  position: absolute;
+  inset: 0;
+  border: 0.25cqw solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  opacity: 0;
+}
+.dsc[data-fx~="rp"] .dsRip b {
+  animation: dsRip 1.5s ease-out infinite;
+}
+.dsc[data-fx~="rp"] .dsRip b + b {
+  animation-delay: -0.75s;
+}
+@keyframes dsRip {
   0% {
-    transform: translateY(0) scale(0.3);
-    opacity: 0;
-  }
-  22% {
-    transform: translateY(2%) scale(1);
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
+    transform: scale(0.25);
+    opacity: 0.9;
   }
   100% {
-    transform: translateY(78%) scale(0.9, 1.15);
+    transform: scale(1.35);
     opacity: 0;
   }
 }
-/* Ženkliukai (laikrodis, apvertimas) - dešinėje viršuje */
-.dsArt .dsBadge {
-  left: auto;
-  right: 4.5%;
-  top: 11%;
-  width: 12.5%;
-  min-width: 42px;
-  max-width: 62px;
+.dsDrop {
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: var(--ds-oil);
+}
+.dsStream {
+  border-radius: 1cqw;
+  background: var(--ds-water);
+}
+.dsDisp {
+  border-radius: 50%;
+  background: var(--ds-disp);
+  mix-blend-mode: screen;
+}
+.dsPress {
+  border: 0.4cqw solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 1.4cqw rgba(255, 255, 255, 0.9);
+}
+
+/* Purškiklis: kūgis, lašeliai ant audinio, atstumas, užuolaida */
+.dsCone i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ds-spray-cone);
+}
+.dsCone b {
+  position: absolute;
+  right: var(--r);
+  top: calc(50% + var(--y));
+  width: var(--s);
   aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ds-spray-drop);
+  opacity: var(--o);
+}
+.dsHz b {
+  position: absolute;
+  width: 64%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ds-haze);
+}
+.dsHz b:nth-child(1) {
+  left: -6%;
+  top: 12%;
+}
+.dsHz b:nth-child(2) {
+  left: 20%;
+  top: -8%;
+}
+.dsHz b:nth-child(3) {
+  left: 42%;
+  top: 18%;
+}
+.dsHz b:nth-child(4) {
+  left: 14%;
+  top: 34%;
+}
+.dsc[data-fx~="hz"] .dsHz b {
+  animation: dsHaze 4.2s ease-in-out infinite alternate;
+}
+.dsc[data-fx~="hz"] .dsHz b:nth-child(even) {
+  animation-direction: alternate-reverse;
+}
+@keyframes dsHaze {
+  0% {
+    transform: translate(0, 0) scale(0.9);
+  }
+  100% {
+    transform: translate(-1.6cqw, -1.2cqw) scale(1.15);
+  }
+}
+.dsDots b {
+  position: absolute;
+  width: 0.9cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ds-spray);
+}
+.dsMeas {
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-top: 0.25cqw dashed rgba(17, 17, 17, 0.55);
+}
+.dsMeas::before,
+.dsMeas::after {
+  content: "";
+  position: absolute;
+  top: -1.2cqw;
+  width: 0.25cqw;
+  height: 2.2cqw;
+  background: rgba(17, 17, 17, 0.55);
+}
+.dsMeas::before {
+  left: 0;
+}
+.dsMeas::after {
+  right: 0;
+}
+.dsMeas span {
+  margin-top: -6.4cqw;
+  padding: 3px 10px;
+  border-radius: 999px;
   background: var(--ds-ui-bg);
   box-shadow: var(--ds-ui-shadow);
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 0.35s ease, transform 0.5s var(--ds-spring);
+  font-size: clamp(12.5px, 3.1cqw, 16px);
+  font-weight: 600;
+  color: #111;
+  white-space: nowrap;
 }
-.dsBadge svg {
-  width: 60%;
-  height: 60%;
+.dsc[data-fx~="cw"] .dsCur > svg {
+  transform-origin: 50% 0;
+  animation: dsSway 4.4s ease-in-out infinite;
+}
+@keyframes dsSway {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(1.4deg);
+  }
+}
+
+/* Aromalempa: tuščia pakuotės akutė */
+.dsCell {
+  border-radius: 1.1cqw;
+  background: var(--ds-cell);
+  box-shadow: inset 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.18);
+}
+
+/* Automobilis: salonas, mediena prisigeria, švelnus sūpavimas */
+.dsNeckS {
+  border-radius: 0.3cqw;
+  background: linear-gradient(90deg, #2a2a2a, #6a6a6a 40%, #1a1a1a);
+}
+.dsSoak {
+  border-radius: 0.6cqw;
+  background: var(--ds-soak);
+}
+.dsc[data-fx~="sw"] [data-k="carS"] {
+  animation: dsCarSway 3.4s ease-in-out infinite;
+}
+@keyframes dsCarSway {
+  0%,
+  100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+/* Titrai: kampe (.dsHud) ir apačioje kairėje - žingsnio numeris ir pavadinimas (.dsTi) */
+.dsHuds {
+  position: absolute;
+  top: 7.4cqw;
+  right: 3.4cqw;
+  z-index: 3;
+  pointer-events: none;
+}
+.dsHud {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 999px;
+  background: var(--ds-ui-bg);
+  box-shadow: var(--ds-ui-shadow);
+  font-size: clamp(13px, 3.2cqw, 16px);
+  font-weight: 600;
+  color: #111;
+  white-space: nowrap;
+}
+.dsHud svg {
+  width: 1.3em;
+  height: 1.3em;
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
+  stroke: currentColor;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.dsHand,
-.dsHand2 {
-  transform-origin: 12px 12px;
-  animation: dsSpin 1.4s linear infinite;
+.dsHud .dsHand {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
 }
-.dsHand2 {
-  animation-duration: 16.8s;
-}
-.dsB-flip svg {
-  animation: dsSpin 2.4s var(--ds-spring) infinite;
+.dsc[data-fx~="ck"] .dsHand {
+  animation: dsSpin 1.3s linear infinite;
 }
 @keyframes dsSpin {
   to {
     transform: rotate(360deg);
   }
 }
-/* Kamštukas (automobilio kvapas, difuzorius): atrama - apačios vidurys */
-.dsPlug {
-  aspect-ratio: 2 / 1;
-  margin: calc(var(--w) * -0.5%) 0 0 calc(var(--w) * -0.5%);
-  border-radius: 30% 30% 12% 12%;
-  background: linear-gradient(90deg, #d9d6d0, #ffffff 40%, #e3e0da);
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+.dsTi {
+  position: absolute;
+  left: 3.4cqw;
+  bottom: 3cqw;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: calc(100% - 3.4cqw - 60px);
+  padding: 6px 14px 7px 12px;
+  border-radius: 999px;
+  background: var(--ds-ui-bg);
+  box-shadow: var(--ds-ui-shadow);
+  font-size: clamp(13.5px, 3.3cqw, 17px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #111;
   opacity: 0;
+  pointer-events: none;
 }
-@keyframes dsPop {
-  0% {
-    transform: none;
-    opacity: 1;
-  }
-  35% {
-    transform: translateY(-150%);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-240%, 260%) rotate(-70deg);
-    opacity: 0;
-  }
+.dsTi b {
+  flex: none;
+  font-weight: 600;
+  color: var(--gold-ink);
+  letter-spacing: 0.04em;
+}
+.dsTi span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/* ── Žingsnių juosta ir „Rodyti / Sustabdyti“ ── */
+/* Žingsnių juosta, „Rodyti / Sustabdyti“, perėjimas */
 .dsBar {
   position: absolute;
-  left: 4.5%;
-  right: calc(2% + 40px);
-  top: 3.6%;
+  left: 3.4cqw;
+  right: 3.4cqw;
+  top: 3cqw;
+  z-index: 3;
   display: flex;
-  gap: 6px;
+  gap: 5px;
   pointer-events: none;
 }
 .dsBar i {
@@ -422,684 +540,128 @@
 .dsBar b {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: #111;
   transform-origin: 0 50%;
   transform: scaleX(0);
 }
 .dsBar i.done b {
   transform: none;
 }
-.dsBar i.on b {
-  animation: dsFill var(--dsDur, 4.2s) linear forwards;
+.dsc[data-fx~="dk"] .dsBar i {
+  background: var(--ds-track-dk);
 }
-.demo.paused .dsBar i.on b {
-  animation: none;
-  transform: none;
-}
-@keyframes dsFill {
-  to {
-    transform: none;
-  }
+.dsc[data-fx~="dk"] .dsBar b {
+  background: #fff;
 }
 .dsPlay {
   position: absolute;
-  right: 1.5%;
-  top: calc(3.6% - 19px);
+  right: 3cqw;
+  bottom: 2.6cqw;
+  z-index: 4;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  transition: transform var(--ease);
-}
-.dsPlay:active {
-  transform: scale(0.92);
+  background: var(--ds-ui-bg);
+  box-shadow: var(--ds-ui-shadow);
+  color: #111;
 }
 .dsPlay svg {
-  width: 16px;
-  height: 16px;
-  fill: var(--ink);
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
 }
-.demo.paused .dsIcoPause,
-.demo:not(.paused) .dsIcoPlay {
+.dsIcoPlay,
+.demo.paused .dsIcoPause {
   display: none;
 }
-.demo.dsOff .dsc *,
-.demo.dsOff .dsc *::before,
-.demo.dsOff .dsc *::after {
+.demo.paused .dsIcoPlay {
+  display: block;
+}
+.demo.still .dsPlay {
+  display: none;
+}
+.dsFade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--ds-fade);
+  opacity: 0;
+  pointer-events: none;
+}
+.dsc.dsOff *,
+.demo.paused .dsc * {
   animation-play-state: paused !important;
 }
 
-/* ── Automobilio kvapas ── */
-.dsArt .dsCarBg {
-  inset: 0;
+/* Žingsniai (skyriai) po scena: telefone - slenkama eilė, kompiuteryje - visi vienoje eilutėje */
+.demoFilm .demoSteps {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  scroll-padding: 0 16px;
+}
+.demoFilm .demoSteps::-webkit-scrollbar {
+  display: none;
+}
+.demoFilm .demoSteps li {
+  flex: 0 0 auto;
+  width: max(112px, calc((100% - 8px * (var(--n) - 1)) / var(--n)));
+  scroll-snap-align: center;
+}
+.demoFilm .demoStep {
+  height: 100%;
+  min-height: 76px;
+  justify-items: start;
+  align-content: start;
+  gap: 6px;
+  padding: 11px 12px 12px;
+  text-align: left;
+  font-size: 14.5px;
+}
+.demoFilm .demoStep i {
+  display: block;
   width: auto;
-  background: var(--ds-car);
-  opacity: 0;
-  transition: opacity 0.9s ease;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--gold-ink);
+  letter-spacing: 0.04em;
 }
-.dsArt .dsMirror {
-  left: 50%;
-  top: 2%;
-  width: 54%;
-  margin-left: -27%;
-  aspect-ratio: 1 / 0.28;
-  border-radius: 46% 46% 40% 40% / 60% 60% 40% 40%;
-  background: var(--ds-mirror);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
-  transform: translateY(-140%);
-  transition: transform 1s var(--ds-spring);
+.demoFilm .demoStep.done i {
+  background: none;
+  color: var(--gold-ink);
 }
-.dsMirror::before {
-  content: "";
-  position: absolute;
-  left: 46%;
-  width: 8%;
-  bottom: 96%;
-  height: 40%;
-  border-radius: 3px;
-  background: #1c1c1c;
+.demoFilm .demoCap {
+  min-height: 4.65em;
+  text-wrap: pretty;
 }
-.dsMirror::after {
-  content: "";
-  position: absolute;
-  inset: 9% 3.5% 12%;
-  border-radius: inherit;
-  background: var(--ds-mirror-glass);
-}
-.dsc[data-s="1"] .dsCapL {
-  animation: dsUnscrew 1.7s var(--ds-spring) both;
-}
-@keyframes dsUnscrew {
-  0% {
-    transform: none;
+@media (min-width: 700px) {
+  .demoFilm .demoSteps {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
   }
-  14% {
-    transform: rotate(-9deg);
+  .demoFilm .demoSteps li {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
   }
-  28% {
-    transform: rotate(7deg);
-  }
-  42% {
-    transform: rotate(-5deg) translateY(-2%);
-  }
-  100% {
-    transform: translate(15%, -12%) rotate(18deg);
+  .demoFilm .demoCap {
+    min-height: 3.1em;
   }
 }
-.dsc[data-s="1"] .dsPlug {
-  animation: dsPop 1.3s ease-out 1.1s both;
-}
-.dsc[data-s="2"] .dsTurn {
-  animation: dsTurn 3.4s ease-in-out 0.25s both;
-}
-.dsc[data-s="4"] .dsTurn {
-  animation: dsTurn 2.6s ease-in-out 0.6s both;
-}
-@keyframes dsTurn {
-  0% {
-    transform: none;
-  }
-  24%,
-  72% {
-    transform: rotate(180deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-.dsc[data-sc="automobiliu-kvapai"][data-s="2"] .dsSh {
-  opacity: 0.35;
-}
-.dsc[data-sc="automobiliu-kvapai"][data-s="2"] .dsB-clock,
-.dsc[data-sc="automobiliu-kvapai"][data-s="4"] .dsB-flip {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="automobiliu-kvapai"]:is([data-s="3"], [data-s="4"]) .dsCarBg,
-.dsc[data-sc="automobiliu-kvapai"]:is([data-s="3"], [data-s="4"]) .dsWv {
-  opacity: 1;
-}
-.dsc[data-sc="automobiliu-kvapai"]:is([data-s="3"], [data-s="4"]) .dsMirror {
-  transform: none;
-}
-.dsc[data-sc="automobiliu-kvapai"]:is([data-s="3"], [data-s="4"]) .dsSh {
-  opacity: 0;
-}
-.dsc[data-sc="automobiliu-kvapai"]:is([data-s="3"], [data-s="4"]) .dsHang {
-  transform: translateY(var(--hy));
-  animation: dsSwing 3.8s ease-in-out 0.95s infinite;
-}
-@keyframes dsSwing {
-  0%,
-  100% {
-    transform: translateY(var(--hy));
-  }
-  25% {
-    transform: translateY(var(--hy)) rotate(3.2deg);
-  }
-  75% {
-    transform: translateY(var(--hy)) rotate(-3.2deg);
-  }
-}
-.dsc[data-sc="automobiliu-kvapai"] .dsBar b {
-  background: var(--ink);
-}
-
-/* ── Aliejus + elektrinis difuzorius ── */
-.dsArt .dsLed {
-  aspect-ratio: 1;
-  margin: calc(var(--w) * -0.5%) 0 0 calc(var(--w) * -0.5%);
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.4) 45%, rgba(255, 255, 255, 0));
-  opacity: 0;
-  transition: opacity 0.8s ease 0.4s;
-}
-.dsArt .dsStream {
-  top: 0;
-  width: 2.2%;
-  margin-left: -1.1%;
-  overflow: hidden;
-  border-radius: 0 0 999px 999px;
-  background: var(--ds-water);
-  transform-origin: 50% 0;
-  transform: scaleY(0);
-  opacity: 0;
-  transition: transform 0.6s ease-in, opacity 0.3s ease;
-}
-.dsStream b {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -100%;
-  height: 200%;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 18px, rgba(255, 255, 255, 0.5) 18px 22px);
-  animation: dsFlow 0.5s linear infinite;
-}
-@keyframes dsFlow {
-  to {
-    transform: translateY(50%);
-  }
-}
-.dsRipple {
-  aspect-ratio: 1 / 0.28;
-  margin: calc(var(--w) * -0.14%) 0 0 calc(var(--w) * -0.5%);
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  opacity: 0;
-}
-.dsc[data-s="1"] .dsRipple {
-  animation: dsRipple 1.1s ease-out 0.6s infinite;
-}
-@keyframes dsRipple {
-  0% {
-    transform: scale(0.3);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.3);
-    opacity: 0;
-  }
-}
-.dsc[data-sc="aliejai"]:is([data-s="1"], [data-s="2"]) .dsLid,
-.dsc[data-sc="elektriniai-difuzoriai"]:is([data-s="1"], [data-s="2"]) .dsLid {
-  transform: translate(-25%, -13%) rotate(-28deg);
-}
-.dsc[data-s="1"] .dsStream {
-  transform: none;
-  opacity: 1;
-  transition: transform 0.7s ease-in 0.7s, opacity 0.3s ease 0.7s;
-}
-.dsc:is([data-sc="aliejai"], [data-sc="elektriniai-difuzoriai"])[data-s="2"] .dsOilCap {
-  transform: translate(var(--tx), var(--ty));
-}
-.dsc:is([data-sc="aliejai"], [data-sc="elektriniai-difuzoriai"])[data-s="2"] .dsOilL {
-  transform: translate(var(--tx), var(--ty)) rotate(-135deg);
-  transition-duration: 1.2s;
-}
-.dsc:is([data-sc="aliejai"], [data-sc="elektriniai-difuzoriai"])[data-s="2"] .dsShOil {
-  opacity: 0.25;
-}
-.dsc:is([data-sc="aliejai"], [data-sc="elektriniai-difuzoriai"])[data-s="2"] .dsDrops {
-  opacity: 1;
-  transition-delay: 1.1s;
-}
-.dsc:is([data-sc="aliejai"], [data-sc="elektriniai-difuzoriai"])[data-s="2"] .dsDrops b {
-  animation-delay: calc(1.2s + var(--i) * 0.5s);
-}
-.dsc[data-sc="aliejai"][data-s="3"] *:is(.dsDim, .dsLed, .dsMist, .dsWv),
-.dsc[data-sc="elektriniai-difuzoriai"][data-s="3"] *:is(.dsDim, .dsLed, .dsMist, .dsWv) {
-  opacity: 1;
-}
-.dsc[data-s="3"] .dsWv {
-  transition-delay: 1.2s;
-}
-
-/* ── Difuzorius su lazdelėmis ── */
-.dsc[data-sc="difuzoriai"][data-s="1"] .dsReeds {
-  transform: translate(-30%, 2%) rotate(-10deg);
-  transition-duration: 1.2s;
-}
-.dsc[data-sc="difuzoriai"][data-s="1"] .dsPlug {
-  animation: dsPop 1.2s ease-out 0.9s both;
-}
-.dsc[data-sc="difuzoriai"]:is([data-s="2"], [data-s="3"]) .dsWv {
-  opacity: 1;
-  transition-delay: 1s;
-}
-.dsc[data-sc="difuzoriai"][data-s="3"] .dsReeds {
-  animation: dsReedLift 3s ease-in-out 0.2s both;
-}
-.dsc[data-sc="difuzoriai"][data-s="3"] .dsReedSpin {
-  animation: dsReedSpin 3s ease-in-out 0.2s both;
-}
-.dsc[data-sc="difuzoriai"][data-s="3"] .dsB-flip {
-  opacity: 1;
-  transform: none;
-}
-@keyframes dsReedLift {
-  0%,
-  100% {
-    transform: none;
-  }
-  28%,
-  70% {
-    transform: translateY(-11%);
-  }
-}
-@keyframes dsReedSpin {
-  0%,
-  28% {
-    transform: none;
-  }
-  70%,
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* ── Namų purškiklis ── */
-.dsArt .dsCurtain {
-  left: 0;
-  top: 0;
-  width: 30%;
-  height: 100%;
-  background: var(--ds-curtain);
-  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.08);
-  transform-origin: 50% 0;
-  transform: translateX(-105%);
-  transition: transform 1s var(--ds-spring);
-}
-.dsCurtain::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 2.6%;
-  height: 1.6%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #4a4a4a, #111);
-}
-.dsCurtain b {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.06));
-}
-.dsArt .dsMeasure {
-  height: 0;
-  border-top: 1.5px dashed var(--ink3);
-  opacity: 0;
-  transition: opacity 0.5s ease 0.8s;
-}
-.dsMeasure::before,
-.dsMeasure::after {
-  content: "";
-  position: absolute;
-  top: -7px;
-  width: 1.5px;
-  height: 12px;
-  background: var(--ink3);
-}
-.dsMeasure::before {
-  left: 0;
-}
-.dsMeasure::after {
-  right: 0;
-}
-.dsMeasure span {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  transform: translate(-50%, -50%);
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background: var(--ds-ui-bg);
-  box-shadow: var(--ds-ui-shadow);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  color: var(--ink);
-}
-.dsc[data-sc="purskikliai"]:is([data-s="1"], [data-s="2"]) .dsSprayL {
-  animation: dsPress 1.6s ease-in-out infinite;
-}
-@keyframes dsPress {
-  0%,
-  100% {
-    transform: none;
-  }
-  12% {
-    transform: rotate(-2.4deg) translateY(-0.4%);
-  }
-  26% {
-    transform: none;
-  }
-}
-.dsc[data-sc="purskikliai"][data-s="1"] .dsSpr:not(.dsSpr2),
-.dsc[data-sc="purskikliai"][data-s="2"] *:is(.dsSpr2, .dsMeasure) {
-  opacity: 1;
-}
-.dsc[data-sc="purskikliai"][data-s="2"] .dsCurtain {
-  transform: none;
-  animation: dsSway 1.6s ease-in-out 1.1s infinite;
-}
-@keyframes dsSway {
-  0%,
-  100% {
-    transform: none;
-  }
-  45% {
-    transform: skewX(-1.2deg);
-  }
-}
-.dsc[data-sc="purskikliai"][data-s="3"] *:is(.dsWv, .dsB-clock) {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="purskikliai"][data-s="3"] .dsWv2 {
-  transition-delay: 0.5s;
-}
-.dsc[data-sc="purskikliai"][data-s="3"] .dsWv3 {
-  transition-delay: 1s;
-}
-
-/* ── Žvakė ── */
-.dsArt .dsPool {
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--c, #e7c9a5) 70%, #6b4a22) 0%, color-mix(in srgb, var(--c, #e7c9a5) 85%, #7a5a30) 62%, rgba(0, 0, 0, 0) 100%);
-  opacity: 0;
-  transform: scale(0.25);
-  transition: transform 1s var(--ds-spring), opacity 0.8s ease;
-}
-.dsPool::after {
-  content: "";
-  position: absolute;
-  left: 22%;
-  top: 22%;
-  width: 34%;
-  height: 26%;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
-}
-.dsSmoke {
-  aspect-ratio: 1 / 3;
-  margin: calc(var(--w) * -3%) 0 0 calc(var(--w) * -0.5%);
-  opacity: 0;
-  transition: opacity 0.5s ease;
-}
-.dsSmoke svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: none;
-  stroke: rgba(70, 64, 58, 0.45);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.dsc[data-s="2"] .dsSmoke svg {
-  animation: dsSmoke 2.4s ease-out infinite;
-}
-@keyframes dsSmoke {
-  0% {
-    transform: translateY(10%) scaleY(0.6);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-22%) scaleY(1.1);
-    opacity: 0;
-  }
-}
-.dsScis {
-  aspect-ratio: 1 / 0.44;
-  margin-top: calc(var(--w) * -0.22%);
-  opacity: 0;
-  transform: translateX(40%);
-  transition: opacity 0.4s ease, transform 0.9s var(--ds-spring);
-}
-.dsScis svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.dsScis path {
-  fill: #151515;
-  stroke: #151515;
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-}
-.dsScis circle {
-  fill: none;
-  stroke: #151515;
-  stroke-width: 4;
-}
-.dsScis .dsPivot {
-  fill: var(--ds-aroma);
-  stroke: none;
-}
-.dsBladeA,
-.dsBladeB {
-  transform-origin: 58px 22px;
-}
-.dsc[data-s="2"] .dsScis {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.5s;
-}
-.dsc[data-s="2"] .dsBladeA {
-  animation: dsSnipA 1.2s ease-in-out 1.3s infinite;
-}
-.dsc[data-s="2"] .dsBladeB {
-  animation: dsSnipB 1.2s ease-in-out 1.3s infinite;
-}
-@keyframes dsSnipA {
-  0%,
-  100% {
-    transform: rotate(-9deg);
-  }
-  45%,
-  60% {
-    transform: none;
-  }
-}
-@keyframes dsSnipB {
-  0%,
-  100% {
-    transform: rotate(9deg);
-  }
-  45%,
-  60% {
-    transform: none;
-  }
-}
-.dsc[data-sc="zvakes"]:is([data-s="1"], [data-s="3"]) *:is(.dsFlame, .dsGlow, .dsDim, .dsWv) {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="zvakes"]:is([data-s="1"], [data-s="3"]) .dsGlow {
-  animation: dsGlowP 2.8s ease-in-out infinite;
-}
-@keyframes dsGlowP {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: scale(1.06);
-  }
-}
-.dsc[data-sc="zvakes"][data-s="1"] .dsPool {
-  opacity: 1;
-  transform: none;
-  transition: transform 3.2s cubic-bezier(0.3, 0.6, 0.4, 1) 0.4s, opacity 0.8s ease 0.4s;
-}
-.dsc[data-sc="zvakes"][data-s="3"] .dsPool {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="zvakes"][data-s="2"] .dsSmoke,
-.dsc[data-sc="zvakes"][data-s="3"] .dsB-clock {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="zvakes"][data-s="2"] .dsPool {
-  opacity: 0.5;
-  transform: none;
-  transition: opacity 2s ease;
-}
-
-/* ── Aromalempa ir kaitinamas vaškas ── */
-.dsTea {
-  aspect-ratio: 1 / 0.42;
-  margin: calc(var(--w) * -0.42%) 0 0 calc(var(--w) * -0.5%);
-  border-radius: 8% 8% 18% 18% / 20% 20% 40% 40%;
-  background: var(--ds-tea);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  opacity: 0;
-  transform: translateY(30%);
-  transition: opacity 0.5s ease, transform 0.8s var(--ds-spring);
-}
-.dsTea b {
-  position: absolute;
-  left: 7%;
-  right: 7%;
-  top: -12%;
-  height: 40%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #ffffff, #f2eee6);
-}
-.dsTea b::after {
-  content: "";
-  position: absolute;
-  left: 48%;
-  width: 4%;
-  bottom: 50%;
-  height: 70%;
-  border-radius: 2px;
-  background: #3a3a3a;
-}
-.dsArt .dsGlowLow {
-  transition-duration: 1.2s;
-}
-.dsPocket {
-  border-radius: 10%;
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-  opacity: 0;
-  transition: opacity 0.4s ease 0.3s;
-}
-.dsArt .dsWaterPool {
-  background: var(--ds-water-pool);
-}
-.dsc[data-m="oil"] .dsWaxL,
-.dsc:not([data-m="oil"]) .dsOilMode,
-.dsc:not([data-m="oil"]) .dsWaterPool,
-.dsc[data-m="oil"] .dsMelt {
-  opacity: 0 !important;
-}
-.dsc[data-sc="vaskai"]:not([data-s="0"]) .dsCube,
-.dsc[data-sc="aromalempos"]:not([data-s="0"]) .dsCube {
-  transform: translate(var(--tx), var(--ty));
-}
-.dsc[data-s="1"] .dsCube {
-  animation: dsArc 1.5s cubic-bezier(0.4, 0, 0.3, 1) 0.2s both;
-}
-@keyframes dsArc {
-  0% {
-    transform: none;
-  }
-  50% {
-    transform: translate(calc(var(--tx) * 0.55), calc(var(--ty) - 22%)) rotate(-14deg);
-  }
-  100% {
-    transform: translate(var(--tx), var(--ty));
-  }
-}
-.dsc:not([data-s="0"]) .dsPocket {
-  opacity: 1;
-}
-.dsc[data-sc="vaskai"]:not([data-s="0"]) .dsTea,
-.dsc[data-sc="aromalempos"]:not([data-s="0"]) .dsTea {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="vaskai"]:is([data-s="2"], [data-s="3"]) *:is(.dsFlame, .dsGlow, .dsDim),
-.dsc[data-sc="aromalempos"]:is([data-s="2"], [data-s="3"]) *:is(.dsFlame, .dsGlow, .dsDim) {
-  opacity: 1;
-  transform: none;
-}
-.dsc[data-sc="vaskai"][data-s="3"] .dsCube,
-.dsc[data-sc="aromalempos"][data-s="3"] .dsCube {
-  transform: translate(var(--tx), calc(var(--ty) + 2%)) scale(0.2, 0.08);
-  opacity: 0;
-  transition: transform 2.6s ease-in 0.5s, opacity 2.2s ease-in 0.9s;
-}
-.dsc[data-sc="vaskai"][data-s="3"] .dsMelt,
-.dsc[data-sc="aromalempos"][data-s="3"] .dsMelt {
-  opacity: 1;
-  transform: none;
-  transition: transform 2.8s ease-out 0.6s, opacity 1.2s ease 0.6s;
-}
-.dsc[data-sc="aromalempos"][data-m="oil"]:not([data-s="0"]) .dsWaterPool {
-  opacity: 1;
-  transform: none;
-  transition: transform 1.4s var(--ds-spring) 0.3s, opacity 0.6s ease 0.3s;
-}
-.dsc[data-sc="vaskai"][data-s="3"] .dsWv,
-.dsc[data-sc="aromalempos"][data-s="3"] .dsWv {
-  opacity: 1;
-  transition-delay: 1.6s;
-}
-.dsc[data-sc="aromalempos"][data-m="oil"][data-s="3"] .dsWv {
-  transition-delay: 0.6s;
-}
-.dsc[data-sc="aromalempos"][data-m="oil"][data-s="1"] .dsDrops {
-  opacity: 1;
-  transition-delay: 1.4s;
-}
-.dsc[data-sc="aromalempos"][data-m="oil"][data-s="1"] .dsDrops b {
-  animation-delay: calc(1.5s + var(--i) * 0.5s);
-}
-.dsc[data-sc="aromalempos"][data-m="oil"][data-s="1"] .dsOilCap {
-  transform: translate(var(--tx), var(--ty));
-}
-.dsc[data-sc="aromalempos"][data-m="oil"][data-s="1"] .dsOilL {
-  transform: translate(var(--tx), var(--ty)) rotate(-135deg);
-  transition-duration: 1.2s;
-}
-.dsc[data-sc="aromalempos"][data-s="2"] .dsDrops {
-  opacity: 0;
-}
-
-/* Sumažintas judesys: būsenos keičiasi iškart, nuolatinių animacijų nėra */
 @media (prefers-reduced-motion: reduce) {
-  .dsc *,
-  .dsc *::before,
-  .dsc *::after {
+  .dsc * {
     animation: none !important;
-    transition: none !important;
   }
 }
