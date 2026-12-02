@@ -1408,6 +1408,20 @@ await run({ width: 1440, height: 900 });
   );
   await open(np, N + "rinkiniai/testore");
   await np.waitForSelector(".setPage [data-set-add]");
+  // v54: pavadinimas, „Kvapo rinkinys“ ir originalas - virš nuotraukos; natos - prekės puslapio blokas (segmentai)
+  check(
+    await np.evaluate(() => {
+      const y = s => document.querySelector(`.setPage ${s}`)?.getBoundingClientRect().top ?? -1;
+      return (
+        y(".setHead .pdH1") >= 0 &&
+        y(".setHead .pdH1") < y(".setHead .setEyebrow") &&
+        y(".setHead .setEyebrow") < y(".setHero") &&
+        !document.querySelector(".setPage .setLead, .setPage .setIngr") &&
+        (!document.querySelector(".setPage .setNotes") || !!document.querySelector(".setPage .setNotes .pbNotes"))
+      );
+    }),
+    "v54 rinkinys: pavadinimas → „Kvapo rinkinys“ → originalas virš nuotraukos; natos - kaip prekės puslapyje, be natų žodžiais"
+  );
   const money = sel => np.locator(sel).textContent().then(x => x.replace(/\s/g, ""));
   const e3 = expect(unit("z", 1499, "zvakes"), unit("d", 1699, "difuzoriai"), unit("p", 1299, "purskikliai"));
   const picks = await np.locator("[data-set-pick]:checked").count();
