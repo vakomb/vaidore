@@ -25,7 +25,7 @@ function lineHTML(l) {
   const tags = (pl?.promos || []).map(id => promoLabel(promoById(id))).filter(Boolean);
   const name = disc
     ? `<b>${esc(DISC.name)}</b><small>${esc(l.picks.map(id => BY_ID.get(id).name).join(", "))}</small>`
-    : `<a href="${productUrl(p)}${l.ml === SAMPLE_ML ? "?ml=2" : ""}" data-nav>${esc(p.name)}</a><small>${esc(sizeLabel(l.ml, p))} · ${esc(isPerfume(p) ? p.conc : TYPE.get(typeOf(p)).one)}</small>${
+    : `<a href="${productUrl(p)}${l.ml === SAMPLE_ML ? "?ml=2" : ""}" data-nav>${esc(nameParts(p).name)}</a><small>${kindLineHTML(p, sizeLabel(l.ml, p))}</small>${
         tags.length ? `<span class="lineTags">${tags.map(x => `<span class="lineTag${l.gift ? " gift" : ""}">${glyph(l.gift ? "gift" : "tag")}${esc(x)}</span>`).join("")}</span>` : ""
       }`;
   const price = l.gift

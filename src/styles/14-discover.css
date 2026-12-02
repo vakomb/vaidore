@@ -133,6 +133,14 @@ a.setShot:hover img {
   justify-content: center;
   max-width: 100%;
 }
+.setCardKind {
+  margin-bottom: -2px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
 .setCardName {
   font-size: 24px;
   font-weight: 500;
@@ -248,12 +256,6 @@ a.setShot:hover img {
    po juo mažas „Kvapo rinkinys“, tada originalo kapsulė */
 .setHead {
   padding-top: 4px;
-}
-.setHead .setEyebrow {
-  margin: -6px 0 0;
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
 }
 .setTiers {
   display: grid;

@@ -661,6 +661,9 @@
   .pdH1 {
     font-size: 38px;
   }
+  .pdKind {
+    font-size: 15px;
+  }
   .pdInfo {
     padding-bottom: 24px;
   }

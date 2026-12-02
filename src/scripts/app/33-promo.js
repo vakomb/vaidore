@@ -148,7 +148,7 @@ function openGiftPicker(id) {
     html: `<div class="sheetPad"><p class="giftLead">${esc(nb(t("promo.giftLead")))}</p><div class="group giftList">${list
       .map(
         x =>
-          `<button class="row giftRow" type="button" data-gift-add="${esc(x.id)}"><span class="giftArt">${artImg(x)}</span><span class="rowTxt">${esc(x.name)}<small>${esc(sizeLabel(defaultMl(x), x))}</small></span><span class="giftFree"><s class="money">${eur(
+          `<button class="row giftRow" type="button" data-gift-add="${esc(x.id)}"><span class="giftArt">${artImg(x)}</span><span class="rowTxt">${esc(nameParts(x).name)}<small>${kindLineHTML(x, sizeLabel(defaultMl(x), x))}</small></span><span class="giftFree"><s class="money">${eur(
             priceOf(x, defaultMl(x))
           )}</s><b>${t("common.free")}</b></span></button>`
       )

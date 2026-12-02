@@ -516,6 +516,35 @@
   min-width: 0;
   text-align: center;
 }
+/* v55: prekės rūšis virš vardo („KVAPNI ŽVAKĖ“ / „AMODORE“) - mažesnė, retesnė, pilka; vardas - kaip anksčiau */
+.cardKind {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+.cardKind + .cardName {
+  margin-top: -3px;
+}
+.cardHead .cardKind {
+  font-size: 14px;
+}
+.cardHead .cardKind + .cardName {
+  margin-top: 2px;
+}
+/* Sąrašų eilutėse (krepšelis, rinkinys, kitos formos) - rūšis po vardu didžiosiomis */
+.nmKind {
+  font-size: 0.88em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 .cardName {
   max-width: 100%;
   font-size: 16px;

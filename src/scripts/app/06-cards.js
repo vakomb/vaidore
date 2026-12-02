@@ -35,7 +35,12 @@ const cardInspHTML = p => `<span class="cardInsp">${inspiredHTML(p) || `<span cl
 // Pradžios karuselės (v32c): nuotrauka → pavadinimas (visas, vienodu stiliumi - „Aromatinis aliejus JADORE“, iki 2 eilučių)
 // → originalas „Įkvėpti …“ → kaina. Eilučių aukščiai bendri visai karuselei (subgrid, 05-products.css) - pavadinimai,
 // originalai ir kainos visose kortelėse vienoje linijoje
-const cardHeadHTML = p => `<div class="cardHead"><span class="cardName">${esc(p.name)}</span>${cardInspHTML(p)}</div>`;
+// v55: rūšis („KVAPNI ŽVAKĖ“) - virš vardo („AMODORE“)
+const cardNameHTML = p => {
+  const { kind, name } = nameParts(p);
+  return `${kind ? `<span class="cardKind">${esc(kind)}</span>` : ""}<span class="cardName">${esc(name)}</span>`;
+};
+const cardHeadHTML = p => `<div class="cardHead">${cardNameHTML(p)}${cardInspHTML(p)}</div>`;
 function cardHTML(p, opts = {}) {
   const sample = !!opts.sample;
   const sold = !inStock(p);
@@ -45,7 +50,7 @@ function cardHTML(p, opts = {}) {
 <div class="art${p.images?.length ? ` hasPhoto${isPerfume(p) ? " isPerf" : ""}` : ""}" style="--tint:${p.look.tint}">${artImg(p, { sizes: CARD_SIZES[top ? "top" : "grid"] })}${SET.cards?.badges !== false ? badgePill(p) : ""}${
     opts.heart !== false && SET.cards?.heart !== false ? heartBtn(p) : ""
   }</div>${top ? cardHeadHTML(p) : ""}
-<div class="cardTxt">${top ? "" : `<span class="cardName">${esc(p.name)}</span>${cardInspHTML(p)}`}<span class="cardPrice">${cardPriceHTML(p, sample)}</span>${
+<div class="cardTxt">${top ? "" : `${cardNameHTML(p)}${cardInspHTML(p)}`}<span class="cardPrice">${cardPriceHTML(p, sample)}</span>${
     rate ? `<span class="cardRate">${starsHTML(rate.avg)}<small>(${rate.n})</small></span>` : ""
   }</div>
 <a class="cardLink" href="${productUrl(p)}${sample ? "?ml=2" : ""}" data-nav aria-label="${esc(p.name)}${inspiredOf(p) ? `, ${t("insp.lower", { name: esc(inspiredOf(p)) })}` : ""}, ${esc(cardSub(p))}"></a>

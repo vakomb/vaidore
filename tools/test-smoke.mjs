@@ -546,6 +546,14 @@ async function run(viewport) {
       (await page.locator("#productRoot .formRow .formLink .art img, #productRoot .formRow .formLink .art svg").count()) === 2,
     "žvakės puslapis: be paantraštės (v48); „Tas pats kvapas kitomis formomis“ - 2 prekės su nuotraukomis (v25)"
   );
+  // v55: rūšis virš vardo (pavadinime ir kortelėse), sąrašų eilutėse - vardas, po juo rūšis didžiosiomis
+  check(
+    (await page.locator("#productRoot .pdH1 .pdKind").textContent()) === "Kvapni žvakė" &&
+      (await page.locator("#productRoot .pdH1 .pdName").textContent()) === "TEST" &&
+      (await page.locator("#productRoot .pdH1 .pdKind").evaluate(e => getComputedStyle(e).textTransform === "uppercase" && parseFloat(getComputedStyle(e).fontSize) < parseFloat(getComputedStyle(e.nextElementSibling).fontSize))) &&
+      (await page.locator("#productRoot .formRow .formTxt small .nmKind").count()) >= 1,
+    "v55: pavadinimas - mažesnė „KVAPNI ŽVAKĖ“ viršuje, po ja „TEST“; kitų formų eilutėse - rūšis po vardu"
+  );
   // v29b: žvakės turinys - pagrindinės natos (pirmiausia su tikromis nuotraukomis), priežiūros žingsniai, saugos pastaba, kvapo linija
   check(
     (await page.locator("#productRoot .pbNotes .nt").count()) >= 3 &&
@@ -1418,14 +1426,14 @@ await run({ width: 1440, height: 900 });
     await np.evaluate(() => {
       const y = s => document.querySelector(`.setPage ${s}`)?.getBoundingClientRect().top ?? -1;
       return (
-        y(".setHead .pdH1") >= 0 &&
-        y(".setHead .pdH1") < y(".setHead .setEyebrow") &&
-        y(".setHead .setEyebrow") < y(".setHero") &&
+        y(".setHead .pdH1 .pdKind") >= 0 &&
+        y(".setHead .pdH1 .pdKind") < y(".setHead .pdH1 .pdName") &&
+        y(".setHead .pdName") < y(".setHero") &&
         !document.querySelector(".setPage .setLead, .setPage .setIngr") &&
         (!document.querySelector(".setPage .setNotes") || !!document.querySelector(".setPage .setNotes .pbNotes"))
       );
     }),
-    "v54 rinkinys: pavadinimas → „Kvapo rinkinys“ → originalas virš nuotraukos; natos - kaip prekės puslapyje, be natų žodžiais"
+    "v55 rinkinys: „Kvapo rinkinys“ → pavadinimas → originalas virš nuotraukos; natos - kaip prekės puslapyje, be natų žodžiais"
   );
   const money = sel => np.locator(sel).textContent().then(x => x.replace(/\s/g, ""));
   const e3 = expect(unit("z", 1499, "zvakes"), unit("d", 1699, "difuzoriai"), unit("p", 1299, "purskikliai"));
