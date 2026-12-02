@@ -252,6 +252,9 @@
   background: var(--ds-pool-hi), var(--c, var(--ds-wax-pool));
   box-shadow: var(--ds-pool-edge);
 }
+.dsPool:not(.dsWax):not(.dsWater) {
+  background: var(--ds-pool-flame), var(--ds-wax-pool);
+}
 .dsPool.dsWater {
   background: var(--ds-pool-hi), var(--ds-water-pool);
 }

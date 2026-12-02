@@ -290,6 +290,7 @@ ${dsE("match", "", head[0] - 1.2, head[1] - 1, 24, 2, DS_SVG.match() + dsFlame("
         ["glow", 0, 1100, 1350, "io"],
         ["night", 0, 1300, 1450, "io"],
         ["char", 1, 400, 1500, "io"],
+        ["pool", 0, 1600, 1700, "io"],
         ["snuf", dsT(60, -50, 20), 1100, 2000, "in"],
         ["smoke", 1, 500, 2050, "out"],
         ["smoke", 0, 1200, 3600, "io"]
@@ -419,7 +420,7 @@ function dsSprayFilm(p, c) {
     dsE("trig", "", 0, 0, W, H, dsImg(c, "8.6% 69.5% 77.5% 0"), { o: "27% 10%" })
   ].join("");
   const dots = Array.from({ length: 14 }, (_, i) => `<b style="left:${dsU(4 + ((i * 7) % 19))};top:${dsU(6 + ((i * 11) % 30))};--i:${i}"></b>`).join("");
-  const html = `${dsE("cur", "dsCur", 0, 2, CUR, 82, DS_SVG.curtain() + dsE("dots", "dsDots", 0, nz[1] - 16, CUR, 34, dots, { op: 0 }), { t: dsT(-31, 0) })}
+  const html = `${dsE("cur", "dsCur", 0, 7, CUR, 77, DS_SVG.curtain() + dsE("dots", "dsDots", 0, nz[1] - 21, CUR, 34, dots, { op: 0 }), { t: dsT(-31, 0) })}
 ${dsSh("sh", bx.cx, 82, W * 0.9)}
 ${dsE("spr", "", bx.x, bx.y, W, H, inner, { o: "55% 100%" })}
 ${dsE("hz", "dsHz", nz[0] - 26, nz[1] - 9, 24, 18, "<b></b><b></b><b></b><b></b>", { op: 0 })}
