@@ -539,23 +539,40 @@
 .insp {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   max-width: 100%;
   min-width: 0;
   text-align: left;
   vertical-align: middle;
 }
 .inspPh {
+  --ph: 40px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--ph);
+  height: var(--ph);
 }
 .inspPh img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+/* v54c: langelis - buteliuko pločio, buteliukas užpildo aukštį ir yra centre (--ar, --ih, --iw, --it, --il - inspPhHTML) */
+.inspPh.fit {
+  position: relative;
+  display: block;
+  width: calc(var(--ph) * var(--ar));
+  overflow: hidden;
+}
+.inspPh.fit img {
+  position: absolute;
+  top: var(--it);
+  left: var(--il);
+  width: var(--iw);
+  height: var(--ih);
+  max-width: none;
+  object-fit: fill;
 }
 .inspTxt {
   min-width: 0;
@@ -591,8 +608,7 @@
   margin-top: 2px;
 }
 .insp-sm .inspPh {
-  width: 30px;
-  height: 30px;
+  --ph: 30px;
 }
 .insp-sm .inspTxt {
   -webkit-line-clamp: 1;
@@ -604,14 +620,37 @@
 }
 @media (max-width: 479.98px) {
   .cardInsp .inspPh {
-    width: 36px;
-    height: 36px;
+    --ph: 38px;
   }
   .cardInsp .insp {
     gap: 8px;
   }
   .cardInsp .inspTxt {
     font-size: 14px;
+  }
+}
+/* v54c: kur eilėje 2 prekės (katalogo tinklelis telefone) - prekės ženklas viršuje, kvepalo pavadinimas naujoje eilutėje */
+@media (max-width: 699.98px) {
+  .grid .cardInsp .inspTxt {
+    display: grid;
+    gap: 2px;
+    line-height: 1.2;
+  }
+  .grid .cardInsp .inspBrand,
+  .grid .cardInsp .inspName {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .grid .cardInsp .inspBrand {
+    font-size: 13px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .grid .cardInsp .inspName {
+    font-size: 14.5px;
+    color: var(--ink2);
   }
 }
 .cardPrice {
@@ -792,8 +831,7 @@
   gap: 10px;
 }
 .rail .inspPh {
-  width: 44px;
-  height: 44px;
+  --ph: 44px;
 }
 /* Po pavadinimu (v32e) - 42 px nuotrauka, 19 px tekstas, viena eilutė */
 .rail .cardHead .cardInsp {
@@ -804,8 +842,7 @@
   gap: 10px;
 }
 .rail .cardHead .inspPh {
-  width: 42px;
-  height: 42px;
+  --ph: 44px;
 }
 .rail .cardHead .inspTxt {
   -webkit-line-clamp: 2;
@@ -817,11 +854,10 @@
 }
 /* Prekės ir rinkinio puslapyje - tas pats, tik stambiau (viena eilutė) */
 .insp-pd {
-  gap: 12px;
+  gap: 10px;
 }
 .insp-pd .inspPh {
-  width: 48px;
-  height: 48px;
+  --ph: 50px;
 }
 .insp-pd .inspTxt {
   -webkit-line-clamp: 1;
