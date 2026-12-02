@@ -1,92 +1,468 @@
 {
-"aliejus-sired": "img/demo/aliejus-sired.webp?v=84dac144",
-"aliejus-waydore": "img/demo/aliejus-waydore.webp?v=b0394492",
-"aromalempa-manus": "img/demo/aromalempa-manus.webp?v=4f8d4afd",
-"aromatinis-aliejus-amodore": "img/demo/aromatinis-aliejus-amodore.webp?v=5e784b06",
-"aromatinis-aliejus-chadore": "img/demo/aromatinis-aliejus-chadore.webp?v=245bc025",
-"aromatinis-aliejus-cledore": "img/demo/aromatinis-aliejus-cledore.webp?v=0359a893",
-"aromatinis-aliejus-creedore": "img/demo/aromatinis-aliejus-creedore.webp?v=0359a893",
-"aromatinis-aliejus-crydore": "img/demo/aromatinis-aliejus-crydore.webp?v=0203409c",
-"aromatinis-aliejus-deladore": "img/demo/aromatinis-aliejus-deladore.webp?v=698e612e",
-"aromatinis-aliejus-eufodore": "img/demo/aromatinis-aliejus-eufodore.webp?v=4c94ec4f",
-"aromatinis-aliejus-goodore": "img/demo/aromatinis-aliejus-goodore.webp?v=f69c4176",
-"aromatinis-aliejus-invidore": "img/demo/aromatinis-aliejus-invidore.webp?v=c8d13b60",
-"aromatinis-aliejus-jadore": "img/demo/aromatinis-aliejus-jadore.webp?v=fb4ef27d",
-"aromatinis-aliejus-madore": "img/demo/aromatinis-aliejus-madore.webp?v=763b199f",
-"aromatinis-aliejus-nifodore": "img/demo/aromatinis-aliejus-nifodore.webp?v=6c5d8cec",
-"aromatinis-aliejus-opiudore": "img/demo/aromatinis-aliejus-opiudore.webp?v=1e4499de",
-"aromatinis-aliejus-sauvadore": "img/demo/aromatinis-aliejus-sauvadore.webp?v=99b024f5",
-"aromatinis-aliejus-scentdore": "img/demo/aromatinis-aliejus-scentdore.webp?v=f765a62b",
-"automobilio-kvapas-amodore": "img/demo/automobilio-kvapas-amodore.webp?v=fce14a1d",
-"automobilio-kvapas-chadore": "img/demo/automobilio-kvapas-chadore.webp?v=6034a21f",
-"automobilio-kvapas-cledore": "img/demo/automobilio-kvapas-cledore.webp?v=3f9b3987",
-"automobilio-kvapas-creedore": "img/demo/automobilio-kvapas-creedore.webp?v=5839ddf7",
-"automobilio-kvapas-crydore": "img/demo/automobilio-kvapas-crydore.webp?v=63b4426a",
-"automobilio-kvapas-deladore": "img/demo/automobilio-kvapas-deladore.webp?v=730ba06b",
-"automobilio-kvapas-eufodore": "img/demo/automobilio-kvapas-eufodore.webp?v=e579c625",
-"automobilio-kvapas-goodore": "img/demo/automobilio-kvapas-goodore.webp?v=752c8465",
-"automobilio-kvapas-invidore": "img/demo/automobilio-kvapas-invidore.webp?v=254dc387",
-"automobilio-kvapas-jadore": "img/demo/automobilio-kvapas-jadore.webp?v=51688f02",
-"automobilio-kvapas-madore": "img/demo/automobilio-kvapas-madore.webp?v=02a47e21",
-"automobilio-kvapas-nifodore": "img/demo/automobilio-kvapas-nifodore.webp?v=ad8ee527",
-"automobilio-kvapas-opiudore": "img/demo/automobilio-kvapas-opiudore.webp?v=79529eb0",
-"automobilio-kvapas-sauvadore": "img/demo/automobilio-kvapas-sauvadore.webp?v=dd0fcde2",
-"automobilio-kvapas-scentdore": "img/demo/automobilio-kvapas-scentdore.webp?v=bad9b905",
-"automobilio-kvapas-sired": "img/demo/automobilio-kvapas-sired.webp?v=745b160e",
-"automobilio-kvapas-waydore": "img/demo/automobilio-kvapas-waydore.webp?v=6511bf7d",
-"difuzorius-codore": "img/demo/difuzorius-codore.webp?v=95c91882",
-"difuzorius-invidore": "img/demo/difuzorius-invidore.webp?v=720288b5",
-"difuzorius-libradore": "img/demo/difuzorius-libradore.webp?v=478872ae",
-"difuzorius-millidore": "img/demo/difuzorius-millidore.webp?v=63dec2c7",
-"difuzorius-sauvadore": "img/demo/difuzorius-sauvadore.webp?v=7d5feea7",
-"difuzorius-sired": "img/demo/difuzorius-sired.webp?v=7be83c2f",
-"difuzorius-tobadore": "img/demo/difuzorius-tobadore.webp?v=51758152",
-"difuzorius-vanidore": "img/demo/difuzorius-vanidore.webp?v=91ccb5fa",
-"difuzorius-waydore-2": "img/demo/difuzorius-waydore-2.webp?v=73d1bb41",
-"elektrinis-difuzorius-humidifier-blow": "img/demo/elektrinis-difuzorius-humidifier-blow.webp?v=dd613f13",
-"kaitinamas-vaskas-amodore": "img/demo/kaitinamas-vaskas-amodore.webp?v=5ff93366",
-"kaitinamas-vaskas-angedore": "img/demo/kaitinamas-vaskas-angedore.webp?v=2a8fc0d1",
-"kaitinamas-vaskas-belladore": "img/demo/kaitinamas-vaskas-belladore.webp?v=ceeeca86",
-"kaitinamas-vaskas-cledore": "img/demo/kaitinamas-vaskas-cledore.webp?v=2022ac71",
-"kaitinamas-vaskas-creedore": "img/demo/kaitinamas-vaskas-creedore.webp?v=96307000",
-"kaitinamas-vaskas-crydore": "img/demo/kaitinamas-vaskas-crydore.webp?v=5fd89b86",
-"kaitinamas-vaskas-deladore": "img/demo/kaitinamas-vaskas-deladore.webp?v=d61ac9b6",
-"kaitinamas-vaskas-eufodore": "img/demo/kaitinamas-vaskas-eufodore.webp?v=c1164c21",
-"kaitinamas-vaskas-goodore": "img/demo/kaitinamas-vaskas-goodore.webp?v=7e8a5c23",
-"kaitinamas-vaskas-jadore": "img/demo/kaitinamas-vaskas-jadore.webp?v=d84a281d",
-"kaitinamas-vaskas-madore": "img/demo/kaitinamas-vaskas-madore.webp?v=d2b25cc1",
-"kaitinamas-vaskas-mavidore": "img/demo/kaitinamas-vaskas-mavidore.webp?v=3aff2fd6",
-"kaitinamas-vaskas-nifodore": "img/demo/kaitinamas-vaskas-nifodore.webp?v=e2529c74",
-"kaitinamas-vaskas-opiudore": "img/demo/kaitinamas-vaskas-opiudore.webp?v=3527e12c",
-"kaitinamas-vaskas-sauvadore": "img/demo/kaitinamas-vaskas-sauvadore.webp?v=ed8be56c",
-"kaitinamas-vaskas-sired": "img/demo/kaitinamas-vaskas-sired.webp?v=6f50e755",
-"kvapni-zvake-amodore": "img/demo/kvapni-zvake-amodore.webp?v=eca20392",
-"kvapni-zvake-angedore": "img/demo/kvapni-zvake-angedore.webp?v=1f0773c5",
-"kvapni-zvake-belladore": "img/demo/kvapni-zvake-belladore.webp?v=eaebaab1",
-"kvapni-zvake-chadore": "img/demo/kvapni-zvake-chadore.webp?v=e06d3deb",
-"kvapni-zvake-cledore": "img/demo/kvapni-zvake-cledore.webp?v=fafd9f14",
-"kvapni-zvake-creedore": "img/demo/kvapni-zvake-creedore.webp?v=7afc182d",
-"kvapni-zvake-crydore": "img/demo/kvapni-zvake-crydore.webp?v=9d10b313",
-"kvapni-zvake-deladore": "img/demo/kvapni-zvake-deladore.webp?v=efae65d7",
-"kvapni-zvake-eufodore": "img/demo/kvapni-zvake-eufodore.webp?v=80b45b1b",
-"kvapni-zvake-gabidore": "img/demo/kvapni-zvake-gabidore.webp?v=5ef3e512",
-"kvapni-zvake-goodore": "img/demo/kvapni-zvake-goodore.webp?v=707ef1cb",
-"kvapni-zvake-invidore": "img/demo/kvapni-zvake-invidore.webp?v=4e19c8d3",
-"kvapni-zvake-jadore": "img/demo/kvapni-zvake-jadore.webp?v=ad5c912f",
-"kvapni-zvake-libradore": "img/demo/kvapni-zvake-libradore.webp?v=13b34736",
-"kvapni-zvake-mavidore": "img/demo/kvapni-zvake-mavidore.webp?v=803de4ec",
-"kvapni-zvake-sauvadore": "img/demo/kvapni-zvake-sauvadore.webp?v=8fa2b177",
-"kvapni-zvake-scentdore": "img/demo/kvapni-zvake-scentdore.webp?v=40e8654d",
-"kvapni-zvake-sired": "img/demo/kvapni-zvake-sired.webp?v=bbe52aed",
-"namu-purskiklis-baccadore": "img/demo/namu-purskiklis-baccadore.webp?v=409df6af",
-"namu-purskiklis-belladore": "img/demo/namu-purskiklis-belladore.webp?v=cc3dcbfa",
-"namu-purskiklis-goodore": "img/demo/namu-purskiklis-goodore.webp?v=b752df99",
-"namu-purskiklis-jadore": "img/demo/namu-purskiklis-jadore.webp?v=728072f7",
-"namu-purskiklis-madore": "img/demo/namu-purskiklis-madore.webp?v=6dc6cf5c",
-"namu-purskiklis-millidore": "img/demo/namu-purskiklis-millidore.webp?v=a4c51fa6",
-"namu-purskiklis-nifodore": "img/demo/namu-purskiklis-nifodore.webp?v=947900f0",
-"namu-purskiklis-opiudore": "img/demo/namu-purskiklis-opiudore.webp?v=bdf000ce",
-"namu-purskiklis-sauvadore": "img/demo/namu-purskiklis-sauvadore.webp?v=4bb2ff55",
-"namu-purskiklis-waydore": "img/demo/namu-purskiklis-waydore.webp?v=81ce5d83",
-"zvake-waydore": "img/demo/zvake-waydore.webp?v=5e9328f0"
+"aliejus-sired": [
+"img/demo/aliejus-sired.webp?v=84dac144",
+241,
+560
+],
+"aliejus-waydore": [
+"img/demo/aliejus-waydore.webp?v=b0394492",
+241,
+560
+],
+"aromalempa-manus": [
+"img/demo/aromalempa-manus.webp?v=4f8d4afd",
+639,
+560
+],
+"aromatinis-aliejus-amodore": [
+"img/demo/aromatinis-aliejus-amodore.webp?v=5e784b06",
+241,
+560
+],
+"aromatinis-aliejus-chadore": [
+"img/demo/aromatinis-aliejus-chadore.webp?v=245bc025",
+241,
+560
+],
+"aromatinis-aliejus-cledore": [
+"img/demo/aromatinis-aliejus-cledore.webp?v=0359a893",
+241,
+560
+],
+"aromatinis-aliejus-creedore": [
+"img/demo/aromatinis-aliejus-creedore.webp?v=0359a893",
+241,
+560
+],
+"aromatinis-aliejus-crydore": [
+"img/demo/aromatinis-aliejus-crydore.webp?v=0203409c",
+241,
+560
+],
+"aromatinis-aliejus-deladore": [
+"img/demo/aromatinis-aliejus-deladore.webp?v=698e612e",
+241,
+560
+],
+"aromatinis-aliejus-eufodore": [
+"img/demo/aromatinis-aliejus-eufodore.webp?v=4c94ec4f",
+241,
+560
+],
+"aromatinis-aliejus-goodore": [
+"img/demo/aromatinis-aliejus-goodore.webp?v=f69c4176",
+241,
+560
+],
+"aromatinis-aliejus-invidore": [
+"img/demo/aromatinis-aliejus-invidore.webp?v=c8d13b60",
+241,
+560
+],
+"aromatinis-aliejus-jadore": [
+"img/demo/aromatinis-aliejus-jadore.webp?v=fb4ef27d",
+241,
+560
+],
+"aromatinis-aliejus-madore": [
+"img/demo/aromatinis-aliejus-madore.webp?v=763b199f",
+241,
+560
+],
+"aromatinis-aliejus-nifodore": [
+"img/demo/aromatinis-aliejus-nifodore.webp?v=6c5d8cec",
+241,
+560
+],
+"aromatinis-aliejus-opiudore": [
+"img/demo/aromatinis-aliejus-opiudore.webp?v=1e4499de",
+241,
+560
+],
+"aromatinis-aliejus-sauvadore": [
+"img/demo/aromatinis-aliejus-sauvadore.webp?v=99b024f5",
+241,
+560
+],
+"aromatinis-aliejus-scentdore": [
+"img/demo/aromatinis-aliejus-scentdore.webp?v=f765a62b",
+241,
+560
+],
+"automobilio-kvapas-amodore": [
+"img/demo/automobilio-kvapas-amodore.webp?v=fce14a1d",
+250,
+560
+],
+"automobilio-kvapas-chadore": [
+"img/demo/automobilio-kvapas-chadore.webp?v=6034a21f",
+250,
+560
+],
+"automobilio-kvapas-cledore": [
+"img/demo/automobilio-kvapas-cledore.webp?v=3f9b3987",
+250,
+560
+],
+"automobilio-kvapas-creedore": [
+"img/demo/automobilio-kvapas-creedore.webp?v=5839ddf7",
+250,
+560
+],
+"automobilio-kvapas-crydore": [
+"img/demo/automobilio-kvapas-crydore.webp?v=63b4426a",
+250,
+560
+],
+"automobilio-kvapas-deladore": [
+"img/demo/automobilio-kvapas-deladore.webp?v=730ba06b",
+250,
+560
+],
+"automobilio-kvapas-eufodore": [
+"img/demo/automobilio-kvapas-eufodore.webp?v=e579c625",
+250,
+560
+],
+"automobilio-kvapas-goodore": [
+"img/demo/automobilio-kvapas-goodore.webp?v=752c8465",
+250,
+560
+],
+"automobilio-kvapas-invidore": [
+"img/demo/automobilio-kvapas-invidore.webp?v=254dc387",
+250,
+560
+],
+"automobilio-kvapas-jadore": [
+"img/demo/automobilio-kvapas-jadore.webp?v=51688f02",
+250,
+560
+],
+"automobilio-kvapas-madore": [
+"img/demo/automobilio-kvapas-madore.webp?v=02a47e21",
+250,
+560
+],
+"automobilio-kvapas-nifodore": [
+"img/demo/automobilio-kvapas-nifodore.webp?v=ad8ee527",
+250,
+560
+],
+"automobilio-kvapas-opiudore": [
+"img/demo/automobilio-kvapas-opiudore.webp?v=79529eb0",
+250,
+560
+],
+"automobilio-kvapas-sauvadore": [
+"img/demo/automobilio-kvapas-sauvadore.webp?v=dd0fcde2",
+250,
+560
+],
+"automobilio-kvapas-scentdore": [
+"img/demo/automobilio-kvapas-scentdore.webp?v=bad9b905",
+250,
+560
+],
+"automobilio-kvapas-sired": [
+"img/demo/automobilio-kvapas-sired.webp?v=745b160e",
+250,
+560
+],
+"automobilio-kvapas-waydore": [
+"img/demo/automobilio-kvapas-waydore.webp?v=6511bf7d",
+250,
+560
+],
+"difuzorius-codore": [
+"img/demo/difuzorius-codore.webp?v=95c91882",
+270,
+720
+],
+"difuzorius-invidore": [
+"img/demo/difuzorius-invidore.webp?v=720288b5",
+270,
+720
+],
+"difuzorius-libradore": [
+"img/demo/difuzorius-libradore.webp?v=478872ae",
+270,
+720
+],
+"difuzorius-millidore": [
+"img/demo/difuzorius-millidore.webp?v=63dec2c7",
+270,
+720
+],
+"difuzorius-sauvadore": [
+"img/demo/difuzorius-sauvadore.webp?v=7d5feea7",
+270,
+720
+],
+"difuzorius-sired": [
+"img/demo/difuzorius-sired.webp?v=7be83c2f",
+270,
+720
+],
+"difuzorius-tobadore": [
+"img/demo/difuzorius-tobadore.webp?v=51758152",
+270,
+720
+],
+"difuzorius-vanidore": [
+"img/demo/difuzorius-vanidore.webp?v=91ccb5fa",
+270,
+720
+],
+"difuzorius-waydore-2": [
+"img/demo/difuzorius-waydore-2.webp?v=73d1bb41",
+270,
+720
+],
+"elektrinis-difuzorius-humidifier-blow": [
+"img/demo/elektrinis-difuzorius-humidifier-blow.webp?v=dd613f13",
+347,
+640
+],
+"kaitinamas-vaskas-amodore": [
+"img/demo/kaitinamas-vaskas-amodore.webp?v=5ff93366",
+375,
+560,
+"#7a3529"
+],
+"kaitinamas-vaskas-angedore": [
+"img/demo/kaitinamas-vaskas-angedore.webp?v=2a8fc0d1",
+375,
+560,
+"#253254"
+],
+"kaitinamas-vaskas-belladore": [
+"img/demo/kaitinamas-vaskas-belladore.webp?v=ceeeca86",
+375,
+560,
+"#f5c0ce"
+],
+"kaitinamas-vaskas-cledore": [
+"img/demo/kaitinamas-vaskas-cledore.webp?v=2022ac71",
+375,
+560,
+"#e8d8bb"
+],
+"kaitinamas-vaskas-creedore": [
+"img/demo/kaitinamas-vaskas-creedore.webp?v=96307000",
+375,
+560,
+"#555555"
+],
+"kaitinamas-vaskas-crydore": [
+"img/demo/kaitinamas-vaskas-crydore.webp?v=5fd89b86",
+375,
+560,
+"#f5bdcb"
+],
+"kaitinamas-vaskas-deladore": [
+"img/demo/kaitinamas-vaskas-deladore.webp?v=d61ac9b6",
+375,
+560,
+"#ceeabd"
+],
+"kaitinamas-vaskas-eufodore": [
+"img/demo/kaitinamas-vaskas-eufodore.webp?v=c1164c21",
+375,
+560,
+"#dfbbe7"
+],
+"kaitinamas-vaskas-goodore": [
+"img/demo/kaitinamas-vaskas-goodore.webp?v=7e8a5c23",
+375,
+560,
+"#2c4280"
+],
+"kaitinamas-vaskas-jadore": [
+"img/demo/kaitinamas-vaskas-jadore.webp?v=d84a281d",
+375,
+560,
+"#e5cfad"
+],
+"kaitinamas-vaskas-madore": [
+"img/demo/kaitinamas-vaskas-madore.webp?v=d2b25cc1",
+375,
+560,
+"#f4bfcc"
+],
+"kaitinamas-vaskas-mavidore": [
+"img/demo/kaitinamas-vaskas-mavidore.webp?v=3aff2fd6",
+375,
+560,
+"#f5bfcc"
+],
+"kaitinamas-vaskas-nifodore": [
+"img/demo/kaitinamas-vaskas-nifodore.webp?v=e2529c74",
+375,
+560,
+"#e1caa5"
+],
+"kaitinamas-vaskas-opiudore": [
+"img/demo/kaitinamas-vaskas-opiudore.webp?v=3527e12c",
+375,
+560,
+"#545454"
+],
+"kaitinamas-vaskas-sauvadore": [
+"img/demo/kaitinamas-vaskas-sauvadore.webp?v=ed8be56c",
+375,
+560,
+"#214174"
+],
+"kaitinamas-vaskas-sired": [
+"img/demo/kaitinamas-vaskas-sired.webp?v=6f50e755",
+375,
+560,
+"#eca2b4"
+],
+"kvapni-zvake-amodore": [
+"img/demo/kvapni-zvake-amodore.webp?v=eca20392",
+436,
+560
+],
+"kvapni-zvake-angedore": [
+"img/demo/kvapni-zvake-angedore.webp?v=1f0773c5",
+436,
+560
+],
+"kvapni-zvake-belladore": [
+"img/demo/kvapni-zvake-belladore.webp?v=eaebaab1",
+436,
+560
+],
+"kvapni-zvake-chadore": [
+"img/demo/kvapni-zvake-chadore.webp?v=e06d3deb",
+436,
+560
+],
+"kvapni-zvake-cledore": [
+"img/demo/kvapni-zvake-cledore.webp?v=fafd9f14",
+436,
+560
+],
+"kvapni-zvake-creedore": [
+"img/demo/kvapni-zvake-creedore.webp?v=7afc182d",
+436,
+560
+],
+"kvapni-zvake-crydore": [
+"img/demo/kvapni-zvake-crydore.webp?v=9d10b313",
+436,
+560
+],
+"kvapni-zvake-deladore": [
+"img/demo/kvapni-zvake-deladore.webp?v=efae65d7",
+436,
+560
+],
+"kvapni-zvake-eufodore": [
+"img/demo/kvapni-zvake-eufodore.webp?v=80b45b1b",
+436,
+560
+],
+"kvapni-zvake-gabidore": [
+"img/demo/kvapni-zvake-gabidore.webp?v=5ef3e512",
+436,
+560
+],
+"kvapni-zvake-goodore": [
+"img/demo/kvapni-zvake-goodore.webp?v=707ef1cb",
+436,
+560
+],
+"kvapni-zvake-invidore": [
+"img/demo/kvapni-zvake-invidore.webp?v=4e19c8d3",
+436,
+560
+],
+"kvapni-zvake-jadore": [
+"img/demo/kvapni-zvake-jadore.webp?v=ad5c912f",
+436,
+560
+],
+"kvapni-zvake-libradore": [
+"img/demo/kvapni-zvake-libradore.webp?v=13b34736",
+436,
+560
+],
+"kvapni-zvake-mavidore": [
+"img/demo/kvapni-zvake-mavidore.webp?v=803de4ec",
+436,
+560
+],
+"kvapni-zvake-sauvadore": [
+"img/demo/kvapni-zvake-sauvadore.webp?v=8fa2b177",
+436,
+560
+],
+"kvapni-zvake-scentdore": [
+"img/demo/kvapni-zvake-scentdore.webp?v=40e8654d",
+436,
+560
+],
+"kvapni-zvake-sired": [
+"img/demo/kvapni-zvake-sired.webp?v=bbe52aed",
+436,
+560
+],
+"namu-purskiklis-baccadore": [
+"img/demo/namu-purskiklis-baccadore.webp?v=409df6af",
+262,
+720
+],
+"namu-purskiklis-belladore": [
+"img/demo/namu-purskiklis-belladore.webp?v=cc3dcbfa",
+262,
+720
+],
+"namu-purskiklis-goodore": [
+"img/demo/namu-purskiklis-goodore.webp?v=b752df99",
+262,
+720
+],
+"namu-purskiklis-jadore": [
+"img/demo/namu-purskiklis-jadore.webp?v=728072f7",
+262,
+720
+],
+"namu-purskiklis-madore": [
+"img/demo/namu-purskiklis-madore.webp?v=6dc6cf5c",
+262,
+720
+],
+"namu-purskiklis-millidore": [
+"img/demo/namu-purskiklis-millidore.webp?v=a4c51fa6",
+262,
+720
+],
+"namu-purskiklis-nifodore": [
+"img/demo/namu-purskiklis-nifodore.webp?v=947900f0",
+262,
+720
+],
+"namu-purskiklis-opiudore": [
+"img/demo/namu-purskiklis-opiudore.webp?v=bdf000ce",
+262,
+720
+],
+"namu-purskiklis-sauvadore": [
+"img/demo/namu-purskiklis-sauvadore.webp?v=4bb2ff55",
+262,
+720
+],
+"namu-purskiklis-waydore": [
+"img/demo/namu-purskiklis-waydore.webp?v=81ce5d83",
+262,
+720
+],
+"zvake-waydore": [
+"img/demo/zvake-waydore.webp?v=5e9328f0",
+436,
+560
+]
 }

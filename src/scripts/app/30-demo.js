@@ -199,11 +199,13 @@ function demoBlockHTML(p, cfg) {
     })
     .join("");
   const mode = modes[0] || kind;
+  // v52: tikros prekės scenoje (38-demo-real.js); nėra iškarpos - SVG scena
+  const real = demoRealHTML(p, kind, own ? own.length : 3, mode);
   return blockHTML(
     "pbDemo",
     own ? cfg.steps.title || t("story.how") : t("demo.title"),
-    `<div class="demo${modes.length ? " demoBurner" : ""}" data-demo data-kind="${esc(kind)}" data-step="0" data-mode="${esc(mode)}" data-n="${own ? own.length : 3}">
-<div class="demoStage">${def.scene(p, { demo: true })}</div>
+    `<div class="demo${modes.length ? " demoBurner" : ""}${real ? " demoReal" : ""}" data-demo data-kind="${esc(kind)}" data-step="0" data-mode="${esc(mode)}" data-n="${own ? own.length : 3}">
+<div class="demoStage${real ? " real" : ""}">${real || def.scene(p, { demo: true })}</div>
 ${
   modes.length > 1
     ? `<div class="demoMode" role="radiogroup" aria-label="${esc(t("demo.mode"))}">${modes
@@ -228,12 +230,14 @@ function setDemo(box, step, mode = box.dataset.mode) {
   });
   $$("[data-demo-mode]", box).forEach(b => b.setAttribute("aria-checked", String(b.dataset.demoMode === mode)));
   const cur = btns[step - 1];
+  dsMark(box, step, mode);
   $(".demoCap", box).textContent = cur ? cur.getAttribute(`data-cap-${mode}`) ?? cur.dataset.cap ?? "" : t("demo.start");
 }
 let demoObs = null;
 function bindDemo(root) {
   demoObs?.disconnect();
   const box = $("[data-demo]", root);
+  if (box && $(".dsc", box)) return dsBind(box);
   if (!box || reduceMotion() || !("IntersectionObserver" in window)) return;
   const n = Number(box.dataset.n) || 3;
   demoObs = new IntersectionObserver(
@@ -259,6 +263,10 @@ document.addEventListener("click", e => {
   if (!step && !mode) return;
   const box = (step || mode).closest("[data-demo]");
   box.dataset.touched = "1";
+  const real = $(".dsc", box);
+  if (real && step) dsPlay(box, false);
   if (step) setDemo(box, Number(step.dataset.demoStep));
   else setDemo(box, 0, mode.dataset.demoMode);
+  // v52: pakeitus pamoką (vaškas / aliejus) - ji parodoma iš pradžių
+  if (real && mode && !box.classList.contains("still")) dsPlay(box, true);
 });

@@ -86,6 +86,18 @@ for (const f of fs.readdirSync(path.join(root, "src/styles")).filter(f => f.ends
   for (const f of fs.readdirSync(path.join(root, "src/public/img/natos"))) if (!used.has(f)) fail(`img/natos/${f}: nenaudojamas notes.json`);
 }
 
+// v52: pamokų iškarpos (src/data/demo.json) - [adresas, plotis, aukštis(, spalva)], failas yra, kiekvienas failas naudojamas
+if (fs.existsSync(path.join(root, "src/data/demo.json"))) {
+  const demo = JSON.parse(fs.readFileSync(path.join(root, "src/data/demo.json"), "utf8"));
+  for (const [id, v] of Object.entries(demo)) {
+    const file = Array.isArray(v) && /^img\/demo\/[a-z0-9-]+\.webp\?v=\w+$/.test(v[0]) ? v[0].split("?")[0] : null;
+    if (!file || !(v[1] > 0) || !(v[2] > 0)) fail(`demo.json: netinkamas įrašas ${id}`);
+    else if (!fs.existsSync(path.join(root, "src/public", file))) fail(`demo.json: ${id} - nėra failo ${file}`);
+  }
+  const used = new Set(Object.values(demo).map(v => String(v[0]).split("?")[0].split("/").pop()));
+  for (const f of fs.readdirSync(path.join(root, "src/public/img/demo"))) if (!used.has(f)) fail(`img/demo/${f}: nenaudojamas demo.json`);
+}
+
 // 1b. v33: kalbos - žodynų raktai ir kintamieji sutampa, anglų žodyne nėra lietuviškų raidžių, adresų žemėlapis
 // abipusis ir apima visus prekių tipus, LT ↔ EN vertimas grįžta į tą patį adresą, angliška versija surenkama
 {
