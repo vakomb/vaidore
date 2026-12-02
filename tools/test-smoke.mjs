@@ -457,14 +457,19 @@ async function run(viewport) {
       brand: v?.querySelector(".inspBrand")?.textContent,
       name: v?.querySelector(".inspName")?.textContent,
       letters: document.querySelectorAll("#shopGrid .inspL").length,
+      // v54: originalo buteliukas - be fono, rėmelio ir kampų
+      frame: [...document.querySelectorAll("#shopGrid .inspPh")].every(e => {
+        const cs = getComputedStyle(e);
+        return cs.boxShadow === "none" && cs.backgroundColor === "rgba(0, 0, 0, 0)" && parseFloat(cs.borderTopLeftRadius) === 0;
+      }),
       even: [...tops.values()].every(h => Math.max(...h) - Math.min(...h) <= 1),
       h: Math.round(v?.getBoundingClientRect().height || 0),
       over: document.documentElement.scrollWidth - innerWidth
     };
   });
   check(
-    insp.notes === 0 && insp.blocks >= 8 && insp.img && insp.brand === "Tom Ford" && insp.name === "Tobacco Vanille" && insp.letters >= 1 && insp.even && insp.h <= 46 && insp.over <= 0,
-    `kortelės: vietoj natų - originalo blokelis (nuotrauka / raidė, „Tom Ford“ + „Tobacco Vanille“, ${insp.h} px), kortelės lygios`
+    insp.notes === 0 && insp.blocks >= 8 && insp.img && insp.brand === "Tom Ford" && insp.name === "Tobacco Vanille" && insp.letters === 0 && insp.frame && insp.even && insp.h <= 46 && insp.over <= 0,
+    `kortelės: vietoj natų - originalo blokelis (buteliukas be fono ir rėmelio / be nuotraukos - tik pavadinimas, „Tom Ford“ + „Tobacco Vanille“, ${insp.h} px), kortelės lygios`
   );
   check((await page.locator(`#shopGrid a[href*="${DIF.id}"]`).count()) === 0, "kvepalų puslapyje - tik kvepalai (be difuzoriaus)");
   // Difuzoriai: savas puslapis, be lyties / koncentracijos / mėginukų filtrų; prekės puslapis - be mėginuko ir „Kam skirti“

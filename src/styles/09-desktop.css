@@ -212,7 +212,7 @@
     justify-content: flex-start;
   }
   .pdInsp .insp-pd .inspTxt {
-    font-size: 17.5px;
+    font-size: 18px;
   }
   .pdInfo {
     grid-area: info;

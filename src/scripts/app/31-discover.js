@@ -142,12 +142,12 @@ function setStageHTML(s, { all = false, eager = false, link = true } = {}) {
 
 // ── Rinkinio kortelė (sąrašas, pradžia, kiti rinkiniai) ──
 function setCardHTML(s) {
-  const { brand, name } = splitInspired(s.inspired);
+  const lead = s.items.find(x => x.inspiredImage) || s.items[0];
   const pr = setPrice(s.items);
   const max = maxSetPct(s);
   const n = s.items.filter(inStock).length;
   return `<a class="setCard" href="rinkiniai/${esc(s.id)}" data-nav data-gender="${esc(s.gender)}">${setStageHTML(s, { all: true, link: false })}<span class="setCardTxt">${
-    brand || name ? `<small class="setCardInsp">${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</small>` : ""
+    inspiredOf(lead) ? `<span class="setCardInsp">${inspiredHTML(lead, "card")}</span>` : ""
   }<b class="setCardName">${esc(s.name)}</b><span class="setCardMeta">${esc(tn("dc.forms", n))}${max ? `<i aria-hidden="true">·</i><span class="setCardSave">${esc(t("set.upTo", { pct: max }))}</span>` : ""}</span><span class="setCardPrice">${
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
   }<b class="money">${eur(pr.total)}</b></span></span></a>`;

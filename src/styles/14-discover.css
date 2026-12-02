@@ -129,8 +129,9 @@ a.setShot:hover img {
   text-align: center;
 }
 .setCardInsp {
-  font-size: 15px;
-  color: var(--ink3);
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
 }
 .setCardName {
   font-size: 24px;

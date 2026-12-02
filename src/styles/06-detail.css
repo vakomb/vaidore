@@ -197,25 +197,11 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* Originalas (v48) - po pavadinimu, centre: originalo nuotrauka ir „Prekės ženklas Kvapas“ viena eilute švelnioje kapsulėje */
+/* Originalas (v48; v54 - be kapsulės ir fono) - po pavadinimu, centre: originalo buteliukas ir „Prekės ženklas Kvapas“ */
 .pdInsp {
   display: flex;
   justify-content: center;
   max-width: 100%;
-}
-.pdInsp .insp-pd {
-  padding: 5px 16px 5px 5px;
-  border-radius: 999px;
-  background: var(--bg-soft);
-}
-.pdInsp .insp-pd .inspPh {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-}
-.pdInsp .insp-pd .inspTxt {
-  -webkit-line-clamp: 1;
-  font-size: 16.5px;
 }
 /* „Šis kvapas jūsų namams“ / „Tas pats kvapas kitomis formomis“ (v25): prekės viena po kitos - nuotrauka, pavadinimas,
    forma ir talpa, kaina; dešinėje „+“ - iškart į krepšelį */
