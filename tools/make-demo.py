@@ -2,7 +2,7 @@
 #   node tools/build-site.mjs && python3 tools/optimize-images.py && python3 tools/make-demo.py [--only <tipas>] [--clean]
 # Iš kiekvienos prekės pirmos nuotraukos (src/public/img/o - tools/optimize-images.py) išskiriama tik pati prekė
 # (buteliukas, žvakė, pakuotė - be ingredientų ir fono) → src/public/img/demo/<prekė>.webp (permatomas fonas) ir sąrašas
-# src/data/demo.json (→ window.VAIDORE_DEMO, tools/build.mjs): { "<prekės id>": "img/demo/<id>.webp?v=<maiša>", ... }.
+# src/data/demo.json (→ window.VAIDORE_DEMO, tools/build.mjs): { "<prekės id>": ["img/demo/<id>.webp?v=<maiša>", plotis, aukštis(, vaško spalva)], ... }.
 # Pamokose (30-demo.js) prekė rodoma studijos scenoje - su savo etikete ir pavadinimu.
 # Kaip: vienos kategorijos nuotraukos daromos pagal tą patį šabloną (prekė toje pačioje vietoje, keičiasi tik etiketės
 # pavadinimas ir ingredientai aplink), todėl kiekvienam taškui imama reikšmė, dėl kurios sutaria dauguma nuotraukų
@@ -392,10 +392,23 @@ def single_type(t, cfg, items):
     return out
 
 
+def wax_color(pid):
+    """Kaitinamo vaško spalva (kubelio vidurys) - ištirpusiam vaškui aromalempos dubenėlyje (38-demo-real.js)."""
+    a = np.asarray(Image.open(os.path.join(OUT, f"{pid}.webp")).convert("RGBA")).astype(float)
+    H, W = a.shape[:2]
+    r = a[int(H * 0.08):int(H * 0.24), int(W * 0.1):int(W * 0.4)].reshape(-1, 4)
+    r = r[r[:, 3] > 200][:, :3]
+    if not len(r):
+        return None
+    c = np.median(r, axis=0)
+    return "#%02x%02x%02x" % tuple(int(round(v)) for v in c)
+
+
 def main():
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     ps = [p for p in catalog() if p.get("type") in TYPES]
     lst = json.load(open(LIST)) if os.path.exists(LIST) else {}
+    lst = {k: (v if isinstance(v, list) else [v, *Image.open(os.path.join(OUT, os.path.basename(v.split("?")[0]))).size]) for k, v in lst.items()}
     for t, cfg in TYPES.items():
         if only and t != only:
             continue
@@ -408,13 +421,17 @@ def main():
         fn = {"cons": cons_type, "candle": candle_type, "single": single_type}[cfg["mode"]]
         res = fn(t, cfg, items)
         for pid, (src, size) in res.items():
-            lst[pid] = src
+            lst[pid] = [src, size[0], size[1]]
         print(t, len(res), "iškarpos", next(iter(res.values()))[1] if res else "")
+    for p in ps:  # vaškų spalva - 4-as laukas
+        if p.get("type") == "vaskai" and p["id"] in lst:
+            col = wax_color(p["id"])
+            lst[p["id"]] = lst[p["id"]][:3] + ([col] if col else [])
     lst = dict(sorted(lst.items()))
     if "--clean" in sys.argv:
         known = {p["id"] for p in ps}
         lst = {k: v for k, v in lst.items() if k in known}
-        keep = {os.path.basename(v.split("?")[0]) for v in lst.values()}
+        keep = {os.path.basename(v[0].split("?")[0]) for v in lst.values()}
         for f in os.listdir(OUT):
             if f not in keep:
                 os.remove(os.path.join(OUT, f))

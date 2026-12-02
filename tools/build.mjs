@@ -94,7 +94,9 @@ export function buildApp(opts = {}) {
       .join("");
     // v50: lengvų nuotraukų kopijų sąrašas (tools/optimize-images.py; 36-img.js)
     const imgs = fs.existsSync(path.join(src, "data/images.json")) ? JSON.stringify(JSON.parse(read("data/images.json"))) : "{}";
-    const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};window.VAIDORE_IMGS=${imgs.replace(/</g, "\\u003c")};${extra}`;
+    // v52: pamokų „Kaip naudoti“ tikrų prekių iškarpos (tools/make-demo.py; 30-demo.js)
+    const demo = fs.existsSync(path.join(src, "data/demo.json")) ? JSON.stringify(JSON.parse(read("data/demo.json"))) : "{}";
+    const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};window.VAIDORE_IMGS=${imgs.replace(/</g, "\\u003c")};window.VAIDORE_DEMO=${demo.replace(/</g, "\\u003c")};${extra}`;
     // v38: opts.dataSrc(js) → adresas: katalogas ir tekstai atskirame talpinamame faile (vienas visiems tos kalbos puslapiams)
     const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${l10n}`;
     return opts.dataSrc ? `<script src="${escAttr(opts.dataSrc(data))}"></script><script>${rest}</script>` : `<script>${data}${rest}</script>`;

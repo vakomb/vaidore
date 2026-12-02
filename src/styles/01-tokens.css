@@ -192,6 +192,33 @@
   --rail-peek: -34px; /* telefone: vieną kartą parodoma, kad eilę galima slinkti */
   --rail-hover-zoom: 1.045;
 
+  /* v52: pamokos „Kaip naudoti“ su tikromis prekėmis (38-demo-real.js, 16-demo.css) */
+  --ds-studio: radial-gradient(120% 85% at 50% 22%, #ffffff 0%, #f4f1ec 46%, #e7e1d8 100%); /* studijos fonas */
+  --ds-floor: linear-gradient(180deg, transparent 0 79%, rgba(60, 45, 30, 0.035) 86%, rgba(255, 255, 255, 0.5) 100%);
+  --ds-shadow: radial-gradient(closest-side, rgba(25, 18, 10, 0.34), rgba(25, 18, 10, 0.14) 55%, rgba(25, 18, 10, 0) 100%);
+  --ds-dim: radial-gradient(85% 75% at 50% 46%, rgba(26, 20, 14, 0.12) 0%, rgba(26, 20, 14, 0.5) 100%); /* „šviesa prigęsta“ */
+  --ds-flame: radial-gradient(58% 72% at 50% 74%, #fffbe8 0%, #ffe39a 26%, #ffb547 52%, rgba(240, 128, 30, 0.85) 70%, rgba(240, 128, 30, 0) 100%);
+  --ds-flame-core: radial-gradient(50% 60% at 50% 70%, #ffffff 0%, rgba(255, 252, 235, 0.9) 45%, rgba(255, 240, 190, 0) 100%);
+  --ds-glow: radial-gradient(closest-side, rgba(255, 196, 110, 0.55), rgba(255, 180, 90, 0.22) 45%, rgba(255, 170, 80, 0) 100%);
+  --ds-mist: radial-gradient(closest-side, rgba(255, 255, 255, 0.96) 0%, rgba(248, 246, 242, 0.75) 45%, rgba(214, 208, 200, 0.28) 72%, rgba(214, 208, 200, 0) 100%);
+  --ds-spray: radial-gradient(closest-side, rgba(255, 255, 255, 0.92) 0%, rgba(196, 188, 178, 0.7) 50%, rgba(196, 188, 178, 0) 100%); /* purškiklio migla */
+  --ds-spray-cone: radial-gradient(110% 62% at 100% 50%, rgba(196, 188, 178, 0.8) 0%, rgba(214, 207, 198, 0.4) 45%, rgba(214, 207, 198, 0) 78%);
+  --ds-water: linear-gradient(90deg, rgba(150, 172, 184, 0.75), rgba(232, 240, 244, 0.95) 38%, rgba(255, 255, 255, 1) 50%, rgba(140, 164, 178, 0.8));
+  --ds-water-pool: radial-gradient(closest-side, rgba(236, 242, 245, 0.95), rgba(200, 214, 222, 0.85) 70%, rgba(200, 214, 222, 0) 100%);
+  --ds-oil: radial-gradient(circle at 35% 35%, #ffe2a6 0%, #c98a2c 55%, #8a5514 100%); /* aliejaus lašas */
+  --ds-aroma: #b08a3e; /* kvapo bangos - auksinės */
+  --ds-track: rgba(17, 17, 17, 0.14); /* žingsnių juosta scenos viršuje */
+  --ds-ui-bg: rgba(255, 255, 255, 0.94);
+  --ds-ui-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  --ds-car: linear-gradient(104deg, #1d1d1d 0 8%, rgba(29, 29, 29, 0) 8.3%), linear-gradient(-104deg, #1d1d1d 0 8%, rgba(29, 29, 29, 0) 8.3%),
+    radial-gradient(150% 34% at 50% 108%, #171615 0 62%, rgba(23, 22, 21, 0) 62.6%), linear-gradient(180deg, #262626 0 6%, rgba(38, 38, 38, 0) 6.4%),
+    linear-gradient(180deg, #c9cfd1 6%, #eceeed 42%, #e4e2dd 70%, #cfcac2 100%); /* salonas: statramsčiai, prietaisų skydelis, lubos, stiklas */
+  --ds-mirror: linear-gradient(180deg, #2a2a2a, #0d0d0d);
+  --ds-mirror-glass: linear-gradient(160deg, #f4f6f6 0%, #c9cfd1 38%, #eef1f1 52%, #aeb6b9 100%);
+  --ds-curtain: repeating-linear-gradient(90deg, #efe8dc 0%, #f7f2ea 9%, #ddd3c4 17%, #efe8dc 25%);
+  --ds-tea: linear-gradient(90deg, #8f8f8f 0%, #f1f1f1 35%, #bdbdbd 60%, #7d7d7d 100%); /* arbatinės žvakutės skardinė */
+  --ds-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
   /* v40: kvapo rinkiniai (31-discover.js, 14-discover.css) - bendra nuotrauka ir pasirinkimai */
   --set-bg: #f6f5f3; /* rinkinio „studija“: produktų nuotraukų baltas fonas susilieja (multiply) į šiltą pilką */
   --set-move: 0.75s cubic-bezier(0.22, 1, 0.36, 1); /* produktai persitvarko, nuėmus / uždėjus varnelę */
