@@ -1331,7 +1331,11 @@ await run({ width: 1440, height: 900 });
   await cp.screenshot({ path: path.join(verify, "v46-car-demo.png") });
   await open(cp, "http://localhost:4187/zvakes/kvapni-zvake-test");
   await cp.waitForSelector("#productRoot [data-add]");
-  check(/Automobilio kvapas VANOR/.test(await cp.locator("#productRoot").textContent()), "v46: žvakės puslapyje - tas pats kvapas automobiliui");
+  check(
+    /^Automobilio kvapas/.test(await cp.locator('#productRoot .formRow:has(a[href^="automobiliu-kvapai/"]) .formTxt small').textContent()) &&
+      (await cp.locator('#productRoot .formRow:has(a[href^="automobiliu-kvapai/"]) .formTxt b').textContent()) === "VANOR",
+    "v46: žvakės puslapyje - tas pats kvapas automobiliui (v55: VANOR, po juo AUTOMOBILIO KVAPAS)"
+  );
   await open(cp, "http://localhost:4187/automobiliu-kvapai");
   await cp.waitForSelector("#shopGrid .card, .grid .card");
   await cp.screenshot({ path: path.join(verify, "v46-car-list.png") });
