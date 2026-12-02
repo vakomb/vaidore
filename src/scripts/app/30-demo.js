@@ -186,6 +186,9 @@ function demoBlockHTML(p, cfg) {
   const def = DEMO_KINDS[kind];
   if (!def || (cfg.demo && cfg.demo.on === false)) return "";
   const modes = def.modes || [];
+  // v53: filmukas su tikromis prekėmis (38-demo-real.js); nėra iškarpos - SVG scena
+  const film = dsFilm(p, kind);
+  if (film) return demoFilmHTML(p, cfg, kind, film, modes);
   // Žingsniai: aromalempai / vaškui - žodynas (pagal pamoką), kitiems - „Kaip naudoti“ tekstai (iki 3)
   const own = modes.length ? null : (cfg.steps?.items || []).filter(x => x?.title || x?.text).slice(0, def.max || 3);
   if (own && (!blockOn(cfg.steps) || !own.length)) return "";
@@ -199,26 +202,51 @@ function demoBlockHTML(p, cfg) {
     })
     .join("");
   const mode = modes[0] || kind;
-  // v52: tikros prekės scenoje (38-demo-real.js); nėra iškarpos - SVG scena
-  const real = demoRealHTML(p, kind, own ? own.length : 3, mode);
   return blockHTML(
     "pbDemo",
     own ? cfg.steps.title || t("story.how") : t("demo.title"),
-    `<div class="demo${modes.length ? " demoBurner" : ""}${real ? " demoReal" : ""}" data-demo data-kind="${esc(kind)}" data-step="0" data-mode="${esc(mode)}" data-n="${own ? own.length : 3}">
-<div class="demoStage${real ? " real" : ""}">${real || def.scene(p, { demo: true })}</div>
-${
-  modes.length > 1
-    ? `<div class="demoMode" role="radiogroup" aria-label="${esc(t("demo.mode"))}">${modes
-        .map((m, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-demo-mode="${m}">${esc(t(`demo.${m}`))}</button>`)
-        .join("")}</div>`
-    : ""
-}
+    `<div class="demo${modes.length ? " demoBurner" : ""}" data-demo data-kind="${esc(kind)}" data-step="0" data-mode="${esc(mode)}" data-n="${own ? own.length : 3}">
+<div class="demoStage">${def.scene(p, { demo: true })}</div>
+${modeSwitchHTML(modes)}
 <ol class="demoSteps">${steps}</ol>
 <p class="demoCap" aria-live="polite">${esc(t("demo.start"))}</p>
 </div>`
   );
 }
-function setDemo(box, step, mode = box.dataset.mode) {
+const modeSwitchHTML = modes =>
+  modes.length > 1
+    ? `<div class="demoMode" role="radiogroup" aria-label="${esc(t("demo.mode"))}">${modes
+        .map((m, i) => `<button type="button" role="radio" aria-checked="${i === 0}" data-demo-mode="${m}">${esc(t(`demo.${m}`))}</button>`)
+        .join("")}</div>`
+    : "";
+// v53: filmuko blokas - žingsniai (skyriai) iš filmuko kadrų, tekstai - žodynas film.*
+function demoFilmHTML(p, cfg, kind, film, modes) {
+  if (!modes.length && cfg.steps && !blockOn(cfg.steps)) return "";
+  const ms = Object.keys(film.modes);
+  const m0 = ms[0];
+  const n = film.modes[m0].length;
+  const tx = (m, i, f) => esc(nb(t(`film.${film.modes[m][i]}.${f}`)));
+  const steps = film.modes[m0]
+    .map(
+      (k, i) =>
+        `<li><button type="button" class="demoStep" data-demo-step="${i + 1}" aria-pressed="false" ${ms
+          .map(m => `data-t-${m}="${tx(m, i, "t")}" data-cap-${m}="${tx(m, i, "d")}"`)
+          .join(" ")}><i>${String(i + 1).padStart(2, "0")}</i><span>${tx(m0, i, "t")}</span></button></li>`
+    )
+    .join("");
+  return blockHTML(
+    "pbDemo",
+    modes.length ? t("demo.title") : cfg.steps?.title || t("story.how"),
+    `<div class="demo demoReal demoFilm${modes.length ? " demoBurner" : ""}" data-demo data-kind="${esc(kind)}" data-step="0" data-mode="${esc(m0)}" data-n="${n}" style="--n:${n}">
+<div class="demoStage real">${film.html}</div>
+${modeSwitchHTML(modes.filter(m => ms.includes(m)))}
+<ol class="demoSteps">${steps}</ol>
+<p class="demoCap" aria-live="polite">${esc(t("film.start"))}</p>
+</div>`
+  );
+}
+// Žingsnių mygtukai ir paaiškinimas (be scenos)
+function demoUI(box, step, mode = box.dataset.mode) {
   box.dataset.mode = mode;
   box.dataset.step = String(step);
   const btns = $$("[data-demo-step]", box);
@@ -230,8 +258,17 @@ function setDemo(box, step, mode = box.dataset.mode) {
   });
   $$("[data-demo-mode]", box).forEach(b => b.setAttribute("aria-checked", String(b.dataset.demoMode === mode)));
   const cur = btns[step - 1];
-  dsMark(box, step, mode);
-  $(".demoCap", box).textContent = cur ? cur.getAttribute(`data-cap-${mode}`) ?? cur.dataset.cap ?? "" : t("demo.start");
+  $(".demoCap", box).textContent = cur ? cur.getAttribute(`data-cap-${mode}`) ?? cur.dataset.cap ?? "" : t(box.classList.contains("demoFilm") ? "film.start" : "demo.start");
+  // Telefone žingsniai - slenkama eilė: dabartinis visada matomas
+  const ol = cur?.closest(".demoSteps");
+  if (ol && ol.scrollWidth > ol.clientWidth + 2) {
+    const li = cur.closest("li");
+    ol.scrollTo({ left: li.offsetLeft - (ol.clientWidth - li.offsetWidth) / 2, behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+}
+function setDemo(box, step, mode = box.dataset.mode) {
+  if ($(".dsc", box)) return dsChapter(box, step);
+  demoUI(box, step, mode);
 }
 let demoObs = null;
 function bindDemo(root) {
@@ -263,10 +300,8 @@ document.addEventListener("click", e => {
   if (!step && !mode) return;
   const box = (step || mode).closest("[data-demo]");
   box.dataset.touched = "1";
-  const real = $(".dsc", box);
-  if (real && step) dsPlay(box, false);
+  // v53: filmukas - žingsnis parodomas ir sustojama; pakeitus pamoką (vaškas / aliejus) - ji rodoma iš pradžių
+  if ($(".dsc", box)) return step ? dsChapter(box, Number(step.dataset.demoStep)) : dsMode(box, mode.dataset.demoMode);
   if (step) setDemo(box, Number(step.dataset.demoStep));
   else setDemo(box, 0, mode.dataset.demoMode);
-  // v52: pakeitus pamoką (vaškas / aliejus) - ji parodoma iš pradžių
-  if (real && mode && !box.classList.contains("still")) dsPlay(box, true);
 });

@@ -86,15 +86,19 @@ for (const f of fs.readdirSync(path.join(root, "src/styles")).filter(f => f.ends
   for (const f of fs.readdirSync(path.join(root, "src/public/img/natos"))) if (!used.has(f)) fail(`img/natos/${f}: nenaudojamas notes.json`);
 }
 
-// v52: pamokų iškarpos (src/data/demo.json) - [adresas, plotis, aukštis(, spalva)], failas yra, kiekvienas failas naudojamas
+// v52: pamokų iškarpos (src/data/demo.json) - [adresas, plotis, aukštis(, spalva, kubelio adresas - v53)], failai yra,
+// kiekvienas failas naudojamas
 if (fs.existsSync(path.join(root, "src/data/demo.json"))) {
   const demo = JSON.parse(fs.readFileSync(path.join(root, "src/data/demo.json"), "utf8"));
+  const okSrc = s => /^img\/demo\/[a-z0-9-]+\.webp\?v=\w+$/.test(String(s));
   for (const [id, v] of Object.entries(demo)) {
-    const file = Array.isArray(v) && /^img\/demo\/[a-z0-9-]+\.webp\?v=\w+$/.test(v[0]) ? v[0].split("?")[0] : null;
-    if (!file || !(v[1] > 0) || !(v[2] > 0)) fail(`demo.json: netinkamas įrašas ${id}`);
-    else if (!fs.existsSync(path.join(root, "src/public", file))) fail(`demo.json: ${id} - nėra failo ${file}`);
+    const file = Array.isArray(v) && okSrc(v[0]) ? v[0].split("?")[0] : null;
+    if (!file || !(v[1] > 0) || !(v[2] > 0) || (v[4] != null && !okSrc(v[4]))) fail(`demo.json: netinkamas įrašas ${id}`);
+    else
+      for (const f of [file, v[4] && v[4].split("?")[0]].filter(Boolean))
+        if (!fs.existsSync(path.join(root, "src/public", f))) fail(`demo.json: ${id} - nėra failo ${f}`);
   }
-  const used = new Set(Object.values(demo).map(v => String(v[0]).split("?")[0].split("/").pop()));
+  const used = new Set(Object.values(demo).flatMap(v => [v[0], v[4]].filter(Boolean).map(s => String(s).split("?")[0].split("/").pop())));
   for (const f of fs.readdirSync(path.join(root, "src/public/img/demo"))) if (!used.has(f)) fail(`img/demo/${f}: nenaudojamas demo.json`);
 }
 
