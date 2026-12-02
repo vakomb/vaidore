@@ -348,7 +348,6 @@ CAR = dict(cx=511, L=349, R=673, cap=(362, 508), body=535, bot=879, crop=(330, 6
 def r_car(rgb, cons):
     g = CAR
     cx, L, R = g["cx"], g["L"], g["R"]
-    out = rgb.copy()
     nw = rgb.min(-1) < 236
     top = np.zeros((S, S), bool)
     top[: g["cap"][0] + 4] = nw[: g["cap"][0] + 4]
@@ -361,20 +360,53 @@ def r_car(rgb, cons):
     for y in range(g["body"] + 4, g["bot"]):
         half[y] = (R + 1 - L) / 2
     a = round_bottom(sym_alpha(half, cx, g["cap"][0], g["bot"]), cx, (R + 1 - L) / 2, g["bot"], 14)
-    prof = colprof(cons, L - 2, 420, 556, 616)
-    prof.update(colprof(cons, 600, R + 3, 556, 616))
-    for y in range(616, g["bot"] - 8):
-        for x, p in prof.items():
-            out[y, x] = p
-    btm = colprof(cons, 440, 580, g["bot"] - 10, g["bot"])
-    bmed = np.median(np.array(list(btm.values())), 0)
-    for y in range(g["bot"] - 10, g["bot"]):
-        for x in range(L, R + 1):
-            out[y, x] = btm.get(x, bmed * (0.9 if abs(x - cx) > 150 else 1))
-    col, ea = edge_matte(out, a > 0.5)
+    # stiklas aplink etiketę ir apačia - jau švarūs (clean_glass): etiketė su visu auksiniu rėmeliu - sava nuotrauka
+    col, ea = edge_matte(rgb, a > 0.5)
     tc, ta = edge_matte(rgb, top)
     col = np.where((ta > a)[..., None], tc, col)
     return col, np.maximum(np.minimum(a, np.maximum(ea, a * (a < 0.99))), ta)
+
+
+def clean_glass(arrs, cons, cx, box, zone=None, hi=150, sat=32):
+    """tamsus stiklas (automobilio kvapas): kiekvienam taškui - visų nuotraukų mediana tik iš tamsių, nespalvotų taškų
+    (ingredientai - šviesūs arba spalvoti, todėl neįeina); kur tokių per mažai - veidrodinis taškas iš kitos pusės"""
+    A = np.stack(arrs)
+    mx, mn = A.max(-1), A.min(-1)
+    ok = (mx < hi) & (mx - mn < sat) & (A[..., 0] + 6 >= A[..., 2]) & (A[..., 1] <= A[..., 0] + 6)
+    cnt = ok.sum(0)
+    with np.errstate(all="ignore"):
+        import warnings
+
+        warnings.simplefilter("ignore")
+        med = np.nanmedian(np.where(ok[..., None], A, np.nan), 0)
+    med = np.where(np.isnan(med), cons, med)
+    good = cnt >= 3
+    mir = (2 * cx - np.arange(S)).round().astype(int).clip(0, S - 1)
+    med_m, good_m, cnt_m = med[:, mir], good[:, mir], cnt[:, mir]
+    use_m = (~good | (cnt_m > cnt + 2)) & good_m
+    out = np.where(use_m[..., None], med_m, med)
+    good = good | use_m
+    if zone:  # apatiniai kampai (visose nuotraukose uždengti): stulpelio profilis iš švarios juostos × vidurio eilutės šviesumas
+        zx0, zy0, zx1, zy1 = zone
+        band = slice(zy0, zy0 + 16)
+        colp = np.median(out[band, zx0:zx1], 0)
+        mid = slice(int(cx) - 60, int(cx) + 60)
+        ref = np.median(out[band, mid].reshape(-1, 3), 0)
+        for x in range(zx0, zx1):
+            bad = np.where(~good[zy0 + 16 : zy1, x])[0]
+            if not len(bad):
+                continue
+            y1 = zy0 + 16 + bad.min()
+            for y in range(max(zy0 + 16, y1 - 10), zy1):
+                k = np.median(out[y, mid], 0) / np.maximum(ref, 8)
+                syn = np.clip(colp[x - zx0] * k, 0, 255)
+                w = min(1.0, (y - (y1 - 10)) / 10)
+                out[y, x] = out[y, x] * (1 - w) + syn * w
+                good[y, x] = True
+    x0, y0, x1, y1 = box
+    inb = np.zeros((S, S), bool)
+    inb[y0:y1, x0:x1] = True
+    return np.where((good & inb)[..., None], out, cons).astype(np.float32)
 
 
 # Kaitinamas vaškas: pakuotė - apvalių kampų stačiakampis; apatinę dalį dengia ingredientai - atkuriama iš viršaus
@@ -530,13 +562,15 @@ CONS_TYPES = {
     "difuzoriai": dict(fn=r_diffuser, geo=DIF, own=(0.42, 0.69, 0.6, 0.79), score=0.8),
     "aliejai": dict(fn=r_oil, geo=OIL, own=(0.38, 0.55, 0.63, 0.68)),
     "purskikliai": dict(fn=r_spray, geo=SPR, own=(0.36, 0.53, 0.64, 0.64)),
-    "automobiliu-kvapai": dict(fn=r_car, geo=CAR, own=(0.0, 0.0, 1.0, 0.7)),
+    "automobiliu-kvapai": dict(fn=r_car, geo=CAR, own=(0.398, 0.572, 0.602, 0.774), glass=(330, 500, 694, 890), zone=(346, 800, 677, 878)),
     "vaskai": dict(fn=r_wax, geo=WAX, own=(0.29, 0.0, 0.71, 0.85), score=0.3),  # kubelių spalvos skiriasi
 }
 
 
 def cons_type(t, cfg, items):
     cons, bc = consensus([a for _, a in items])
+    if cfg.get("glass"):  # tamsus stiklas - švarus vaizdas be ingredientų (sava nuotrauka lieka etiketėje ir kur sutampa)
+        cons = clean_glass([a for _, a in items], cons, cfg["geo"]["cx"], cfg["glass"], cfg.get("zone"))
     agree = bc >= max(3, 0.5 * len(items))
     x0, y0, x1, y1 = (round(v * S) for v in cfg["own"])
     ownbox = np.zeros((S, S), bool)
