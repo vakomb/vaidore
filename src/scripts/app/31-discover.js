@@ -85,10 +85,13 @@ const SHOT_H = { "automobiliu-kvapai": 2, purskikliai: 5, difuzoriai: 4, "elektr
 // k formų: dėžutės plotis (stage pločio dalis), žingsnis (dėžutės dalis)
 const SHOT_W = [0, 0.62, 0.52, 0.46, 0.41, 0.38, 0.35, 0.32];
 const SHOT_STEP = [0, 0, 0.66, 0.6, 0.55, 0.5, 0.48, 0.46];
-function shotLayout(items, W, H) {
+// fit (v60, rinkinio pasiūlymas prekės puslapyje): visa kompozicija telpa į plotį - kraštinės formos nenukerpamos
+function shotLayout(items, W, H, fit = false) {
   const k = items.length;
   if (!k) return new Map();
-  const box = Math.min(W * (SHOT_W[k] || 0.3), H * 0.98);
+  const c0 = (k - 1) / 2;
+  const span = 2 * c0 * (SHOT_STEP[k] || 0.44) + 1 - 0.08 * c0; // kompozicijos plotis dėžutės dalimis
+  const box = fit ? Math.min((W * 1.06) / span, H * 0.92) : Math.min(W * (SHOT_W[k] || 0.3), H * 0.98); // 1,06 - baltos paraštės nuotraukose
   const step = box * (SHOT_STEP[k] || 0.44);
   const slots = Array.from({ length: k }, (_, j) => j - (k - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a);
   const tall = [...items].sort((a, b) => (SHOT_H[typeOf(b)] || 3) - (SHOT_H[typeOf(a)] || 3) || typeIx(a) - typeIx(b));
@@ -106,7 +109,7 @@ function layoutStage(stage, picked) {
   const W = stage.clientWidth || 800;
   const H = stage.clientHeight || W / 1.6;
   const on = s.items.filter(p => picked.includes(p.id));
-  const pos = shotLayout(on, W, H);
+  const pos = shotLayout(on, W, H, stage.hasAttribute("data-shot-fit"));
   $$(".setShot", stage).forEach(el => {
     const p = pos.get(el.dataset.shot);
     el.classList.toggle("off", !p);
@@ -130,14 +133,14 @@ function bindStages(root = document) {
     stageRO?.observe(st);
   });
 }
-function setStageHTML(s, { all = false, eager = false, link = true } = {}) {
+function setStageHTML(s, { all = false, eager = false, link = true, fit = false } = {}) {
   const shot = p => {
     const img = p.images?.[0] ? `<img ${imgAttrs(p.images[0], "(min-width: 1024px) 240px, 33vw")} alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />` : artSVG(p);
     return link
       ? `<a class="setShot" data-shot="${esc(p.id)}" href="${setHref(s, p)}" data-nav tabindex="-1" aria-hidden="true" title="${esc(formName(p))}">${img}</a>`
       : `<span class="setShot" data-shot="${esc(p.id)}" aria-hidden="true">${img}</span>`;
   };
-  return `<div class="setStage" data-set-stage="${esc(s.id)}"${all ? " data-all" : ""} role="img" aria-label="${esc(t("set.stageAlt", { name: s.name, list: s.items.map(formName).join(", ") }))}">${s.items.map(shot).join("")}</div>`;
+  return `<div class="setStage" data-set-stage="${esc(s.id)}"${all ? " data-all" : ""}${fit ? " data-shot-fit" : ""} role="img" aria-label="${esc(t("set.stageAlt", { name: s.name, list: s.items.map(formName).join(", ") }))}">${s.items.map(shot).join("")}</div>`;
 }
 
 // ── Rinkinio kortelė (sąrašas, pradžia, kiti rinkiniai) ──
@@ -152,19 +155,30 @@ function setCardHTML(s) {
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
   }<b class="money">${eur(pr.total)}</b></span></span></a>`;
 }
-// Produkto puslapyje (10-product.js, po „Tas pats kvapas kitomis formomis“) - viso kvapo rinkinio kortelė (v48): bendra
-// studijinė nuotrauka (visos formos kartu, kaip rinkinio puslapyje), pavadinimas, formų skaičius, nuolaida, kaina ir rodyklė
+// Prekės puslapyje (10-product.js) - viso kvapo rinkinio pasiūlymas (v60): atskiras blokas po straipsniu, ne sąrašo
+// eilutė. Viršuje - bendra studijinė nuotrauka (visi gaminiai kartu), apačioje - juodas satinas su auksinėmis linijomis
+// (kaip skyrių juostos): „Kvapo rinkinys“, kvapo pavadinimas, vienas sakinys, kas įeina (varnelė, gaminys, talpa), kaina (su nuolaida -
+// sena perbraukta, „-N %“ - prie „Kvapo rinkinys“) ir „Peržiūrėti rinkinį“. Visur ta pati sandara: nuotrauka viršuje (kompozicija telpa visa -
+// data-shot-fit), satinas apačioje; kompiuteryje - per visą turinio plotį (kaip natų blokas), panoraminė nuotrauka, apačioje
+// kairėje pavadinimas, dešinėje - kas įeina, eilutėje žemiau - kaina ir mygtukas. Rodomas, kai turimi bent 2 gaminiai.
 function setLinkHTML(p) {
   const s = p.scent && SCENT_SETS().get(p.scent);
   if (!s) return "";
-  const pr = setPrice(s.items);
-  const max = maxSetPct(s);
-  const n = s.items.filter(inStock).length;
-  return `<a class="pdSet dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav>${setStageHTML(s, { all: true, link: false })}<span class="pdSetRow"><span class="pdSetTxt"><b>${t(
-    "dc.sets.full"
-  )}</b><small>${esc(tn("dc.forms", n))}${max ? ` · <em>${esc(t("set.upTo", { pct: max }))}</em>` : ""}</small></span><span class="pdSetEnd"><span class="pdSetPrice">${
+  const items = s.items.filter(inStock);
+  if (items.length < 2) return "";
+  const pr = setPrice(items);
+  const count = tn("kit.all", items.length);
+  const lead = t(items.some(x => typeOf(x) === "automobiliu-kvapai") ? "kit.leadCar" : "kit.lead");
+  const aria = `${t("dc.sets.single")} ${s.name}. ${count}, ${eur(pr.total)}. ${t("kit.cta")}`;
+  return `<section class="pdKit"><a class="pdKitIn dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(aria)}"><span class="pdKitStage">${setStageHTML(s, {
+    all: true,
+    link: false,
+    fit: true
+  })}</span><span class="pdKitBody"><span class="pdKitIntro"><span class="pdKitEye">${esc(t("dc.sets.single"))}${pr.save ? `<em>${esc(t("kit.off", { pct: pr.pct }))}</em>` : ""}</span><b class="pdKitName">${esc(s.name)}</b><span class="pdKitLead">${esc(nb(lead))}</span></span><span class="pdKitList">${items
+    .map(x => `<span class="pdKitLi">${glyph("check")}<span>${esc(formName(x))}</span><small>${esc(sizeLabel(defaultMl(x), x))}</small></span>`)
+    .join("")}</span><span class="pdKitFoot"><span class="pdKitPrice"><small>${esc(count)}</small><span class="pdKitSum">${
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
-  }<b class="money">${eur(pr.total)}</b></span><span class="pdSetGo" aria-hidden="true">${glyph("chev-right")}</span></span></span></a>`;
+  }<b class="money">${eur(pr.total)}</b></span></span><span class="pdKitCta">${esc(t("kit.cta"))}${glyph("arrow-right")}</span></span></span></a></section>`;
 }
 // Prekės puslapis, atidarytas iš rinkinio (?rinkinys=<kvapas>): „‹ Atgal į rinkinį“ ir varnelė „Rinkinyje“
 function setBackHTML(p) {

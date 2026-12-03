@@ -1073,7 +1073,7 @@ async function run(viewport) {
     (await until(() => v.sb.db.reviews.some(r => r.product_id === "vanor" && r.rating === 4 && r.status === "pending" && r.verified === false))) &&
       (await until(() => v.page.locator("#sheetBody .revDone").isVisible())) &&
       v.sb.db.review_private.some(x => x.email === null) &&
-      v.sb.db.reviews.find(r => r.product_id === "vanor" && r.rating === 4)?.photos?.length === 2,
+      v.sb.db.reviews.find(r => r.product_id === "vanor" && r.rating === 4 && r.status === "pending")?.photos?.length === 2,
     "v57: svečias parašė atsiliepimą - laukia peržiūros, padėka lange"
   );
   await v.page.click("#sheetBody .revDone [data-sheet-close]");
@@ -1523,11 +1523,11 @@ await run({ width: 1440, height: 900 });
     `v40 rinkinys: 3 formos pažymėtos, bendroje nuotraukoje 3 prekės, pakopa -10 %, suma ${tot3}`
   );
   check(
-    (await np.locator("[data-set-count]").textContent()) === "Pasirinktos 2 formos" &&
+    (await np.locator("[data-set-count]").textContent()) === "Pasirinkti 2 gaminiai" &&
       (await np.locator(".setHero .setShot.off").count()) === 1 &&
       (await np.locator(".setLadder li.on").getAttribute("data-tier")) === "2" &&
       tot2 === eur(e2.total / 100) &&
-      (await np.locator("[data-set-msg]").textContent()).includes("Pridėkite dar 1 formą - gausite -10 %"),
+      (await np.locator("[data-set-msg]").textContent()).includes("Pridėkite dar 1 gaminį - gausite -10 %"),
     `v40 rinkinys: atžymėjus - nuotraukoje be tos prekės, pakopa -5 %, suma ${tot2}, „Pridėkite dar…“`
   );
   await np.locator('.setItem[data-set-item="zvake-testore"] .setItemGo').click();
@@ -1578,6 +1578,37 @@ await run({ width: 1440, height: 900 });
     (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && (await np.locator("#productRoot .promoNotes li").count()) >= 1 && !(await np.locator("#productRoot .setBack").count()),
     "v40 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
   );
+  // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše): satinas, „Kvapo rinkinys“ ir
+  // nuolaida (rinkinio + įvesto kodo), pavadinimas, kas įeina, „Visi N gaminiai“, kaina su nuolaida; susietų prekių
+  // antraštė - kaip „Kvapo natos“
+  {
+    await np.locator("#productRoot .pdKit").scrollIntoViewIfNeeded();
+    const kit = await np.evaluate(() => {
+      const k = document.querySelector("#productRoot .pdKit");
+      const art = document.querySelector("#productRoot article.pd");
+      const font = el => el && ["fontSize", "fontWeight", "fontFamily", "letterSpacing"].map(x => getComputedStyle(el)[x]).join();
+      const tx = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
+      return {
+        outside: !!k && !art.contains(k) && !!(art.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING),
+        satin: getComputedStyle(k.querySelector(".pdKitBody")).backgroundImage.includes("gradient"),
+        eye: tx(k.querySelector(".pdKitEye")),
+        name: tx(k.querySelector(".pdKitName")),
+        li: [...k.querySelectorAll(".pdKitLi > span")].map(tx).join(),
+        count: tx(k.querySelector(".pdKitPrice small")),
+        total: tx(k.querySelector(".pdKitSum b")).replace(/\s/g, ""),
+        was: tx(k.querySelector(".pdKitSum s")).replace(/\s/g, ""),
+        cta: tx(k.querySelector(".pdKitCta")),
+        shots: k.querySelectorAll(".setShot:not(.off)").length,
+        same: font(document.querySelector("#productRoot .pdForms .pdLabel")) === font(document.querySelector("#productRoot .pdStory .pbT"))
+      };
+    });
+    check(
+      kit.outside && kit.satin && /^Kvapo rinkinys-\d+ %$/.test(kit.eye) && kit.name === "TESTORE" && kit.li === "Namų kvapų difuzorius,Kvapni žvakė,Namų purškiklis" &&
+        kit.count === "Visi 3 gaminiai" && kit.was === eur(44.97) && Number(kit.eye.match(/(\d+) %/)[1]) === Math.round(100 - (parseFloat(kit.total.replace(",", ".")) / 44.97) * 100) &&
+        kit.cta === "Peržiūrėti rinkinį" && kit.shots === 3 && kit.same && (await noHScroll()),
+      `v60: rinkinio pasiūlymas po straipsniu - ${kit.eye} · ${kit.name} · ${kit.li} · ${kit.count} · ${kit.was} → ${kit.total}; antraštė kaip „Kvapo natos“ (${kit.same})`
+    );
+  }
   await open(np, N + "en/scent-sets");
   await np.waitForSelector("#dcSets .setCard");
   check((await np.locator(".setsHead h1").textContent()) === "Scent sets" && fs.existsSync(path.join(siteN, "rinkiniai", "testore.html")) && !fs.existsSync(path.join(siteN, "meginukai.html")), "v36 EN „Scent sets“; statiniai puslapiai - rinkiniai, be mėginukų");

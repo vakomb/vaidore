@@ -54,7 +54,7 @@ export function dbFromCatalog(cat) {
     settings: [{ id: 1, data: structuredClone(cat.settings) }],
     // Katalogo atsiliepimai (testams) - kaip paskelbti duomenų bazėje
     reviews: cat.products.flatMap(p =>
-      (p.reviews || []).map((r, i) => ({ id: `rv-${p.id}-${i}`, product_id: p.id, user_id: null, name: r.name, text: r.text, rating: r.rating ?? null, status: "approved", verified: r.verified !== false, created_at: `${r.date || "2026-11-01"}T12:00:00Z` }))
+      (p.reviews || []).map((r, i) => ({ id: `rv-${p.id}-${i}`, product_id: p.id, user_id: null, name: r.name, text: r.text, rating: r.rating ?? null, status: "approved", verified: r.verified !== false, photos: r.photos || [], created_at: `${r.date || "2026-11-01"}T12:00:00Z` }))
     ),
     // Katalogo formatas (moodImage…) → duomenų bazės stulpeliai (mood_image…)
     scents: (cat.scents || []).map(({ moodImage, moodTitle, moodLine, ...s }) => ({

@@ -1,7 +1,7 @@
 // 10 - prekės puslapis /<tipas>/<id> (v48 - visoms kategorijoms vienodai): PAVADINIMAS (be linijų ir paantraštės) →
 // originalas „Įkvėpti …“ centre → nuotraukos (braukiant) → aprašymas (be paryškinimų) → savybės ir talpa / svoris → kiekis
-// ir kaina → „Įdėti į krepšelį“ → susietos prekės, tas pats kvapas kitomis formomis ir viso kvapo rinkinio kortelė; po
-// straipsniu - natos, teisinė pastaba, „Kaip naudoti“ (28-story.js), atsiliepimai (tik tikri), „Jums gali patikti“
+// ir kaina → „Įdėti į krepšelį“ → susietos prekės, tas pats kvapas kitomis formomis; po straipsniu - viso kvapo rinkinio
+// pasiūlymas (v60, 31-discover.js), natos, teisinė pastaba, „Kaip naudoti“ (28-story.js), atsiliepimai (tik tikri), „Jums gali patikti“
 // (24 atsitiktinės visų kategorijų prekės). Prilipusi pirkimo juosta: telefone - praslinkus mygtuką, kompiuteryje -
 // kai mygtuko nesimato (nuotrauka, pavadinimas, kaina, kiekis, mygtukas - kaip parfumada.lt). Išparduotam - „Pranešti, kai bus“.
 function galleryHTML(p) {
@@ -44,11 +44,12 @@ function formRowHTML(x, { sub = "", hidden = false } = {}) {
     sold ? "" : `<button class="formAdd" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}">${glyph("plus")}</button>`
   }</div>`;
 }
-// Susietų prekių blokas: antraštė ir sąrašas; daugiau nei „limit“ - „Rodyti dar N“ (išskleidžia likusias)
+// Susietų prekių blokas: antraštė ir sąrašas; daugiau nei „limit“ - „Rodyti dar N“ (išskleidžia likusias).
+// v60: antraštė - tokia pati kaip turinio blokų („Kvapo natos“, .pbT): visoms kategorijoms vienodai
 function pickListHTML(title, items, { sub = () => "", limit = 0, after = "" } = {}) {
   if (!items.length) return "";
   const more = limit && items.length > limit ? items.length - limit : 0;
-  return `<section class="pdForms"><h2 class="pdLabel">${esc(title)}</h2><div class="formList">${items
+  return `<section class="pdForms"><h2 class="pdLabel pbT">${esc(title)}</h2><div class="formList">${items
     .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit }))
     .join("")}</div>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}${after}</section>`;
 }
@@ -168,9 +169,10 @@ ${
 }
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}
-${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms, { after: isPerfume(p) ? "" : setLinkHTML(p) })}
+${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms)}
 </div>
 </article>
+${isPerfume(p) ? "" : setLinkHTML(p)}
 ${storyHTML(p, details)}
 <div class="pdBelow">
 <section class="hsec pdRevSec" id="pdReviews" data-pd-reviews>${pdReviewsHTML(p)}</section>
