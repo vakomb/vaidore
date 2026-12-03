@@ -18,7 +18,7 @@
     scroll-padding: 0 var(--pad);
   }
   .rail .cardName {
-    font-size: 24px;
+    font-size: 27px;
   }
   .rail .inspTxt {
     font-size: 16.5px;
@@ -204,7 +204,7 @@
     text-align: left;
   }
   .pdH1 {
-    font-size: 34px;
+    font-size: 38px;
     letter-spacing: 0.03em;
     text-wrap: pretty;
   }
@@ -511,7 +511,7 @@
     scroll-padding: 0;
   }
   .rail .cardName {
-    font-size: 25px;
+    font-size: 28px;
   }
   .railNav {
     margin-top: 8px;
@@ -552,7 +552,7 @@
     box-shadow: var(--elev-2);
   }
   .cardName {
-    font-size: 17px;
+    font-size: 19px;
   }
 
   /* Katalogas: filtrai kairėje (išskleidžiamos grupės), viršuje - paieška, kiekis ir rūšiavimas */
@@ -659,7 +659,7 @@
     max-width: 540px;
   }
   .pdH1 {
-    font-size: 38px;
+    font-size: 42px;
   }
   .pdKind {
     font-size: 15px;

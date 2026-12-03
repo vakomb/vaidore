@@ -547,7 +547,7 @@
 }
 .cardName {
   max-width: 100%;
-  font-size: 16px;
+  font-size: 18px; /* v55b: vardas be rūšies - stambesnis (buvo 16 px su rūšimi) */
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.04em;
@@ -791,7 +791,7 @@
 
 /* Karuselėje - stambūs, stori pavadinimai, paveikslas - kvadratas */
 .rail .cardName {
-  font-size: 23px;
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: 0.03em;
   white-space: normal;
@@ -1396,7 +1396,7 @@
     gap: 22px 8px;
   }
   .cardName {
-    font-size: 14.5px;
+    font-size: 16px;
   }
   .heroTitle {
     font-size: 34px;
