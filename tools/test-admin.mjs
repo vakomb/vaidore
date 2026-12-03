@@ -519,16 +519,7 @@ check(
 );
 await page.click('a[href="admin/nuolaidos/nauja"]');
 await page.waitForSelector(".prTpl");
-check((await page.locator(".prTpl .axRow").count()) === 10, "nauja nuolaida: 10 šablonų (rinkinys, pristatymas rinkiniui, pakopos, skirtingi kvapai, %, €, perki N, dovana, pristatymas, kodas)");
-// v68: „Nemokamas pristatymas rinkiniui“ - pristatymas, kai krepšelyje N to paties kvapo gaminių
-await page.click('.prTpl a[href="admin/nuolaidos/nauja/rinkinio-pristatymas"]');
-await page.waitForSelector('#promoForm [name="r_setMin"]');
-check(
-  (await page.inputValue('#promoForm [name="r_setMin"]')) === "3" && (await page.locator("#prPrev").textContent()).includes("nuo 3 gaminių"),
-  "šablonas „Nemokamas pristatymas rinkiniui“: nuo 3 to paties kvapo gaminių, peržiūra kaip parduotuvėje"
-);
-await page.goBack();
-await page.waitForSelector(".prTpl");
+check((await page.locator(".prTpl .axRow").count()) === 9, "nauja nuolaida: 9 šablonai (rinkinys, pakopos, skirtingi kvapai, %, €, perki N, dovana, pristatymas, kodas)");
 await page.click('.prTpl a[href="admin/nuolaidos/nauja/skirtingi"]');
 await page.waitForSelector("#promoForm .prTier");
 check(

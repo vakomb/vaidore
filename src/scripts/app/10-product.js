@@ -121,12 +121,6 @@ function productPageHTML(p, ml) {
       ? pickListHTML(t(fill[1]), oils, { sub: inspLine, limit: 5 })
       : "";
   const sold = !inStock(p);
-  // v68: kvapo rinkinys - formų sąrašo vietoje, iškart po pirkimu (31-discover.js setLinkHTML)
-  // (rinkinio gaminiai formų sąraše nekartojami - lieka tik kitos formos, pvz. kvepalai)
-  // Atidarius iš rinkinio puslapio (?rinkinys=) - rinkinio nekartojame: viršuje „‹ Atgal į rinkinį“ ir varnelė „Rinkinyje“
-  const back = setBackHTML(p);
-  const kit = isPerfume(p) || back ? "" : setLinkHTML(p);
-  const kitIds = new Set(kit ? SCENT_SETS().get(p.scent).items.map(x => x.id) : []);
   const rate = ratingOf(p);
   const buyBtn = sold
     ? `<button class="btn primary" type="button" data-notify="${p.id}">${glyph("bell")}${t("notify.cta")}</button>`
@@ -159,7 +153,7 @@ function productPageHTML(p, ml) {
   const rateHTML = rate
     ? `<button class="pdRate" type="button" data-scroll-to="pdReviews" aria-label="${esc(tn("pd.reviews", rate.n))}">${starsHTML(rate.avg)}<span class="pdRateN">(${rate.n})</span></button>`
     : "";
-  return `${back}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
+  return `${setBackHTML(p)}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
 <header class="pdHead"><h1 class="pdH1">${esc(p.name)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${sold ? rateHTML : ""}</header>
 <div class="pdGal${p.images?.length ? " hasPhoto" : ""}">
 ${galleryHTML(p)}
@@ -171,13 +165,14 @@ ${device ? "" : `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" r
 ${
   sold
     ? `<p class="pdSold">${t("pd.tempSold")}</p><div class="pdBuy" data-buy-anchor>${buyBtn}</div>`
-    : `<div class="pdQtyRow">${qtyHTML()}<div class="pdBuy" data-buy-anchor>${buyBtn}</div></div>${promoNoteHTML(p, { kit: !!kit })}`
+    : `<div class="pdQtyRow">${qtyHTML()}<div class="pdBuy" data-buy-anchor>${buyBtn}</div></div>${promoNoteHTML(p)}`
 }
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}
-${kit}${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), kit ? forms.filter(x => !kitIds.has(x.id)) : forms)}
+${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms)}
 </div>
 </article>
+${isPerfume(p) ? "" : setLinkHTML(p)}
 ${storyHTML(p, details)}
 <div class="pdBelow">
 <section class="hsec pdRevSec" id="pdReviews" data-pd-reviews>${pdReviewsHTML(p)}</section>
@@ -225,7 +220,6 @@ function renderProduct(id, params) {
   bindRails(root);
   bindStory(root);
   bindStages(root); // v48: viso kvapo rinkinio kortelė - bendra nuotrauka
-  $$(".pdKit[data-set]", root).forEach(box => syncSetPick(box, { animate: false })); // v68: rinkinys - sumos ir pakopos
   track("Peržiūrėjo kvapą", { kvapas: p.name });
   // Prilipusi pirkimo juosta (telefone ir kompiuteryje): kai pagrindinis mygtukas išslenka viršun
   buyObs?.disconnect();
