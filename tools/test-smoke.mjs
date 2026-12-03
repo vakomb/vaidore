@@ -547,10 +547,11 @@ async function run(viewport) {
   check(
     (await page.locator("#productRoot .pdSub").count()) === 0 &&
       (await page.locator("#productRoot .pdForms .pdLabel").textContent()) === "Tas pats kvapas kitomis formomis" &&
-      (await page.locator("#productRoot .formRow").count()) === 2 &&
+      (await page.locator("#productRoot .formRow").count()) === 1 &&
       (await page.locator('#productRoot .formRow a.formLink[href="kvepalai/vanor"]').count()) === 1 &&
-      (await page.locator("#productRoot .formRow .formLink .art img, #productRoot .formRow .formLink .art svg").count()) === 2,
-    "žvakės puslapis: be paantraštės (v48); „Tas pats kvapas kitomis formomis“ - 2 prekės su nuotraukomis (v25)"
+      (await page.locator("#productRoot .formRow .formLink .art img, #productRoot .formRow .formLink .art svg").count()) === 1 &&
+      (await page.locator("#productRoot .pdKit .setItem").count()) === 2,
+    "žvakės puslapis: be paantraštės (v48); kvapo rinkinys (žvakė + difuzorius, v68), „Tas pats kvapas kitomis formomis“ - tik kvepalai su nuotrauka"
   );
   // v29b: žvakės turinys - pagrindinės natos (pirmiausia su tikromis nuotraukomis), priežiūros žingsniai, saugos pastaba, kvapo linija
   check(
@@ -1541,7 +1542,7 @@ await run({ width: 1440, height: 900 });
   const on3 = await np.locator(".setLadder li.on").getAttribute("data-tier");
   const tot3 = await money("[data-set-total]");
   await np.locator('.setItem[data-set-item="difuzorius-testore"] .setCheck').click();
-  await np.waitForTimeout(100);
+  await np.waitForTimeout(700); // v68: suma „bėga“ iki naujos reikšmės (~0,4 s)
   const e2 = expect(unit("z", 1499, "zvakes"), unit("p", 1299, "purskikliai"));
   const tot2 = await money("[data-set-total]");
   check(
@@ -1604,35 +1605,60 @@ await run({ width: 1440, height: 900 });
     (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && (await np.locator("#productRoot .promoNotes li").count()) >= 1 && !(await np.locator("#productRoot .setBack").count()),
     "v40 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
   );
-  // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše): satinas, „Kvapo rinkinys“ ir
-  // nuolaida (rinkinio + įvesto kodo), pavadinimas, kas įeina, „Visi N gaminiai“, kaina su nuolaida; susietų prekių
-  // antraštė - kaip „Kvapo natos“
+  // v68: kvapo rinkinys prekės puslapyje - formų sąrašo vietoje (straipsnio viduje, po pirkimu), šviesi kortelė (be satino):
+  // „TESTORE kvapo rinkinys“ + „iki -N %“, studijinė nuotrauka, pakopų juosta, varnelės, suma su „Sutaupote“; atžymėjus -
+  // suma ir nuotrauka persiskaičiuoja, „Į krepšelį“ įdeda pažymėtus
   {
-    await np.locator("#productRoot .pdKit").scrollIntoViewIfNeeded();
-    const kit = await np.evaluate(() => {
-      const k = document.querySelector("#productRoot .pdKit");
-      const art = document.querySelector("#productRoot article.pd");
-      const font = el => el && ["fontSize", "fontWeight", "fontFamily", "letterSpacing"].map(x => getComputedStyle(el)[x]).join();
-      const tx = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
-      return {
-        outside: !!k && !art.contains(k) && !!(art.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING),
-        satin: getComputedStyle(k.querySelector(".pdKitBody")).backgroundImage.includes("gradient"),
-        eye: tx(k.querySelector(".pdKitEye")),
-        name: tx(k.querySelector(".pdKitName")),
-        li: [...k.querySelectorAll(".pdKitLi > span")].map(tx).join(),
-        count: tx(k.querySelector(".pdKitPrice small")),
-        total: tx(k.querySelector(".pdKitSum b")).replace(/\s/g, ""),
-        was: tx(k.querySelector(".pdKitSum s")).replace(/\s/g, ""),
-        cta: tx(k.querySelector(".pdKitCta")),
-        shots: k.querySelectorAll(".setShot:not(.off)").length,
-        same: font(document.querySelector("#productRoot .pdForms .pdLabel")) === font(document.querySelector("#productRoot .pdStory .pbT"))
-      };
+    await np.evaluate(() => {
+      localStorage.setItem("vaidore_cart_v1", "[]");
+      sessionStorage.removeItem("vd_set_picks");
+      localStorage.removeItem("vaidore_promo_v1");
     });
+    await open(np, N + "zvakes/zvake-testore");
+    await np.waitForSelector("#productRoot .pdKit [data-set-total]");
+    await np.locator("#productRoot .pdKit").scrollIntoViewIfNeeded();
+    await np.waitForTimeout(300);
+    const kitInfo = () =>
+      np.evaluate(() => {
+        const k = document.querySelector("#productRoot .pdKit");
+        const tx = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
+        return {
+          inside: !!k && !!k.closest("article.pd .pdInfo"),
+          forms: document.querySelectorAll("#productRoot .pdForms").length,
+          satin: getComputedStyle(k.querySelector(".kitCard")).backgroundImage.includes("gradient"),
+          title: tx(k.querySelector(".kitHead h2")),
+          chip: tx(k.querySelector(".kitChip")),
+          rows: [...k.querySelectorAll(".setItem .setItemTxt b")].map(tx).join(),
+          me: tx(k.querySelector(".setItem.me small")),
+          checked: k.querySelectorAll("[data-set-pick]:checked").length,
+          shots: k.querySelectorAll(".setShot:not(.off)").length,
+          total: tx(k.querySelector("[data-set-total]")).replace(/\s/g, ""),
+          was: tx(k.querySelector("[data-set-full]")).replace(/\s/g, ""),
+          save: tx(k.querySelector("[data-set-save]")),
+          dots: k.querySelectorAll(".setTrack [data-tier]").length,
+          on: k.querySelector(".setTrack li.on")?.dataset.tier || "",
+          more: k.querySelector(".kitMore")?.getAttribute("href"),
+          setNote: [...document.querySelectorAll("#productRoot .promoNotes b")].map(tx).includes("Kvapo rinkinys")
+        };
+      });
+    const k3 = await kitInfo();
+    const e3k = expect(unit("z", 1499, "zvakes"), unit("d", 1699, "difuzoriai"), unit("p", 1299, "purskikliai"));
     check(
-      kit.outside && kit.satin && /^Kvapo rinkinys-\d+ %$/.test(kit.eye) && kit.name === "TESTORE" && kit.li === "Namų kvapų difuzorius,Kvapni žvakė,Namų purškiklis" &&
-        kit.count === "Visi 3 gaminiai" && kit.was === eur(44.97) && Number(kit.eye.match(/(\d+) %/)[1]) === Math.round(100 - (parseFloat(kit.total.replace(",", ".")) / 44.97) * 100) &&
-        kit.cta === "Peržiūrėti rinkinį" && kit.shots === 3 && kit.same && (await noHScroll()),
-      `v60: rinkinio pasiūlymas po straipsniu - ${kit.eye} · ${kit.name} · ${kit.li} · ${kit.count} · ${kit.was} → ${kit.total}; antraštė kaip „Kvapo natos“ (${kit.same})`
+      k3.inside && k3.forms === 0 && !k3.satin && k3.title === "TESTORE kvapo rinkinys" && /^iki -\d+ %$/.test(k3.chip) && k3.rows.split(",").length === 3 && k3.me.includes("ši prekė") &&
+        k3.checked === 3 && k3.shots === 3 && k3.total === eur(e3k.total / 100) && k3.was === eur(44.97) && k3.save.startsWith("Sutaupote") && k3.dots === 2 && k3.on === "3" &&
+        k3.more === "rinkiniai/testore" && !k3.setNote && (await noHScroll()),
+      `v68: rinkinys prekės puslapyje - ${k3.title} (${k3.chip}) · ${k3.rows} · ${k3.was} → ${k3.total} · ${k3.save}; be formų sąrašo ir pasikartojančios nuolaidos`
+    );
+    await np.locator('#productRoot .pdKit .setItem[data-set-item="difuzorius-testore"] .setCheck').click();
+    await np.waitForTimeout(800);
+    const k2 = await kitInfo();
+    const e2k = expect(unit("z", 1499, "zvakes"), unit("p", 1299, "purskikliai"));
+    await np.click("#productRoot .pdKit [data-set-add]");
+    await np.waitForTimeout(300);
+    const kitCart = await np.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").map(l => l.id).sort().join());
+    check(
+      k2.checked === 2 && k2.shots === 2 && k2.total === eur(e2k.total / 100) && k2.on === "2" && kitCart === "purskiklis-testore,zvake-testore",
+      `v68: rinkinys prekės puslapyje - atžymėjus suma ${k2.total}, nuotraukoje 2, „Į krepšelį“ → ${kitCart}`
     );
   }
   await open(np, N + "en/scent-sets");
