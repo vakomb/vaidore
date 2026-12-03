@@ -96,7 +96,7 @@ function pointHTML(m, cur) {
   }
   const cancel = cur ? `<button class="dChange" type="button" data-lk-cancel>${t("common.cancel")}</button>` : "";
   // v42f: Omniva - išskleidžiama lentelė (be iššokančio lango): paieška, „Rasti artimiausius“, visas sąrašas
-  // v42h: DPD (Lietuva) - tokia pat lentelė (be „Rasti artimiausius“ - DPD sąraše koordinačių nėra)
+  // v42h: DPD (Lietuva; v59 - ir Latvija, Estija) - tokia pat lentelė (be „Rasti artimiausius“ - DPD sąraše koordinačių nėra)
   // v42j: visi vežėjai - vienodai: „Pasirinkite atsiėmimo punktą“ → išskleidžiama lentelė. Be sąrašo (LP Express) -
   // įrašytas pavadinimas / adresas pasirenkamas eilute po lauku (be paaiškinimo teksto)
   const manual = lockerManual(m);
@@ -106,7 +106,7 @@ function pointHTML(m, cur) {
 ${!manual && lockerNear(m) ? `<button class="dNear" type="button" data-lk-near>${glyph("pin")}<span>${t("locker.near")}</span></button>` : ""}</div><div class="dRes" id="lkRes" role="listbox" aria-live="polite"></div></div></div>`;
 }
 // v42j: be paštomatų sąrašo (LP Express; DPD - jei sąrašas neįsikėlė) - pavadinimas / adresas įrašomas ranka
-const lockerManual = m => !(lockerList(m) && !lk.fail[m?.carrier]);
+const lockerManual = m => !(lockerList(m) && !lk.fail[m?.carrier] && !lk.fail[`${m?.carrier}:${state.ship.country}`]);
 // Omniva rezultatai - piešiami tik sąraše (krepšelis nepersipiešia, žymeklis lieka lauke)
 async function drawLockers() {
   const res = $("#lkRes");
@@ -138,8 +138,22 @@ async function drawLockers() {
     if (!res.isConnected) return;
   }
   const all = lk.lists[carrier].filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
+  // v59: šios šalies paštomatų sąraše nėra (pvz. sena kopija) - DPD / LP Express paštomatas įrašomas ranka
+  if (!all.length && carrier !== "omniva") {
+    lk.fail[`${carrier}:${state.ship.country}`] = true;
+    return drawLockers();
+  }
   const words = fold(q.value.trim()).split(/\s+/).filter(Boolean).map(stem);
-  const list = words.length ? all.filter(l => words.every(w => l.ix.includes(w))) : lk.near || [];
+  // v59: ieškant pirmiau tie, kurių miestas (paskui pavadinimas) prasideda paieškos žodžiu - „tartu“ → Tartu, ne „Tartu mnt“ kitur
+  const lead = words[0] || "";
+  const rank = l => (fold(l.city).startsWith(lead) ? 0 : fold(l.name).startsWith(lead) ? 1 : 2);
+  const list = words.length
+    ? all
+        .filter(l => words.every(w => l.ix.includes(w)))
+        .map((l, i) => [rank(l), i, l])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        .map(x => x[2])
+    : lk.near || [];
   // be paieškos - visas šalies sąrašas pagal miestą (slenkamas lentelėje)
   const shown = words.length || lk.near ? list : [...all].sort((a, b) => a.city.localeCompare(b.city, LOCALE) || a.name.localeCompare(b.name, LOCALE));
   const cap = words.length || lk.near ? 30 : 600;
