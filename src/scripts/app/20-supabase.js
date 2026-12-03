@@ -282,7 +282,7 @@ async function refreshCatalog({ rerender = true } = {}) {
     const json = JSON.stringify(c);
     if (json === lastCatalogJson) return false;
     lastCatalogJson = json;
-    // v50 / v69: gauti duomenys lyginami su paskutiniais gautais (CAT_SIG - 03-catalog.js), ne su papildytu CAT
+    // v50 / v70: gauti duomenys lyginami su paskutiniais gautais (CAT_SIG - 03-catalog.js), ne su papildytu CAT
     const changed = catalogSig(c) !== CAT_SIG;
     if (!auth.isAdmin) store.set(CATALOG_KEY, { at: Date.now(), c });
     if (!changed) return false;

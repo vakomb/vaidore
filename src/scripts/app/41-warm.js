@@ -1,4 +1,4 @@
-// 40 - nuotraukos horizontaliose eilėse iš anksto (v69). Kortelių nuotraukos turi loading="lazy", bet eilėje, kuri slenka į
+// 41 - nuotraukos horizontaliose eilėse iš anksto (v70). Kortelių nuotraukos turi loading="lazy", bet eilėje, kuri slenka į
 // šoną (karuselės, plytelės, prekės nuotraukos), naršyklė (ypač iPhone Safari) jas pradeda krauti tik kortelei jau
 // pasirodžius - braukiant matėsi tušti langeliai. Kai eilė priartėja prie ekrano, iš anksto įkeliamos matomos ir kelios
 // kitos kortelės; slenkant eile - vis kelios į priekį. Nuotraukos tos pačios (tas pats failas ir kokybė), keičiasi tik

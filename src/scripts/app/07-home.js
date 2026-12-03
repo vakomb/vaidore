@@ -302,7 +302,7 @@ function bindRails(root = document) {
   bindStages(root); // v40: kvapo rinkinių bendros nuotraukos (31-discover.js)
   bindEdges(root); // v37: rodyklės kairėje / dešinėje kompiuteryje (32-edges.js)
   railFx(root); // v51: įslinkimas, užuomina telefone, tempimas pele (37-rails.js)
-  warmScrollers(root); // v69: kitų kortelių nuotraukos iš anksto (40-warm.js)
+  warmScrollers(root); // v70: kitų kortelių nuotraukos iš anksto (41-warm.js)
 }
 document.addEventListener("click", e => {
   const b = e.target instanceof Element && e.target.closest("[data-rail-step]");
