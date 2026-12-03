@@ -144,15 +144,17 @@ function productPageHTML(p, ml) {
     accHTML("truck", t("pd.shipReturns"), ship)
   ].join("");
   const sizeLab = unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size");
+  // v56: įvertinimas - kainos eilutėje dešinėje: žvaigždutės ir „(N)“ (kaip kortelėse); paspaudus - į atsiliepimus
+  const rateHTML = rate
+    ? `<button class="pdRate" type="button" data-scroll-to="pdReviews" aria-label="${esc(tn("pd.reviews", rate.n))}">${starsHTML(rate.avg)}<span class="pdRateN">(${rate.n})</span></button>`
+    : "";
   return `${setBackHTML(p)}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
-<header class="pdHead"><h1 class="pdH1">${esc(p.name)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${
-    rate ? `<p class="pdRate">${starsHTML(rate.avg)}<button class="linkBtn" type="button" data-scroll-to="pdReviews">${tn("pd.reviews", rate.n)}</button></p>` : ""
-  }</header>
+<header class="pdHead"><h1 class="pdH1">${esc(p.name)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${sold ? rateHTML : ""}</header>
 <div class="pdGal${p.images?.length ? " hasPhoto" : ""}">
 ${galleryHTML(p)}
 </div>
 <div class="pdInfo">
-${sold ? "" : `<div class="pdPriceRow"><div class="pdPrice">${priceBlockHTML(p, ml)}</div><span class="pdVat">${t("pd.vat")}</span></div>`}
+${sold ? "" : `<div class="pdPriceRow"><div class="pdPrice">${priceBlockHTML(p, ml)}</div><span class="pdVat">${t("pd.vat")}</span>${rateHTML}</div>`}
 ${descHTML(p)}
 ${device ? "" : `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" role="radiogroup" aria-label="${sizeLab}">${sizes.map(sizeBtn).join("")}</div>`}
 ${

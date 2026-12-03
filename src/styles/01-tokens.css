@@ -41,6 +41,11 @@
      ne mažiau 14:1 net ant šviesiausios klostės. */
   /* v45d: kategorijų plytelės - šviesi „studijos“ grindų šviesa po prekėmis (nuotraukų baltas fonas susilieja - multiply) */
   --tile-studio: radial-gradient(120% 70% at 50% 100%, #efebe5 0%, #f7f5f1 45%, #ffffff 80%);
+  /* v56: kategorijų plytelės - nuotrauka per visą plytelę, apačioje tamsus perėjimas po baltu pavadinimu */
+  --tile-shade: linear-gradient(to top, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.4) 26%, rgba(0, 0, 0, 0.08) 48%, rgba(0, 0, 0, 0) 62%);
+  --tile-text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
+  --tile-line: rgba(255, 255, 255, 0.75);
+  --tile-hover-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
   --satin-base: #0d0d0d;
   --satin-gold: rgba(212, 175, 55, 0.35);
   --satin-gold-hi: rgba(236, 208, 132, 0.62);

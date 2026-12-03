@@ -270,9 +270,9 @@ async function run(viewport) {
       const gap = first.getBoundingClientRect().top - sec.getBoundingClientRect().bottom;
       const name = sec.querySelector(".tile .tileName").getBoundingClientRect();
       const art = sec.querySelector(".tile .tileArt").getBoundingClientRect();
-      return name.bottom <= art.top + 1 && Math.abs(gap) < 1;
+      return name.top >= art.top + art.height * 0.5 && name.bottom <= art.bottom + 1 && Math.abs(gap) < 1;
     }),
-    "pradžia (v45): pirmas prekių skyrius iškart po kategorijomis; kategorijų pavadinimai virš paveikslų"
+    "pradžia (v45/v56): pirmas prekių skyrius iškart po kategorijomis; pavadinimas - ant nuotraukos apačioje"
   );
   if (mobile && viewport.width < 700) {
     const tl = await page.evaluate(() => {
@@ -280,9 +280,15 @@ async function run(viewport) {
       const a = document.querySelector("#homeTiles .tileArt").getBoundingClientRect();
       return { full: t.filter(r => r.left >= 0 && r.right <= innerWidth + 0.5).length, ratio: a.height / a.width };
     });
-    check(tl.full === 1 && tl.ratio > 1 && tl.ratio < 1.15, `pradžia telefone (v32e): didelė kategorijos kortelė (+ kitos dalis), beveik kvadratinė (${tl.full}, ${tl.ratio.toFixed(2)})`);
+    check(tl.full === 1 && Math.abs(tl.ratio - 1.25) < 0.02, `pradžia telefone (v32e/v56): didelė kategorijos kortelė (+ kitos dalis), nuotrauka 4:5 (${tl.full}, ${tl.ratio.toFixed(2)})`);
   }
   check((await page.locator("#homeRails .band").count()) >= 4, "pradžia: skyriai juostose (naujienos, moterims, vyrams, unisex)");
+  if (viewport.width < 700) {
+    const one = await page.evaluate(() =>
+      [...document.querySelectorAll("#homeRails .bandLine")].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight) * 1.5)
+    );
+    check(one, "v56: skyrių paantraštės telefone - vienoje eilutėje");
+  }
   const noteOk = await page.evaluate(async () => {
     const el = document.querySelector("#topNoteTxt");
     const bar = document.querySelector("#topNote");
@@ -1025,6 +1031,14 @@ async function run(viewport) {
     "natos: nuotrauka iš natų bibliotekos (Vanilė)"
   );
   check(await until(async () => (await v.page.locator("[data-pd-reviews]").isVisible()) && (await v.page.locator("[data-pd-reviews]").textContent()).includes("Ona K.")), "kvapo atsiliepimai");
+  check(
+    await v.page.evaluate(() => {
+      const r = document.querySelector("#productRoot .pdPriceRow .pdRate");
+      const row = document.querySelector("#productRoot .pdPriceRow")?.getBoundingClientRect();
+      return !!r && /^\(\d+\)$/.test(r.querySelector(".pdRateN").textContent) && Math.abs(r.getBoundingClientRect().right - row.right) < 2 && !document.querySelector("#productRoot .pdHead .pdRate");
+    }),
+    "v56: įvertinimas - kainos eilutėje dešinėje, „(N)“"
+  );
   await open(v.page, `${B}kvepalai`);
   const g = v.page.locator('#shopGrid .card:has(a[href="kvepalai/safrane"])');
   check((await g.locator(".cardPrice s").count()) === 1 && (await g.locator(".cardPrice .sale").count()) === 1 && (await g.locator(".salePill").count()) === 1, "akcija: perbraukta sena kaina, raudona kaina, žymė „Akcija“");

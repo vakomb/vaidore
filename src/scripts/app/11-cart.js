@@ -335,6 +335,12 @@ function bindCart() {
     const ship = tx?.closest("[data-ship]");
     if (ship) {
       lk.edit = false;
+      // v56: paspaudus jau pasirinktą vežėją - atžymima (rūšis lieka, galima rinktis kitą)
+      const cur = curMethod();
+      if (cur?.id === ship.dataset.ship) {
+        shipKindUI = isLocker(cur) ? "locker" : "courier";
+        return setShip(null);
+      }
       setShip(ship.dataset.ship);
       if (needLocker() && !shipLocker()) focusPoint();
       return;
@@ -344,6 +350,11 @@ function bindCart() {
     if (kb) {
       const want = kb.dataset.shipKind === "locker";
       const cur = curMethod();
+      // v56: paspaudus jau pasirinktą rūšį (Atsiėmimo punktas / Kurjeris) - atžymima kartu su vežėju
+      if (kb.getAttribute("aria-checked") === "true") {
+        shipKindUI = null;
+        return setShip(null);
+      }
       shipKindUI = kb.dataset.shipKind;
       // v42b: atsiėmimo punktas - iškart atidaromas paštomato pasirinkimas
       if (cur && isLocker(cur) === want) return want && needLocker() && !shipLocker() ? focusPoint() : undefined;
