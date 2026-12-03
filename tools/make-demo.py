@@ -470,7 +470,7 @@ def candle_all(items):
     kr, br = np.polyfit(rows, [np.where(up[y])[0].max() for y in rows], 1)
     xl = lambda y: kl * y + bl + 2
     xr = lambda y: kr * y + br - 2
-    yb = round(0.845 * S)
+    yb = round(0.85 * S)
     a = np.zeros((S, S), np.float32)
     xs = np.arange(S) + 0.5
     for y in range(np.where(up.any(1))[0].min(), yb):
@@ -482,7 +482,14 @@ def candle_all(items):
         else:
             l, r = xl(y) - 2, xr(y) + 3
         a[y] = np.clip(np.minimum(xs - l, r - xs) + 0.5, 0, 1)
-    a = round_bottom(a, (xl(yb) + xr(yb)) / 2 + 0.5, (xr(yb) - xl(yb) + 5) / 2, yb, round(0.035 * S))
+    # dugnas - elipsės lankas (stiklinė iš viršaus, kaip viršutinis kraštas): viduryje žemiausia, šonuose - aukščiau;
+    # lanko liestinė šonuose stati, todėl šonai į dugną pereina be kampų
+    bcx, bhalf = (xl(yb) + xr(yb)) / 2 + 0.5, (xr(yb) - xl(yb) + 5) / 2
+    bb = 0.042 * S
+    u = np.clip((xs - bcx) / bhalf, -1, 1)
+    botx = yb - bb * (1 - np.sqrt(1 - u * u))
+    yy = np.arange(S)[:, None] + 0.5
+    a *= np.clip(botx[None, :] - yy + 0.5, 0, 1)
     label = ((A.max(-1) < 70).mean(0) >= 0.8) & (a > 0.5)
     label = ero(dil(label, 4), 4)
     ys, xs_ = np.where(label)
@@ -513,28 +520,39 @@ def candle_all(items):
         lab_med[ry : B + 1, x1 + 2 : W - 3] = black
         lab_med[fy - 1 : fy + 2, x0 : x1 + 1] = gold
         lab_med[fy + 2 : B + 1, 3 : W - 3] = black
-    return dict(a=a, xl=xl, xr=xr, yb=yb, lab=(lx0, ly0, lx1, ly1), lh=lh, lab_med=lab_med, ll=ll, lr=lr)
+    return dict(a=a, xl=xl, xr=xr, yb=yb, botx=botx, lab=(lx0, ly0, lx1, ly1), lh=lh, lab_med=lab_med, ll=ll, lr=lr)
 
 
 def r_candle(own, geo):
     xl, xr, yb, (lx0, ly0, lx1, ly1), lh = geo["xl"], geo["xr"], geo["yb"], geo["lab"], geo["lh"]
+    botx = geo["botx"]
     rgb = own.copy()
     yy, xx = np.mgrid[0:S, 0:S]
     keepm = (yy >= ly0) & (yy < ly1 - 2) & (xx >= np.polyval(geo["ll"], yy) - 0.5) & (xx <= np.polyval(geo["lr"], yy) + 0.5)
     yr = ly0 - round(0.02 * S)  # švari juosta virš etiketės
-    ref = own[yr].copy()
+    ref = np.median(own[yr - 4 : yr + 1], 0)
     y0 = round(0.46 * S)
+    syn = np.zeros_like(own)
     for y in range(y0, yb):
         xa, xb = xl(y), xr(y)
         x = np.arange(max(0, int(np.floor(xa)) - 3), min(S, int(np.ceil(xb)) + 4))
         u = np.clip((x - xa) / (xb - xa), 0, 1)
         srcx = np.clip(np.round(xl(yr) + u * (xr(yr) - xl(yr))).astype(int), 0, S - 1)
         f = (y - y0) / (yb - y0)
-        k = 1 - 0.1 * f * f - (0.18 * (y - (yb - 0.018 * S)) / (0.018 * S) if y > yb - 0.018 * S else 0)
-        syn = ref[srcx] * k
-        keep = keepm[y, x]
-        w = min(1.0, (y - y0) / (0.04 * S))
-        rgb[y, x] = np.where(keep[:, None], rgb[y, x], rgb[y, x] * (1 - w) + syn * w)
+        # švelniai tamsėja žemyn, prie dugno (elipsės lanko) - apvalumo šešėlis
+        t = np.clip((y - (botx[x] - 0.03 * S)) / (0.03 * S), 0, 1)
+        k = 1 - 0.07 * f * f - 0.2 * t * t * (3 - 2 * t)
+        syn[y, x] = ref[srcx] * k[:, None]
+    # sava nuotrauka paliekama ten, kur matosi tas pats korpusas (tikras šešėliavimas), kitur - atkurta
+    zone = np.zeros((S, S), bool)
+    zone[y0:yb] = True
+    zone &= ~keepm
+    near = (np.abs(own - syn).max(-1) < 20) & zone & (yy < botx[None, :] - 6)
+    near = dil(ero(near, 6), 2)  # tik didelės vientisos sritys (ne žiedlapių kraštai)
+    m = cv2.GaussianBlur(near.astype(np.float32), (0, 0), 3)
+    w = np.clip((yy - y0) / (0.04 * S), 0, 1)  # pradžioje - sava nuotrauka
+    m = np.maximum(m, 1 - w)
+    rgb = np.where(zone[..., None], rgb * m[..., None] + syn * (1 - m[..., None]), rgb)
     # etiketės apačia - visų žvakių dažniausia reikšmė (ten vienodos, pavadinimas aukščiau)
     sl = (slice(ly1 - lh, ly1 + 1), slice(lx0, lx1 + 1))
     rgb[sl] = np.where(keepm[sl][..., None], geo["lab_med"], rgb[sl])
