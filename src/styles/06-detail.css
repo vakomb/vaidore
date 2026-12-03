@@ -636,10 +636,13 @@
   color: #000;
 }
 .accBody {
-  padding: 0 0 22px 42px;
   font-size: 18px;
   line-height: 1.6;
   color: var(--text);
+}
+/* Įtrauka - tik prekės išskleidžiamoms dalims (paskyros turinys #accBody turi tą pačią klasę - telefone buvo pasislinkęs į dešinę) */
+.acc > .accBody {
+  padding: 0 0 22px 42px;
 }
 .accBody p + p {
   margin-top: 6px;
