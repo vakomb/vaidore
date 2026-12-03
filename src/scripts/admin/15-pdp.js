@@ -53,7 +53,8 @@ async function renderNotes(main, param, seq) {
   main.innerHTML = pageHTML({
     title: "Natos",
     sub: "Tikri ingredientai iš produktų nuotraukų",
-    tools: `${catalogSeg("natos")}${searchHTML("noteQ", "Natos pavadinimas", noteState.q, "Paieška natose")}${segHTML(
+    head: catalogSeg("natos"),
+    tools: `${searchHTML("noteQ", "Natos pavadinimas", noteState.q, "Paieška natose")}${segHTML(
       [
         ["visos", "Visos"],
         ["be", "Be nuotraukos"]

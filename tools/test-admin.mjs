@@ -187,18 +187,18 @@ check(await until(() => sb.calls.some(c => c.body?.action === "restock-notify" &
 await rowAct(page, '.axCell[data-pid="aurum"]', "visible");
 check(await until(() => sb.db.products.find(p => p.id === "aurum").visible === false), "produktas paslėptas iškart");
 check(await toastHas(page, "Atšaukti") || true, "paslėpus - „Atšaukti“ pranešime");
-await page.click('[data-pf="paslepti"]');
-check((await prodRows()) === 1, "filtras „Paslėpti“");
-await page.click('[data-pf="visi"]');
-await page.fill("#prodQ", "tabako");
-check((await prodRows()) >= 1 && (await page.locator('.axCell[data-pid="vanor"]').count()) === 1, "paieška pagal natą");
-await page.fill("#prodQ", "");
-// Filtrai (v20): Kategorija, Originalas, Kam, Kvapo šeima, Kolekcija - pasirenkama apatiniame lape
+// Filtrai (v20; v62 - ir „Būsena“): Būsena, Originalas, Kam, Kvapo šeima, Kolekcija - pasirenkama apatiniame lape
 const facet = async (k, v) => {
   await page.click(`#prodFacets [data-facet="${k}"]`);
   await page.click(`#sheetBody [data-sheet-act="${v}"]`);
   await page.waitForTimeout(250);
 };
+await facet("status", "v:paslepti");
+check((await prodRows()) === 1, "filtras „Būsena“: Paslėpti");
+await facet("status", "__all");
+await page.fill("#prodQ", "tabako");
+check((await prodRows()) >= 1 && (await page.locator('.axCell[data-pid="vanor"]').count()) === 1, "paieška pagal natą");
+await page.fill("#prodQ", "");
 check((await page.locator("#prodFacets [data-facet]").allTextContents()).join("|").includes("Originalas"), "produktų filtrai: „Originalas“ ir kiti");
 await facet("gender", "v:unisex");
 check((await prodRows()) === cat.products.filter(p => p.gender === "unisex").length && (await page.locator('#prodFacets [data-facet="gender"].on').textContent()) === "Unisex", "filtras „Kam“: Unisex");
@@ -657,6 +657,106 @@ await page.click('.axSave[form="scentForm"]');
 check(await until(() => sb.db.scents.find(x => x.id === "my-pink")?.mood_title === "Rožių sodas"), "kvapas: nuotaikos juostos šūkis išsaugotas");
 await page.waitForFunction(() => !document.querySelector('.axSave[form="scentForm"].loading'));
 
+// v62: masinis redagavimas - žymėjimas (kaip iOS), laukai (išsaugomi paskyroje), „Visiems“ (akcija %), likutis,
+// klaidos, išsaugojimas, „Atšaukti“; visa kategorija - „Redaguoti visus“
+await page.evaluate(() => localStorage.removeItem("vaidore_admin_bulk_v1"));
+await go(page, "admin/kvapai");
+await page.click("[data-sel-toggle]");
+check((await page.locator("#prodSelBar").isVisible()) && (await page.locator("#admSelInsp.empty").count()) === 1 && (await page.locator("[data-sel-all]").count()) === 1, "„Pasirinkti“ - žymėjimo režimas: „Žymėti visus“, juosta, dešinėje suvestinė");
+await page.click('.axCell[data-pid="arven"] .axRow');
+await page.click('.axCell[data-pid="aurum"] .axRow');
+check((await page.locator("#prodSelN").textContent()) === "Pažymėta: 2" && (await page.locator("#admSelInsp h2").first().textContent()) === "2 produktai", "pažymėti 2 produktai - juosta ir suvestinė");
+check(page.url().endsWith("/admin/kvapai") && (await page.locator('.axCell[data-pid="arven"]').getAttribute("aria-selected")) === "true", "žymint produktas neatidaromas, eilutė pažymėta");
+await page.keyboard.press(`${process.platform === "darwin" ? "Meta" : "Control"}+a`);
+check(await until(async () => (await page.locator("#prodSelN").textContent()) === `Pažymėta: ${await prodRows()}`), "Ctrl+A - pažymėti visi");
+await page.keyboard.press("Escape");
+check(await until(() => page.locator("#prodSelBar").isHidden()), "Esc - žymėjimas baigtas");
+await page.click('.axCell[data-pid="arven"] .axRow', { modifiers: ["Control"] });
+await page.click('.axCell[data-pid="aurum"] .axRow', { modifiers: ["Control"] });
+check((await page.locator("#prodSelN").textContent()) === "Pažymėta: 2" && page.url().endsWith("/admin/kvapai"), "Ctrl+spustelėjimas - žymima be „Pasirinkti“");
+await shot(page, "pazymeti");
+await page.click("[data-bulk-sel-insp]");
+await page.waitForURL(/\/admin\/masinis\?ids=arven,aurum$/);
+await page.waitForSelector("#bkGrid .bkRow");
+check((await page.locator("#bkGrid .bkRow").count()) === 2, "masinis redagavimas: 2 produktai");
+const bkOn = async () => (await page.locator(".bkChip.on").evaluateAll(els => els.map(e => e.dataset.bkChip))).join();
+check((await bkOn()) === "name,price,stock" && (await page.locator("#bkGrid .bkHc[data-f]").evaluateAll(els => els.map(e => e.dataset.f))).join() === "price,stock", "numatyti laukai: Pavadinimas, Kaina, Likutis");
+await page.click('[data-bk-chip="tagline"]');
+check(await until(async () => (await page.locator('#bkGrid .bkHc[data-f="tagline"]').count()) === 1), "pridėtas laukas „Šūkis“ - naujas stulpelis");
+await page.click("[data-bk-fields]");
+await page.click('#sheetBody label:has([data-bk-pick="gender"])');
+await page.keyboard.press("Escape");
+check(await until(async () => (await page.locator('#bkGrid .bkHc[data-f="gender"]').count()) === 1), "laukų sąrašas: „Kam skirta“ įjungta");
+check(
+  await until(() => {
+    const pr = sb.db.profiles.find(x => x.id === ADMIN.id)?.admin_prefs?.bulk?.fields || [];
+    return pr.includes("tagline") && pr.includes("gender");
+  }),
+  "pasirinkti laukai išsaugoti paskyroje (profiles.admin_prefs)"
+);
+// Akcija -20 % visiems
+const prices0 = Object.fromEntries(["arven", "aurum"].map(id => [id, structuredClone(sb.db.products.find(x => x.id === id).sizes)]));
+const r2 = n => Math.round(n * 100) / 100;
+const sale20 = sz => sz.map(x => {
+  const reg = x.was != null && x.was > x.price ? x.was : x.price;
+  return { price: Math.min(r2(reg * 0.8), r2(reg - 0.01)), was: reg };
+});
+await page.click('.bkColAll[data-bk-mass="price"]');
+await page.fill('#sheetBody input[name="pct"]', "20");
+await page.click("#sheetBody button[type=submit]");
+check(await until(async () => (await page.locator('#bkGrid .bkCell.chg[data-f="price"]').count()) === 2), "„Visiems“ - akcija 20 %: pakeistos abiejų kainos (pažymėta)");
+check((await page.locator("[data-bk-save]").textContent()) === "Išsaugoti (2)" && (await page.locator("[data-bk-revert]").isVisible()), "„Išsaugoti (2)“ ir „Atšaukti visus“");
+await page.fill('.bkRow[data-id="arven"] .bkCell[data-f="stock"] input', "7");
+// Klaida - neišsaugoma, eilutė pažymima; pataisius - žymė dingsta
+const aurumP = await page.locator('.bkRow[data-id="aurum"] [data-bi="price"]').first().inputValue();
+await page.fill('.bkRow[data-id="aurum"] [data-bi="price"] >> nth=0', "0");
+await page.click("[data-bk-save]");
+check(await until(async () => (await page.locator("#bkErr").isVisible()) && (await page.locator('.bkRow.bad[data-id="aurum"]').count()) === 1), "kaina 0 - klaida, eilutė pažymėta raudonai");
+check(sb.db.products.find(x => x.id === "arven").stock === 5, "su klaida - niekas neišsaugota");
+await page.fill('.bkRow[data-id="aurum"] [data-bi="price"] >> nth=0', aurumP);
+check(await until(async () => (await page.locator(".bkRow.bad").count()) === 0), "pataisius - klaidos žymė dingsta iškart");
+await shot(page, "masinis");
+await page.click("[data-bk-save]");
+check(
+  await until(() => {
+    const a = sb.db.products.find(x => x.id === "arven");
+    const b = sb.db.products.find(x => x.id === "aurum");
+    const same = (p, id) => JSON.stringify(p.sizes.map(x => ({ price: x.price, was: x.was }))) === JSON.stringify(sale20(prices0[id]));
+    return a.stock === 7 && same(a, "arven") && same(b, "aurum");
+  }),
+  "išsaugota: akcija -20 % (sena kaina - įprasta), likutis 7"
+);
+check(await until(async () => (await page.locator("#bkDone").isVisible()) && (await page.locator("[data-bk-save]").textContent()) === "Išsaugoti"), "po išsaugojimo - „Išsaugota: 2 produktai“, be neišsaugotų");
+await page.click("[data-bk-undo]");
+check(
+  await until(() => {
+    const a = sb.db.products.find(x => x.id === "arven");
+    return a.stock === 5 && JSON.stringify(a.sizes.map(x => x.price)) === JSON.stringify(prices0.arven.map(x => x.price)) && JSON.stringify(sb.db.products.find(x => x.id === "aurum").sizes.map(x => x.price)) === JSON.stringify(prices0.aurum.map(x => x.price));
+  }),
+  "„Atšaukti“ - grąžintos buvusios kainos ir likutis"
+);
+// Laukai lieka ir kitą kartą - net kitame įrenginyje (be localStorage - iš paskyros)
+await page.evaluate(() => localStorage.removeItem("vaidore_admin_bulk_v1"));
+await page.reload();
+await page.waitForSelector("#bkGrid .bkRow");
+check((await bkOn()) === "name,price,stock,tagline,gender", "kitą kartą (kitame įrenginyje) - tie patys laukai");
+await page.click("[data-bk-fields]");
+await page.click("#sheetBody [data-bk-def]");
+await page.keyboard.press("Escape");
+check(await until(async () => (await bkOn()) === "name,price,stock" && JSON.parse(await page.evaluate(() => localStorage.getItem("vaidore_admin_bulk_v1"))).fields.join() === "name,price,stock"), "„Numatytieji“ - vėl Pavadinimas, Kaina, Likutis");
+// Visa kategorija: juosta „Kvepalai“ → „Redaguoti visus“
+await page.click('a.axBack[href="admin/kvapai"]');
+await page.waitForSelector("#prodTypes [data-ptype]");
+await page.click('#prodTypes [data-ptype="kvepalai"]');
+const nZv = sb.db.products.filter(x => (x.type || "kvepalai") === "kvepalai").length;
+check(await until(async () => (await prodRows()) === nZv), `kategorijų juosta: Kvepalai (${nZv})`);
+await page.click("[data-bulk-all]");
+await page.waitForURL(/\/admin\/masinis\?kategorija=kvepalai$/);
+check(await until(async () => (await page.locator("#bkGrid .bkRow").count()) === nZv), "„Redaguoti visus“ - visa kategorija masiniame redagavime");
+await page.click('a.axBack[href="admin/kvapai"]');
+await page.waitForSelector("#prodTypes [data-ptype]");
+await page.click('#prodTypes [data-ptype=""]');
+
 // Kategorijos
 await go(page, "admin/kategorijos");
 await page.click('[data-taxo-new="categories"]');
@@ -961,6 +1061,22 @@ for (const sec of ["admin", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/van
   await shot(page, `tel-${sec.replace(/\//g, "-")}`);
 }
 check(await page.locator(".axSave").isVisible(), "telefone - „Išsaugoti“ navigacijos juostoje");
+// v62 telefone: žymint - juosta „Redaguoti“ vietoj skirtukų; masinis redagavimas - kortelės, telpa ekrane
+await page.goto(`${BASE}admin/kvapai`);
+await settled(page);
+await page.click("[data-sel-toggle]");
+await page.click('.axCell[data-pid="arven"] .axRow');
+await page.click('.axCell[data-pid="vanor"] .axRow');
+check(await until(async () => (await page.locator("#prodSelBar").isVisible()) && !(await page.locator(".axTabs").isVisible()) && (await page.locator("#prodSelN").textContent()) === "Pažymėta: 2"), "telefone - žymint apačioje juosta „Redaguoti“ vietoj skirtukų");
+await shot(page, "tel-pazymeti");
+await page.click("#prodSelBar [data-bulk-sel]");
+await page.waitForSelector("#bkGrid .bkRow");
+check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0 && (await page.locator("#bkMass [data-bk-mass]").count()) >= 3 && (await page.locator(".axTabs").isVisible()), "telefone - masinis redagavimas: kortelės, „Keisti visiems“, telpa ekrane");
+await shot(page, "tel-masinis");
+await page.click('.bkRow[data-id="arven"] .bkCell[data-f="stock"] [data-bstep="1"]');
+check(await until(async () => (await page.locator('.bkRow[data-id="arven"] .bkCell.chg[data-f="stock"]').count()) === 1), "telefone - likutis „+“ mygtuku");
+await page.click("[data-bk-revert]");
+check(await until(async () => (await page.locator("[data-bk-revert]").isHidden())), "„Atšaukti visus“ - pakeitimai atšaukti");
 check((await page.locator(".axTabs .axTab").count()) === 5 && (await page.locator(".axTabs").isVisible()) && !(await page.locator(".axSide").isVisible()), "telefone - 5 skirtukai apačioje (Šiandien, Užsakymai, Katalogas, Rinkodara, Daugiau), be šoninio meniu");
 // v61: Rinkodara - nuolaidos, vitrina, naujienlaiškis viename ekrane; nuolaidos - „‹ Rinkodara“
 await page.click('.axTab[data-tab="rinkodara"]');

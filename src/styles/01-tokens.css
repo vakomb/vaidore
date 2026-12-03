@@ -193,6 +193,20 @@
   --ax-chart: #111111;
   --ax-chart-soft: #d9d9de;
   --ax-chart-today: #b8913f;
+  /* v62: katalogas - žymėjimas (kaip iOS, prekės ženklo juoda) ir masinis redagavimas (lentelė, pakeisti langeliai) */
+  --ax-chip: #ffffff;
+  --ax-chip-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --ax-check-off: #c7c7cc;
+  --ax-sel-row: rgba(17, 17, 17, 0.05);
+  --ax-selbar-h: 64px;
+  --ax-grid-head: #f7f7f9;
+  --ax-grid-line: #ececf0;
+  --ax-cell-fill: rgba(118, 118, 128, 0.08);
+  --ax-chg-bg: #fff7dc;
+  --ax-chg-dot: #e0a200;
+  --ax-sticky-shadow: 8px 0 12px -10px rgba(15, 23, 42, 0.28);
+  --ax-ok-soft: #e9f7ee;
+  --ax-warn-soft: #fff4e5;
   /* Šešėliai - daugiasluoksniai, labai švelnūs; be rėmelių (žiedas - šešėliu, kad niekas nepasislinktų) */
   --elev-1: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -6px rgba(15, 23, 42, 0.08);
   --elev-2: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 28px -10px rgba(15, 23, 42, 0.16);

@@ -53,7 +53,7 @@ async function renderScents(main, param, seq) {
   const rows = await loadScents(true);
   if (stale(seq)) return;
   if (rows === null) {
-    main.innerHTML = pageHTML({ title: "Kvapai", tools: catalogSeg("kvapu-sarasas"), body: noScentsTable() });
+    main.innerHTML = pageHTML({ title: "Kvapai", head: catalogSeg("kvapu-sarasas"), body: noScentsTable() });
     return;
   }
   mountScentsList(main);
@@ -64,7 +64,8 @@ function scentsListHTML(skeleton) {
     title: "Kvapai",
     titleId: !isSplit() || !A.param,
     actions: barLink("plus", "Naujas kvapas", "admin/kvapu-sarasas/naujas"),
-    tools: `${catalogSeg("kvapu-sarasas")}${searchHTML("scentQ", "Pavadinimas, originalas, nata", scentState.q, "Paieška kvapuose")}`,
+    head: catalogSeg("kvapu-sarasas"),
+    tools: searchHTML("scentQ", "Pavadinimas, originalas, nata", scentState.q, "Paieška kvapuose"),
     body: `<div id="scentList">${skeleton ? loading(8) : ""}</div><p class="igFoot">Vienas kvapas - keli produktai (kvepalai, difuzorius, žvakė, aliejus).</p>`
   });
 }

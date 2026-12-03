@@ -19,8 +19,8 @@ const TAXO = {
 const taxoState = { categories: [], families: [], counts: { categories: new Map(), families: new Map() } };
 
 async function renderCategories(main, _param, seq) {
-  const tools = catalogSeg("kategorijos");
-  main.innerHTML = pageHTML({ title: "Kategorijos", tools, body: loading(6) });
+  const head = catalogSeg("kategorijos");
+  main.innerHTML = pageHTML({ title: "Kategorijos", head, body: loading(6) });
   const [categories, families, links, products] = await Promise.all([
     sbRest("categories?select=*&order=sort.asc,name.asc"),
     sbRest("families?select=*&order=sort.asc,name.asc"),
@@ -57,7 +57,7 @@ async function renderCategories(main, _param, seq) {
       )
     )
     .join("");
-  main.innerHTML = pageHTML({ title: "Kategorijos", tools, body });
+  main.innerHTML = pageHTML({ title: "Kategorijos", head, body });
   hydrateIcons(main);
   main.addEventListener("click", e => {
     const t = e.target instanceof Element ? e.target : null;

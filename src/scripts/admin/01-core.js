@@ -34,7 +34,13 @@ Object.assign(VD.GLYPH, {
   megaphone: '<path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l9 4.5V4L7 8.5H5.5A1.5 1.5 0 0 0 4 10z"/><path d="M7 15.5 8.5 20M19 9.5a3.2 3.2 0 0 1 0 5"/>',
   tiles: '<rect x="3.5" y="5" width="7.5" height="14" rx="2"/><rect x="13" y="5" width="7.5" height="6" rx="2"/><rect x="13" y="13" width="7.5" height="6" rx="2"/>',
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
-  receipt: '<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>'
+  receipt: '<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+  // v62: masinis redagavimas - laukų stulpeliai, pažymėjimas, rikiavimas
+  columns: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M9.5 5v14M14.5 5v14"/>',
+  bulk: '<rect x="8" y="8" width="12" height="12" rx="2.6"/><path d="M16 4.5H7a2.5 2.5 0 0 0-2.5 2.5v9"/><path d="M11 14h6M14 11v6"/>',
+  "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8 5.4-5.6"/>',
+  sort: '<path d="M7.5 5v14M4.5 16l3 3 3-3M16.5 19V5M13.5 8l3-3 3 3"/>',
+  undo: '<path d="M8.5 6.5 4.5 10.5l4 4"/><path d="M4.5 10.5h10a5 5 0 0 1 0 10h-3"/>'
 });
 // Spalvotos ikonos (v61): kiekviena ikona turi savo spalvą (tonas), visur vienodą. Spalvos - 01-tokens.css (--ax-ic-*).
 const ICO_TONE = {
@@ -42,7 +48,8 @@ const ICO_TONE = {
   mail: "blue", star: "yellow", bell: "teal", users: "teal", gear: "gray", clock: "brown", truck: "green", gift: "pink", doc: "blue",
   card: "indigo", globe: "teal", home: "orange", image: "orange", heart: "pink", tiles: "teal", megaphone: "red", upload: "blue",
   eye: "black", check: "green", phone: "green", copy: "gray", user: "blue", search: "gray", plus: "black", logout: "red", more: "blue",
-  receipt: "orange", refresh: "blue", ext: "gray", edit: "indigo", camera: "gray", return: "red", locker: "green", pin: "red", info: "blue"
+  receipt: "orange", refresh: "blue", ext: "gray", edit: "indigo", camera: "gray", return: "red", locker: "green", pin: "red", info: "blue",
+  bulk: "purple", columns: "indigo", sort: "gray", undo: "gray"
 };
 const toneOf = (ico, tone = "") => tone || ICO_TONE[ico] || "gray";
 const icoHTML = (ico, tone = "", cls = "") => `<span class="axIco${cls ? ` ${cls}` : ""}" data-tone="${toneOf(ico, tone)}">${glyph(ico)}</span>`;
@@ -52,7 +59,7 @@ const icoHTML = (ico, tone = "", cls = "") => `<span class="axIco${cls ? ` ${cls
 const NAV = {
   siandien: { name: "Šiandien", href: "admin", ico: "chart", tone: "black" },
   uzsakymai: { name: "Užsakymai", href: "admin/uzsakymai", ico: "box", tone: "orange", count: "orders" },
-  produktai: { name: "Produktai", href: "admin/kvapai", ico: "tag", tone: "purple", words: "kvepalai prekės" },
+  produktai: { name: "Produktai", href: "admin/kvapai", ico: "tag", tone: "purple", words: "kvepalai prekės", also: "admin/masinis" },
   kvapai: { name: "Kvapai", href: "admin/kvapu-sarasas", ico: "drop", tone: "pink", words: "originalai" },
   kategorijos: { name: "Kategorijos", href: "admin/kategorijos", ico: "grid", tone: "indigo", words: "kolekcijos kvapo šeimos" },
   natos: { name: "Natos", href: "admin/natos", ico: "leaf", tone: "green", words: "ingredientai nuotraukos" },
@@ -76,6 +83,8 @@ const SECTIONS = {
   "": { tab: "siandien", name: "Šiandien", render: (m, p, s) => renderOverview(m, p, s) },
   uzsakymai: { tab: "uzsakymai", name: "Užsakymai", split: true, render: (m, p, s) => renderOrders(m, p, s) },
   kvapai: { tab: "katalogas", name: "Produktai", split: true, render: (m, p, s) => renderProducts(m, p, s) },
+  // v62: masinis redagavimas (21-bulk.js) - visame plote, kompiuteryje kaip lentelė
+  masinis: { tab: "katalogas", name: "Masinis redagavimas", fill: true, render: (m, p, s) => renderBulk(m, p, s) },
   "kvapu-sarasas": { tab: "katalogas", name: "Kvapai", split: true, render: (m, p, s) => renderScents(m, p, s) },
   kategorijos: { tab: "katalogas", name: "Kategorijos", render: (m, p, s) => renderCategories(m, p, s) },
   natos: { tab: "katalogas", name: "Natos", render: (m, p, s) => renderNotes(m, p, s) },
@@ -236,10 +245,11 @@ function barHTML({ title = "", back = null, actions = "" } = {}) {
     "chev-left"
   )}<span></span></button></div><p class="axBarT" aria-hidden="true">${esc(title)}</p><div class="axBarR">${actions}</div></header>`;
 }
-function pageHTML({ title, back = null, actions = "", tools = "", body = "", sub = "", cls = "", titleId = true }) {
+// head - papildomas turinys po antrašte (nuslenka kartu su ja, pvz. katalogo perjungiklis); tools - prilipę įrankiai
+function pageHTML({ title, back = null, actions = "", tools = "", body = "", sub = "", head = "", cls = "", titleId = true }) {
   return `<div class="axPage${cls ? ` ${cls}` : ""}">${barHTML({ title, back, actions })}<div class="axBody"><div class="axHead"><h1 class="axLarge"${titleId ? ' id="admTitle"' : ""}>${esc(title)}</h1>${
     sub ? `<p class="axSub">${sub}</p>` : ""
-  }</div>${tools ? `<div class="axTools">${tools}</div>` : ""}${body}</div></div>`;
+  }${head}</div>${tools ? `<div class="axTools">${tools}</div>` : ""}${body}</div></div>`;
 }
 const saveBtn = ({ form = "", label = "Išsaugoti", always = false, attrs = "" } = {}) =>
   `<button class="axSave" type="${form ? "submit" : "button"}"${form ? ` form="${form}"` : ""}${always ? "" : " data-dirty disabled"}${attrs ? ` ${attrs}` : ""}>${esc(label)}</button>`;
@@ -749,7 +759,7 @@ function sideHTML() {
         .map(id => {
           const n = NAV[id];
           const sub = SIDE_SUB[id];
-          const isOn = on(n.match || n.href);
+          const isOn = on(n.match || n.href) || (!!n.also && on(n.also));
           const state = isOn && (!sub || cur === n.href) ? ' aria-current="page"' : isOn ? ' aria-expanded="true"' : "";
           const item = `<a class="axNavItem" href="${n.href}" data-nav${state}>${icoHTML(n.ico, n.tone, "sm")}<span>${esc(n.name)}</span>${n.count ? countBadge(n.count) : ""}</a>`;
           const subHTML =
@@ -790,6 +800,11 @@ function render(sub = "") {
   const secId = SECTIONS[parts[0] || ""] ? parts[0] || "" : "";
   const sec = SECTIONS[secId];
   const prevSec = A.sec;
+  // Žymėjimas (v62) lieka tik produktų sąraše ir masiniame redagavime; kitur - baigiamas
+  if (prodState.selecting && secId !== "kvapai" && secId !== "masinis") {
+    prodState.selecting = false;
+    prodState.sel.clear();
+  }
   A.sec = secId;
   A.param = parts.slice(1).join("/");
   A.path = ["admin", ...parts].join("/");
@@ -810,6 +825,8 @@ function render(sub = "") {
     main = m;
   }
   $(".ax", root).classList.toggle("isSplit", !!(sec.split && isSplit()));
+  $(".ax", root).classList.toggle("isFill", !!(sec.fill && isSplit()));
+  $(".ax", root).classList.toggle("axSelecting", secId === "kvapai" && prodState.selecting);
   document.title = `${sec.name} | Administravimas`;
   try {
     const p = sec.render(main, A.param, A.seq);
@@ -829,8 +846,9 @@ function fail(main, err) {
     body: emptyBox("Nepavyko įkelti", errText(err), `<button class="btn primary" type="button" onclick="location.reload()">Perkrauti</button>`)
   });
 }
-// Pasikeitus pločiui (pvz. pasukus planšetę) - vienas ar du stulpeliai
+// Pasikeitus pločiui (pvz. pasukus planšetę) - vienas ar du stulpeliai; masinis redagavimas - lentelė ar kortelės
 splitMQ.addEventListener("change", () => {
+  $(".ax")?.classList.toggle("isFill", !!(SECTIONS[A.sec]?.fill && isSplit()));
   if (document.documentElement.classList.contains("isAdmin") && $("#admMain") && SECTIONS[A.sec]?.split && !A.dirty) {
     A.sec = "__";
     render(location.pathname.split("/admin")[1]?.replace(/^\//, "") || "");
@@ -843,6 +861,8 @@ document.addEventListener(
   e => {
     const a = e.target instanceof Element && e.target.closest("a[data-nav]");
     if (!a || !A.dirty || !document.documentElement.classList.contains("isAdmin")) return;
+    // ⌘ / Ctrl / Shift - naujas skirtukas arba žymėjimas sąraše (v62), ne išėjimas
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a.target === "_blank") return;
     if (!window.confirm("Yra neišsaugotų pakeitimų. Išeiti neišsaugojus?")) {
       e.preventDefault();
