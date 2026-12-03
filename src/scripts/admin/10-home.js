@@ -237,7 +237,7 @@ function linkOptions(cur, empty = "Pagal šabloną") {
     .join("")}<option value="__custom"${sel(cur && !known)}>Kitas adresas…</option>`;
 }
 function thumbHTML(bg, list, image, focus) {
-  return `<span class="heThumb">${image ? `<img src="${esc(image)}" alt="" style="object-position:${esc(focus || "50% 50%")}" />` : VD.stageHTML(bg, list)}</span>`;
+  return `<span class="heThumb">${image ? `<img ${VD.imgAttrs(image, "80px")} alt="" style="object-position:${esc(focus || "50% 50%")}" />` : VD.stageHTML(bg, list)}</span>`;
 }
 // Sąrašo eilutė: ⋮⋮ (eilė), miniatiūra, pavadinimas, jungiklis „Rodoma“, „›“
 function heRowHTML({ kind, id, thumb: th = "", title, sub, on, cls = "" }) {

@@ -45,7 +45,7 @@ async function renderCategories(main, _param, seq) {
                 kind === "families"
                   ? `<span class="admFam" style="background:${esc(VD.FAMILY_LOOK?.[x.id]?.tint || "#F6F7F9")}">${familyIco(x.id)}</span>`
                   : x.image
-                    ? `<img class="admCatImg" src="${esc(x.image)}" alt="" loading="lazy" />`
+                    ? `<img class="admCatImg" ${VD.imgAttrs(x.image, "40px")} alt="" loading="lazy" />`
                     : `<span class="axIco" data-tone="indigo">${glyph("grid")}</span>`,
               title: `${esc(x.name)}${x.visible === false ? ` ${pillHTML("paslėpta")}` : ""}`,
               sub: esc(x.description || x.hint || ""),
