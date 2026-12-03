@@ -177,7 +177,7 @@
 }
 .pdH1 {
   max-width: 100%;
-  font-size: clamp(30px, 8.6vw, 37px); /* v55b: vardas be rūšies - stambesnis */
+  font-size: clamp(26px, 7.4vw, 32px);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: 0.02em;
