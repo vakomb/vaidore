@@ -1271,23 +1271,16 @@ button.axRow:active {
   outline-offset: 2px;
 }
 
-/* Vidiniai ekranai (push / pop) */
-.axIn {
-  animation: axPush 0.34s var(--spring);
-}
-.axBackIn {
-  animation: axPop 0.34s var(--spring);
+/* Vidiniai ekranai (push / pop): judesys - Web Animations (01-core.js slidePane, v66); kadre, kai ekranai sukeičiami,
+   juostos perėjimai išjungti (.axSnap), kad pavadinimas ir fonas nemirksėtų */
+.axSnap > .axBar,
+.axSnap > .axBar .axBarT {
+  transition: none !important;
 }
 @keyframes axPush {
   from {
     opacity: 0;
     transform: translateX(28px);
-  }
-}
-@keyframes axPop {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
   }
 }
 
@@ -2785,8 +2778,6 @@ button.axRow:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .axIn,
-  .axBackIn,
   .axSkelRow i,
   .axSkelRow b,
   .axSkelRow s {
@@ -2806,7 +2797,7 @@ button.axRow:active {
 }
 /* Telefone, kai rašoma, skirtukų juosta paslepiama - klaviatūra ir juosta neuždengia lauko */
 @media (max-width: 699.98px) {
-  .ax:has(.axMain input:not([type="checkbox"]):not([type="color"]):focus, .axMain textarea:focus) .axTabs {
+  .ax.axTyping .axTabs {
     opacity: 0;
     pointer-events: none;
     transform: translateY(calc(100% + 24px));
