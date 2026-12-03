@@ -382,7 +382,7 @@ async function run(viewport) {
     a.map(s => [!!s.querySelector(".bandBox .band"), !!s.querySelector(".bandSub .bandLine"), !!s.querySelector(".bandSub .bandMore[href]"), getComputedStyle(s.querySelector(".bandSub")).backgroundColor !== getComputedStyle(s.querySelector(".band")).backgroundColor])
   );
   check(heads.length && heads.every(h => h.every(Boolean)), "pradžia: kiekviename skyriuje - juosta, paantraštė baltame fone ir „Peržiūrėti viską“");
-  check((await page.locator("#homeRails .bandMore span").first().evaluate(el => getComputedStyle(el, "::after").animationName)) === "bandSweep", "pradžia: „Peržiūrėti viską“ - judantis pabraukimas (transform, v51c)");
+  check((await page.locator("#homeRails .bandMore span").first().evaluate(el => getComputedStyle(el, "::after").animationName)).startsWith("bandSweep"), "pradžia: „Peržiūrėti viską“ - judantis pabraukimas (transform, v51c; v56 - bandSweep / bandSweepB)");
   // v32c: nuotrauka → pavadinimas → originalas → kaina, vardas nekartojamas
   const top = await page.locator("#homeRails .rail .card").first().evaluate(c => [c.firstElementChild.classList.contains("art"), c.querySelectorAll(".cardName").length, c.querySelector(".cardHead").getBoundingClientRect().top >= c.querySelector(".art").getBoundingClientRect().bottom]);
   check(top[0] && top[1] === 1 && top[2], `pradžia: pavadinimas po nuotrauka (${top.join(", ")})`);
