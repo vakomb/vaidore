@@ -6,6 +6,66 @@
 // Atsakymas { url } - Stripe Checkout puslapis (kortelė, Apple Pay, Google Pay; adresas - jei ne paštomatas).
 // v41: ui: "elements" - jei administravime įjungta, atsakymas { ui: "elements", client_secret, pk } - apmokėjimas
 // pačioje parduotuvėje (34-pay.js); { hosted: true } - visada Stripe puslapis (atsarginis kelias).
+// v67 (greitis): paspaudus „Apmokėti saugiai“ Stripe puslapis atsidaro iškart - sesija sukuriama IŠ ANKSTO, kai krepšelio
+// puslapyje viskas pasirinkta (šalis, būdas, paštomatas, telefonas): `prepCheckout` (po 0,5 s ramybės, mygtuką palietus - iškart).
+// Paspaudus naudojama ta pati sesija (vieną kartą), jei krepšelis, pristatymas, kodas ir paskyra nepasikeitė (`ckSig`) ir ji ne senesnė
+// nei 10 min. (Stripe langas galioja 35 min.); kitaip - nauja. Nepanaudota sesija tiesiog nustoja galioti (Stripe mokėjimo
+// nesukuria, kol pirkėjas nemoka). Kartu iš anksto prisijungiama prie checkout.stripe.com (`preconnectStripe`).
+const CK_REUSE_MS = 10 * 60 * 1000;
+const CK_MAX_PREP = 8; // daugiausia išankstinių sesijų per puslapio atidarymą
+const ck = { sig: "", at: 0, p: null, n: 0, timer: 0 };
+function checkoutReady() {
+  return !!(SB && state.cart.length && state.ship.country && shipMethods().length && curMethod() && !(needLocker() && (!shipLocker() || !state.ship.phone)));
+}
+function checkoutBody(inShop) {
+  return {
+    lang: LANG,
+    items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : l.gift ? { id: l.id, ml: l.ml, qty: 1, gift: l.gift } : { id: l.id, ml: l.ml, qty: l.qty })),
+    code: promoCodes()[0] || undefined,
+    shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker(), phone: needLocker() ? state.ship.phone : undefined },
+    gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
+    site: SITE_ROOT.replace(/\/$/, ""),
+    ...(inShop ? { ui: "elements" } : {})
+  };
+}
+const ckSig = body => JSON.stringify([auth.user?.id || "", body]);
+async function checkoutRequest(body) {
+  const res = await sbFn("shop/checkout", { method: "POST", body: JSON.stringify(body) });
+  return { res, data: await res.json().catch(() => ({})) };
+}
+let stripePreconnected = false;
+function preconnectStripe() {
+  if (stripePreconnected) return;
+  stripePreconnected = true;
+  for (const href of ["https://checkout.stripe.com", "https://js.stripe.com"]) {
+    const l = document.createElement("link");
+    l.rel = "preconnect";
+    l.href = href;
+    document.head.append(l);
+  }
+}
+function prepCheckout(now = false) {
+  clearTimeout(ck.timer);
+  if (!checkoutReady() || ui.view !== "cart") return;
+  preconnectStripe();
+  if (ck.n >= CK_MAX_PREP || navigator.connection?.saveData || !navigator.onLine) return;
+  const go = () => {
+    if (!checkoutReady() || ui.view !== "cart" || document.hidden) return;
+    const body = checkoutBody(!!SB);
+    const sig = ckSig(body);
+    if (ck.p && ck.sig === sig && Date.now() - ck.at < CK_REUSE_MS) return;
+    ck.n++;
+    ck.sig = sig;
+    ck.at = Date.now();
+    ck.p = checkoutRequest(body).catch(() => null);
+  };
+  if (now) go();
+  else ck.timer = setTimeout(go, 500);
+}
+// Grįžus iš Stripe mygtuku „Atgal“ (puslapis iš naršyklės talpyklos) - mygtukas ne „kraunasi“
+addEventListener("pageshow", e => {
+  if (e.persisted && ui.view === "cart" && $("#payBtn.loading")) renderCart();
+});
 async function startCheckout(btn, { hosted = false } = {}) {
   if (!state.cart.length) return;
   if (!state.ship.country) {
@@ -46,19 +106,17 @@ async function startCheckout(btn, { hosted = false } = {}) {
   btn.classList.add("loading");
   btn.innerHTML = `<span class="spin"></span>${t("checkout.connecting")}`;
   try {
-    const res = await sbFn("shop/checkout", {
-      method: "POST",
-      body: JSON.stringify({
-        lang: LANG,
-        items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : l.gift ? { id: l.id, ml: l.ml, qty: 1, gift: l.gift } : { id: l.id, ml: l.ml, qty: l.qty })),
-        code: promoCodes()[0] || undefined,
-        shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker(), phone: needLocker() ? state.ship.phone : undefined },
-        gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
-        site: SITE_ROOT.replace(/\/$/, ""),
-        ...(inShop ? { ui: "elements" } : {})
-      })
-    });
-    const data = await res.json().catch(() => ({}));
+    clearTimeout(ck.timer);
+    const body = checkoutBody(inShop);
+    const sig = ckSig(body);
+    // v67: iš anksto sukurta sesija (jei tas pats krepšelis) - Stripe atsidaro be laukimo; nepavyko - nauja užklausa
+    // Sesija panaudojama vieną kartą (grįžus atgal - ruošiama nauja)
+    const pre = ck.p && ck.sig === sig && Date.now() - ck.at < CK_REUSE_MS ? ck.p : null;
+    ck.p = null;
+    let r = pre ? await pre : null;
+    // naudojamas tik paruoštas Stripe puslapis (url); parduotuvės langas (elements) - visada nauja sesija
+    if (!r?.res.ok || !r.data?.url) r = await checkoutRequest(body);
+    const { res, data } = r;
     if (res.ok && data.ui === "elements" && data.client_secret && data.pk) {
       btn.classList.remove("loading");
       btn.innerHTML = label;

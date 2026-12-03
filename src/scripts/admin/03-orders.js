@@ -14,7 +14,12 @@ const findOrder = key => ordersState.list.find(o => o.ref === key || o.id === ke
 
 async function loadOrders(force = false) {
   if (!force && ordersState.list.length && Date.now() - ordersState.at < 30000) return ordersState.list;
-  ordersState.list = (await sbRest("orders?select=*&order=created_at.desc&limit=1000")) || [];
+  const list = (await sbRest("orders?select=*&order=created_at.desc&limit=1000")) || [];
+  // v66: sąrašas perpiešiamas tik jei duomenys tikrai pasikeitė (kitaip - nemirksi miniatiūros ir eilutės)
+  const sig = JSON.stringify(list);
+  ordersState.changed = sig !== ordersState.sig;
+  ordersState.sig = sig;
+  ordersState.list = list;
   ordersState.at = Date.now();
   return ordersState.list;
 }
@@ -30,7 +35,7 @@ async function renderOrders(main, param, seq) {
       if (!cached) await loadOrders(true);
       if (stale(seq)) return;
       mountOrdersList(list);
-      if (cached) loadOrders(true).then(() => !stale(seq) && paintOrders());
+      if (cached) loadOrders(true).then(() => !stale(seq) && ordersState.changed && paintOrders());
     }
     if (!param) {
       detail.innerHTML = detailEmpty("box", "Pasirinkite užsakymą");
@@ -51,7 +56,7 @@ async function renderOrders(main, param, seq) {
   hydrateIcons(main);
   if (ordersState.list.length) {
     mountOrdersList(main);
-    loadOrders(true).then(() => !stale(seq) && paintOrders());
+    loadOrders(true).then(() => !stale(seq) && ordersState.changed && paintOrders());
   } else {
     await loadOrders(true);
     if (stale(seq)) return;
@@ -242,6 +247,7 @@ async function setOrderStatus(o, status) {
   const patch = { status, ...(status === "delivered" ? { delivered_at: new Date().toISOString() } : {}) };
   const [row] = (await sbRest(`orders?id=eq.${o.id}`, { method: "PATCH", body: patch, prefer: "return=representation" })) || [];
   Object.assign(o, row || patch);
+  ordersState.sig = "";
 }
 function openShipSheet(o) {
   openSheet({
@@ -259,6 +265,7 @@ function openShipSheet(o) {
       const tracking = form.elements.tracking.value.trim();
       const d = await shopAdmin({ action: "ship", order_id: o.id, tracking });
       Object.assign(o, { status: "shipped", tracking: tracking || null, shipped_at: new Date().toISOString() });
+      ordersState.sig = "";
       closeSheet();
       toast(d.mailed ? "Išsiųsta - pirkėjui išsiųstas laiškas" : "Pažymėta išsiųstu (laiškas nesiųstas)", { icon: "truck", ms: 3600 });
       repaintOrder(o);
@@ -289,6 +296,7 @@ function openRefundSheet(o) {
       const d = await shopAdmin({ action: "refund", order_id: o.id, amount: cents });
       o.amount_refunded = (Number(o.amount_refunded) || 0) + cents;
       if (!d.partial) o.status = "refunded";
+      ordersState.sig = "";
       closeSheet();
       toast(`Grąžinama ${centsEur(cents)} - bankas perves per 5-10 d.`, { icon: "return", ms: 4200 });
       repaintOrder(o);

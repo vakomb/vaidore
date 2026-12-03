@@ -52,7 +52,6 @@ const SHAPES = [
   ["round", "Apvalus"],
   ["square", "Kvadratinis"]
 ];
-const BADGES = ["", "Populiaru", "Naujiena", "Riboto leidimo"];
 // Forma pagal kategoriją (v15, minimalistinė): pavyzdžiai laukuose ir pavadinimai - kiekvienam prekės tipui savi
 const TYPE_FORM = {
   kvepalai: { name: "VANOR", tagline: "Ryto gaiva ant baltųjų rožių", desc: "Kaip kvapas atsiskleidžia, kam ir kada tinka", inci: "Ingredientai (INCI)", inciPh: "Alcohol Denat., Parfum, Aqua…", notes: "Natos" },
@@ -88,6 +87,10 @@ async function loadProducts(force = false) {
     sbRest("product_categories?select=product_id,category_id").catch(() => []),
     sbRest("categories?select=id,name&order=sort.asc").catch(() => [])
   ]);
+  // v66: sąrašas perpiešiamas tik jei duomenys tikrai pasikeitė (kitaip - nemirksi miniatiūros)
+  const sig = JSON.stringify([rows, links, cats]);
+  prodState.changed = sig !== prodState.sig;
+  prodState.sig = sig;
   prodState.rows = rows || [];
   prodState.cats = cats || [];
   prodState.pcats = new Map();
@@ -112,7 +115,7 @@ async function renderProducts(main, param, seq) {
       if (!cached) await loadProducts(true);
       if (stale(seq)) return;
       mountProductsList(list);
-      if (cached) loadProducts(true).then(() => !stale(seq) && paintProducts());
+      if (cached) loadProducts(true).then(() => !stale(seq) && prodState.changed && paintProducts());
     } else markCurrent(list, param ? `admin/kvapai/${param}` : "");
     if (!param) {
       detail.innerHTML = prodState.selecting ? selInspectorHTML() : detailEmpty("tag", "Pasirinkite produktą arba sukurkite naują");
@@ -126,7 +129,7 @@ async function renderProducts(main, param, seq) {
   hydrateIcons(main);
   if (prodState.rows.length) {
     mountProductsList(main);
-    loadProducts(true).then(() => !stale(seq) && paintProducts());
+    loadProducts(true).then(() => !stale(seq) && prodState.changed && paintProducts());
   } else {
     await loadProducts(true);
     if (stale(seq)) return;
@@ -575,6 +578,7 @@ async function selDo(k) {
     try {
       await runPool(ids, id => sbRest(`products?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }));
       prodState.rows = prodState.rows.filter(p => !ids.includes(p.id));
+      prodState.sig = "";
       setSelecting(false);
       await catalogChanged(`Ištrinta: ${nProducts(ids.length)}`);
     } catch (err) {
@@ -613,6 +617,7 @@ async function patchProduct(id, patch) {
   if (!row) throw new Error("Produktas nerastas arba neturite teisių");
   const i = prodState.rows.findIndex(p => p.id === id);
   if (i >= 0) prodState.rows[i] = row;
+  prodState.sig = "";
   return row;
 }
 // Greiti veiksmai sąraše: likutis (langas), rodyti / slėpti (iškart, su „Atšaukti“), pažymėti, atidaryti parduotuvėje
@@ -716,7 +721,6 @@ const blankProduct = () => ({
   scent_id: null,
   sample: 4.9,
   look: { liquid: "#E8D9C4", tint: "#F7F1E8", cap: "gold", shape: "rect" },
-  badge: "Naujiena",
   rank: 100,
   added: new Date().toISOString().slice(0, 10),
   stock: null,
@@ -774,8 +778,9 @@ async function renderProductEdit(main, id, seq) {
   const n = p.notes || {};
   const opt = (v, label, cur) => `<option value="${esc(v)}"${sel(String(cur) === String(v))}>${esc(label)}</option>`;
   const tf = TYPE_FORM[p.type || "kvepalai"] || TYPE_FORM.kvepalai;
+  // v65: kiekviena vidinio ekrano eilutė - su spalvota ikona (kaip iOS „Nustatymai“)
   const sumRow = (pane, title, cls = "", attrs = "") =>
-    `<button class="axRow${cls ? ` ${cls}` : ""}" type="button" data-push="${pane}" ${attrs}><span class="axRowTxt"><b${pane === "natos" ? ' data-tf="notes"' : ""}>${title}</b></span><span class="axVal axSum" data-sum="${pane}"></span><span class="axChev">${glyph(
+    `<button class="axRow${cls ? ` ${cls}` : ""}" type="button" data-push="${pane}" ${attrs}>${icoHTML(...(PANE_ICO[pane] || ["doc", "blue"]))}<span class="axRowTxt"><b${pane === "natos" ? ' data-tf="notes"' : ""}>${title}</b></span><span class="axVal axSum" data-sum="${pane}"></span><span class="axChev">${glyph(
       "chev-right"
     )}</span></button>`;
   const body = `<form class="admForm prodForm" id="prodForm" novalidate>
@@ -801,17 +806,16 @@ ${groupHTML(
   { head: "Prekė" }
 )}
 <h2 class="igHead" id="sizesHead">Kaina</h2>
-<div class="ig"><div class="admSizes" id="sizesBox"></div>${fieldHTML("Mėginukas 2 ml, €", `<input name="sample" inputmode="decimal" value="${esc(dec(p.sample))}" placeholder="0" />`, { cls: "perfOnly" })}${fieldHTML(
-    "Likutis, vnt.",
-    `<input name="stock" type="number" inputmode="numeric" min="0" step="1" value="${p.stock ?? ""}" placeholder="Neribotas" />`
-  )}</div>
+<div class="ig"><div class="admSizes" id="sizesBox"></div>${fieldHTML("Mėginukas 2 ml, €", `<input name="sample" inputmode="decimal" value="${esc(dec(p.sample))}" placeholder="0" />`, { cls: "perfOnly" })}</div>
 <p class="igFoot" id="sizesNote">Sena kaina - tik akcijai (mažiausia per 30 d.)</p>
 ${groupHTML(
-  `<label class="axField axSwitchRow"><span>Rodomas parduotuvėje</span><input type="checkbox" name="visible" class="admSwitchInp"${attr(p.visible !== false, "checked")} /></label>${fieldHTML(
-    "Žymė",
-    `<select name="badge">${BADGES.map(b => opt(b, b || "Be žymės", p.badge || "")).join("")}</select>`
-  )}`,
-  { head: "Rodymas" }
+  `<div class="axField axStepper prodStock"><span>Likutis, vnt.</span><span class="axStep"><button type="button" class="roundBtn" data-stock-step="-1" aria-label="Mažiau">${glyph("minus")}</button><input name="stock" type="number" inputmode="numeric" min="0" step="1" value="${
+    p.stock ?? ""
+  }" placeholder="∞" aria-label="Likutis, vnt." /><button type="button" class="roundBtn" data-stock-step="1" aria-label="Daugiau">${glyph("plus")}</button></span></div><label class="axField axSwitchRow"><span>Rodomas parduotuvėje</span><input type="checkbox" name="visible" class="admSwitchInp"${attr(
+    p.visible !== false,
+    "checked"
+  )} /></label>`,
+  { head: "Sandėlis ir rodymas", foot: "Likutis tuščias (∞) - neribotas; 0 - „Laikinai išparduota“." }
 )}
 <div class="ig">${sumRow("aprasymas", "Aprašymas")}${sumRow("natos", esc(tf.notes), "scentOnly")}${"attrs" in p ? sumRow("savybes", "Savybės", "", 'id="attrsRow"') : ""}${sumRow("spalvos", "Spalvos")}${
     cats.length ? sumRow("kolekcijos", "Kolekcijos", "scentOnly") : ""
@@ -964,6 +968,12 @@ ${isNew ? afPaneHTML(ed, opt) : ""}
       return imageAction(ed, form, i, im.dataset.img);
     }
     if (t?.closest("[data-prod-delete]")) deleteProduct(ed.p);
+    const st = t?.closest("[data-stock-step]");
+    if (st) {
+      const inp = form.elements.stock;
+      inp.value = String(Math.max(0, (inp.value.trim() === "" ? 0 : Number(inp.value) || 0) + Number(st.dataset.stockStep)));
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     const pick = t?.closest("[data-pick-type]");
     if (pick && form.elements.type.value !== pick.dataset.pickType) {
       form.elements.type.value = pick.dataset.pickType;
@@ -1024,13 +1034,15 @@ function paintSums(form) {
 // Talpos: kvepalams - fiksuotos (VD.BOTTLE_ML: 33 ir 100 ml); difuzoriams ir aliejams - dvi eilutės su laisvu tūriu (ml),
 // žvakėms - svoris (g, sizes[].unit = "g"), elektriniam difuzoriui - viena eilutė „1 vnt.“ (unit = "vnt").
 // Kiekvienai - kaina ir sena kaina; tuščia kaina - ta talpa neparduodama
+// Kaina formoje - visada su centais („29,90“, ne „29,9“)
+const money2 = v => (v === "" || v == null || !Number.isFinite(Number(String(v).replace(",", "."))) ? "" : Number(String(v).replace(",", ".")).toFixed(2).replace(".", ","));
 const formType = form => form.elements.type?.value || "kvepalai";
 function paintSizes(form, sizes) {
   const type = formType(form);
   const perf = type === "kvepalai";
   const unit = type === "zvakes" || type === "vaskai" ? "g" : "ml";
-  const price = s => `<label class="field"><span>Kaina, €</span><input inputmode="decimal" data-size-price value="${esc(dec(s.price ?? ""))}" placeholder="-" /></label>
-<label class="field"><span>Sena, €</span><input inputmode="decimal" data-size-was value="${esc(dec(s.was ?? ""))}" placeholder="-" /></label>`;
+  const price = s => `<label class="field"><span>Kaina, €</span><input inputmode="decimal" data-size-price value="${esc(money2(s.price))}" placeholder="-" /></label>
+<label class="field"><span>Sena, €</span><input inputmode="decimal" data-size-was value="${esc(money2(s.was))}" placeholder="-" /></label>`;
   const free = [...sizes.filter(s => s.ml !== "" && s.ml != null), {}, {}].slice(0, 2);
   if (!perf && !free[0].ml) free[0] = { ...free[0], ml: 100 };
   $("#sizesBox", form).innerHTML = perf
@@ -1158,7 +1170,6 @@ function readProduct(ed, form) {
     look: { liquid: f.liquid.value, tint: f.tint.value, cap: f.cap.value, shape: f.shape.value },
     images: ed.images,
     visible: f.visible.checked,
-    badge: f.badge.value || null,
     rank: Math.round(Number(f.rank.value) || 100),
     added: f.added.value || new Date().toISOString().slice(0, 10)
   };
@@ -1220,6 +1231,7 @@ async function saveProduct(ed, form) {
   const i = prodState.rows.findIndex(x => x.id === saved.id);
   if (i >= 0) prodState.rows[i] = saved;
   else prodState.rows.push(saved);
+  prodState.sig = "";
   paintProducts();
   await catalogChanged(ed.isNew ? "Produktas sukurtas" : "Išsaugota");
   if (wasStock === 0 && saved.stock !== 0) offerRestockNotify(saved);
@@ -1236,6 +1248,7 @@ async function deleteProduct(p) {
     await sbRest(`products?id=eq.${encodeURIComponent(p.id)}`, { method: "DELETE" });
     A.dirty = false;
     prodState.rows = prodState.rows.filter(x => x.id !== p.id);
+    prodState.sig = "";
     paintProducts();
     await catalogChanged("Produktas ištrintas");
     navigate("admin/kvapai", { replace: true });
@@ -1496,10 +1509,34 @@ async function createScent(ed, row) {
 }
 
 // ── Kategorijos pasirinkimas (naujas produktas) ir forma pagal kategoriją ──
+// v65: naujam produktui - visos kategorijos matomos iškart (plytelės su spalvotomis ikonomis, kaip iOS), ne slenkama eilė
+const TYPE_PICK_ICO = {
+  kvepalai: ["drop", "purple"],
+  difuzoriai: ["leaf", "green"],
+  zvakes: ["spark", "orange"],
+  aliejai: ["drop", "teal"],
+  "elektriniai-difuzoriai": ["home", "blue"],
+  purskikliai: ["spark", "pink"],
+  "automobiliu-kvapai": ["car", "indigo"],
+  vaskai: ["box", "yellow"],
+  aromalempos: ["home", "brown"]
+};
+// Vidinių ekranų eilučių ikonos
+const PANE_ICO = {
+  aprasymas: ["doc", "blue"],
+  natos: ["leaf", "green"],
+  savybes: ["edit", "indigo"],
+  spalvos: ["drop", "pink"],
+  kolekcijos: ["grid", "indigo"],
+  puslapis: ["image", "orange"],
+  anglu: ["globe", "teal"],
+  isamiau: ["gear", "gray"]
+};
 function typePickHTML(cur) {
-  return `<div class="typePick" role="radiogroup" aria-label="Kategorija">${VD.TYPES.map(
-    t => `<button type="button" class="typeOpt" role="radio" data-pick-type="${t.id}" aria-checked="${t.id === cur}">${esc(TYPE_SHORT[t.id] || t.name)}</button>`
-  ).join("")}</div>`;
+  return `<h2 class="igHead">Kategorija</h2><div class="typePick typeGrid" role="radiogroup" aria-label="Kategorija">${VD.TYPES.map(t => {
+    const [ico, tone] = TYPE_PICK_ICO[t.id] || ["tag", "gray"];
+    return `<button type="button" class="typeOpt" role="radio" data-pick-type="${t.id}" aria-checked="${t.id === cur}">${icoHTML(ico, tone, "sm")}<span>${esc(TYPE_SHORT[t.id] || t.name)}</span></button>`;
+  }).join("")}</div>`;
 }
 function applyTypeForm(form, type) {
   const tf = TYPE_FORM[type] || TYPE_FORM.kvepalai;
