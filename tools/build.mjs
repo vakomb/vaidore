@@ -101,7 +101,7 @@ export function buildApp(opts = {}) {
     const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${l10n}`;
     return opts.dataSrc ? `<script src="${escAttr(opts.dataSrc(data))}"></script><script>${rest}</script>` : `<script>${data}${rest}</script>`;
   });
-  html = html.replace(/<!-- @lockers -->/, () => `<script>window.VAIDORE_LOCKERS=${Number(opts.lockers) || 0};window.VAIDORE_DPD=${Number(opts.dpd) || 0};window.VAIDORE_LP=${Number(opts.lp) || 0};</script>`);
+  html = html.replace(/<!-- @lockers -->/, () => `<script>window.VAIDORE_LOCKERS=${Number(opts.lockers) || 0};window.VAIDORE_DPD=${Number(opts.dpd) || 0};window.VAIDORE_DPD_CC=${JSON.stringify((opts.dpdCc || []).filter(c => /^[A-Z]{2}$/.test(c)).join(","))};window.VAIDORE_LP=${Number(opts.lp) || 0};</script>`);
   // v38: opts.appSrc - programėlė atskirame faile (svetainė: assets/app.<maiša>.js, naršyklė ją talpina visam laikui);
   // be jo - įterpta į puslapį (dist/index.html, testai)
   html = html.replace(/<!-- @app ([\w./-]+) -->/, (_, dir) => (opts.appSrc ? `<script src="${escAttr(opts.appSrc)}"></script>` : `<script>\n${appJs(dir)}</script>`));

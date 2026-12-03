@@ -1,7 +1,7 @@
 // 10 - prekės puslapis /<tipas>/<id> (v48 - visoms kategorijoms vienodai): PAVADINIMAS (be linijų ir paantraštės) →
 // originalas „Įkvėpti …“ centre → nuotraukos (braukiant) → aprašymas (be paryškinimų) → savybės ir talpa / svoris → kiekis
 // ir kaina → „Įdėti į krepšelį“ → susietos prekės, tas pats kvapas kitomis formomis; po straipsniu - viso kvapo rinkinio
-// pasiūlymas (v59, 31-discover.js), natos, teisinė pastaba, „Kaip naudoti“ (28-story.js), atsiliepimai (tik tikri), „Jums gali patikti“
+// pasiūlymas (v60, 31-discover.js), natos, teisinė pastaba, „Kaip naudoti“ (28-story.js), atsiliepimai (tik tikri), „Jums gali patikti“
 // (24 atsitiktinės visų kategorijų prekės). Prilipusi pirkimo juosta: telefone - praslinkus mygtuką, kompiuteryje -
 // kai mygtuko nesimato (nuotrauka, pavadinimas, kaina, kiekis, mygtukas - kaip parfumada.lt). Išparduotam - „Pranešti, kai bus“.
 function galleryHTML(p) {
@@ -45,7 +45,7 @@ function formRowHTML(x, { sub = "", hidden = false } = {}) {
   }</div>`;
 }
 // Susietų prekių blokas: antraštė ir sąrašas; daugiau nei „limit“ - „Rodyti dar N“ (išskleidžia likusias).
-// v59: antraštė - tokia pati kaip turinio blokų („Kvapo natos“, .pbT): visoms kategorijoms vienodai
+// v60: antraštė - tokia pati kaip turinio blokų („Kvapo natos“, .pbT): visoms kategorijoms vienodai
 function pickListHTML(title, items, { sub = () => "", limit = 0, after = "" } = {}) {
   if (!items.length) return "";
   const more = limit && items.length > limit ? items.length - limit : 0;

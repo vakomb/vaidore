@@ -752,7 +752,7 @@ input:disabled + .setBox {
   color: var(--ink3);
 }
 
-/* Viso kvapo rinkinio pasiūlymas prekės puslapyje (v59, setLinkHTML - 31-discover.js): atskiras blokas po straipsniu.
+/* Viso kvapo rinkinio pasiūlymas prekės puslapyje (v60, setLinkHTML - 31-discover.js): atskiras blokas po straipsniu.
    Viršuje - bendra studijinė nuotrauka (visi gaminiai kartu), apačioje - juodas satinas su auksinėmis linijomis, kaip
    skyrių juostos (--band-satin): „Kvapo rinkinys“, kvapo pavadinimas, sakinys, kas įeina (varnelės), kaina ir baltas
    „Peržiūrėti rinkinį“. Kompiuteryje - per visą turinio plotį (kaip turinio blokai): nuotrauka kairėje, tekstas dešinėje. */

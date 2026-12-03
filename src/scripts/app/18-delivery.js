@@ -2,14 +2,20 @@
 // iš viešo Omniva API; window.VAIDORE_LOCKERS - kiek paštomatų yra (0 - sąrašo nėra, adresą pirkėjas nurodo Stripe lange).
 // Įrašas: [zip, pavadinimas, adresas, miestas, šalis, platuma, ilguma]. Sąrašas įkeliamas tik atidarius pasirinkimą.
 const LOCKERS_N = Number(window.VAIDORE_LOCKERS) || 0;
-// v42h: DPD Pickup paštomatai (Lietuva) - data/dpd.json, įrašas [id, pavadinimas, adresas, miestas, šalis] (be koordinačių)
+// v42h: DPD Pickup paštomatai - data/dpd.json, įrašas [id, pavadinimas, adresas, miestas, šalis] (be koordinačių).
+// v59: Lietuva, Latvija ir Estija; window.VAIDORE_DPD_CC - šalys, kurių sąrašas yra („LT,LV,EE“; senas puslapis - tik LT)
 const DPD_N = Number(window.VAIDORE_DPD) || 0;
+const DPD_CC = String(window.VAIDORE_DPD_CC ?? (DPD_N ? "LT" : ""))
+  .split(",")
+  .filter(Boolean);
 // v42i: LP Express / Unisend paštomatai (LT, LV, EE) - data/lpexpress.json, įrašas kaip Omniva (su koordinatėmis)
 const LP_N = Number(window.VAIDORE_LP) || 0;
 const lockersP = {};
 function loadLockers(carrier = "omniva") {
   const dpd = carrier === "dpd";
-  lockersP[carrier] ||= fetch(`data/${carrier === "dpd" || carrier === "lpexpress" ? carrier : "omniva"}.json`)
+  // v59: ?v=<surinkimo laikas> - po naujo paskelbimo naršyklė nenaudoja vakarykštės kopijos (data/ talpinama parai)
+  const v = Number(window.VAIDORE_BUILT) || 0;
+  lockersP[carrier] ||= fetch(`data/${carrier === "dpd" || carrier === "lpexpress" ? carrier : "omniva"}.json${v ? `?v=${v}` : ""}`)
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then(d =>
       (d.list || []).map((row, i) => {
@@ -24,9 +30,9 @@ function loadLockers(carrier = "omniva") {
     });
   return lockersP[carrier];
 }
-// Ar šio vežėjo paštomatą galima pasirinkti iš sąrašo (Omniva - visos Baltijos šalys, DPD - Lietuva)
+// Ar šio vežėjo paštomatą galima pasirinkti iš sąrašo (Omniva ir DPD - visos Baltijos šalys, v59)
 const lockerList = m =>
-  (m?.carrier === "omniva" && LOCKERS_N > 0) || (m?.carrier === "dpd" && DPD_N > 0 && state.ship.country === "LT") || (m?.carrier === "lpexpress" && LP_N > 0);
+  (m?.carrier === "omniva" && LOCKERS_N > 0) || (m?.carrier === "dpd" && DPD_N > 0 && DPD_CC.includes(state.ship.country)) || (m?.carrier === "lpexpress" && LP_N > 0);
 // „Rasti artimiausius“ - tik sąrašams su koordinatėmis
 const lockerNear = m => m?.carrier === "omniva" || m?.carrier === "lpexpress";
 // Paieška be galūnių: „Vilnius“ randa „Vilniaus“, „Kaunas“ - „Kauno“, „Klaipeda“ - „Klaipėdos“

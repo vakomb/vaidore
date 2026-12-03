@@ -85,7 +85,7 @@ const SHOT_H = { "automobiliu-kvapai": 2, purskikliai: 5, difuzoriai: 4, "elektr
 // k formų: dėžutės plotis (stage pločio dalis), žingsnis (dėžutės dalis)
 const SHOT_W = [0, 0.62, 0.52, 0.46, 0.41, 0.38, 0.35, 0.32];
 const SHOT_STEP = [0, 0, 0.66, 0.6, 0.55, 0.5, 0.48, 0.46];
-// fit (v59, rinkinio pasiūlymas prekės puslapyje): visa kompozicija telpa į plotį - kraštinės formos nenukerpamos
+// fit (v60, rinkinio pasiūlymas prekės puslapyje): visa kompozicija telpa į plotį - kraštinės formos nenukerpamos
 function shotLayout(items, W, H, fit = false) {
   const k = items.length;
   if (!k) return new Map();
@@ -155,7 +155,7 @@ function setCardHTML(s) {
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
   }<b class="money">${eur(pr.total)}</b></span></span></a>`;
 }
-// Prekės puslapyje (10-product.js) - viso kvapo rinkinio pasiūlymas (v59): atskiras blokas po straipsniu, ne sąrašo
+// Prekės puslapyje (10-product.js) - viso kvapo rinkinio pasiūlymas (v60): atskiras blokas po straipsniu, ne sąrašo
 // eilutė. Viršuje - bendra studijinė nuotrauka (visi gaminiai kartu), apačioje - juodas satinas su auksinėmis linijomis
 // (kaip skyrių juostos): „Kvapo rinkinys“, kvapo pavadinimas, vienas sakinys, kas įeina (varnelė, gaminys, talpa), kaina (su nuolaida -
 // sena perbraukta, „-N %“ - prie „Kvapo rinkinys“) ir „Peržiūrėti rinkinį“. Visur ta pati sandara: nuotrauka viršuje (kompozicija telpa visa -
