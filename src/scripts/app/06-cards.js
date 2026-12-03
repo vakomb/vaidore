@@ -14,7 +14,7 @@ function badgePill(p) {
 const flatImg = src => /\.jpe?g(?:[?#]|$)/i.test(src || "");
 // Paveikslas: tikra nuotrauka (images[0], WebP), jei yra; kitaip - buteliuko SVG
 // v50: lengvos WebP kopijos (imgAttrs, 36-img.js); sizes - kiek ekrano užima (numatyta - miniatiūra krepšelyje, paieškoje…)
-const CARD_SIZES = { top: "(min-width: 1024px) 340px, (min-width: 700px) 40vw, 80vw", grid: "(min-width: 1024px) 320px, (min-width: 700px) 33vw, 50vw" };
+const CARD_SIZES = { top: "(min-width: 1024px) 360px, (min-width: 700px) 40vw, 82vw", grid: "(min-width: 1024px) 320px, (min-width: 700px) 33vw, 50vw" };
 function artImg(p, { eager = false, sizes = "120px" } = {}) {
   const src = p.images?.[0];
   return src
@@ -68,11 +68,7 @@ document.addEventListener("click", e => {
   if (fav) {
     e.preventDefault();
     const on = toggleFav(fav.dataset.fav);
-    $$(`[data-fav="${fav.dataset.fav}"]`).forEach(b => {
-      b.classList.remove("pop");
-      void b.offsetWidth;
-      if (on) b.classList.add("pop");
-    });
+    $$(`[data-fav="${fav.dataset.fav}"]`).forEach(b => replayClass(b, "pop", on));
     toast(on ? t("fav.added") : t("fav.removed"), { icon: "heart" });
     return;
   }

@@ -70,25 +70,38 @@ function applyTopbarStyle() {
   bar.dataset.anim = c.anim || "slide";
   bar.hidden = c.on === false || !noteItems().length;
 }
-// Įrašo ilgiausią telpantį variantą (ne daugiau kaip 2 eilutės)
+// Rodomas ilgiausias telpantis variantas (ne daugiau kaip 2 eilutės). v63: visi variantai įdedami iškart vienas ant
+// kito (.nv - ta pati vieta, nematomi - visibility: hidden, 03-layout.css) ir išmatuojami VIENU kartu po naršyklės
+// išdėstymo (measure, 01-util.js) - anksčiau kiekvienas variantas buvo įrašomas ir matuojamas (priverstinis perskaičiavimas)
 function fitNote() {
   const el = $("#topNoteTxt");
-  const v = noteMessages()[note.i];
-  if (!el || !v) return;
-  for (const tx of v) {
-    el.innerHTML = tx;
-    if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) return;
-  }
+  const vs = el ? [...el.children] : [];
+  if (vs.length < 2) return;
+  // Matuojant - visi variantai išdėstyme (nerodomi - visibility: hidden); išmatavus netinkami pašalinami iš išdėstymo
+  vs.forEach(v => v.hidden && (v.hidden = false));
+  measure(
+    () => {
+      const h = el.clientHeight + 1;
+      const k = vs.findIndex(v => Math.max(v.offsetHeight, v.scrollHeight) <= h && v.scrollWidth <= v.clientWidth + 1);
+      return k < 0 ? vs.length - 1 : k;
+    },
+    k =>
+      vs.forEach((v, i) => {
+        v.hidden = i !== k;
+        if (i === k) v.removeAttribute("aria-hidden");
+        else v.setAttribute("aria-hidden", "true");
+      })
+  );
 }
 function showNote(step = 0) {
   const msgs = noteMessages();
   if (!msgs.length) return;
   note.i = (note.i + step + msgs.length) % msgs.length;
   const el = $("#topNoteTxt");
-  el.classList.remove("in");
-  void el.offsetWidth;
+  // Nauji elementai - animacija (.noteTrack.in > .nv) prasideda iš naujo pati, be „void el.offsetWidth“
+  el.innerHTML = msgs[note.i].map((h, i) => `<span class="nv"${i ? ' aria-hidden="true"' : ""}>${h}</span>`).join("");
+  el.classList.toggle("in", ($("#topNote").dataset.anim || "slide") !== "none");
   fitNote();
-  if (($("#topNote").dataset.anim || "slide") !== "none") el.classList.add("in");
 }
 window.addEventListener("resize", () => {
   clearTimeout(note.r);
@@ -143,20 +156,38 @@ ${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${DISC ? link("rinki
     .join("")}<button type="button" data-quiz data-fit="6">${t("quiz.cta")}</button>${link("verslui", t("biz.title"))}${link("apie-mus", t("nav.story"), "apie-mus")}${link("atsiliepimai", t("pd.reviewsTitle"))}</div>`;
   fitHeaderNav();
 }
+// v63: be priverstinio perskaičiavimo - dabar tik pakeitimai (viskas matoma), matavimai po naršyklės išdėstymo (measure):
+// nuorodų pločiai išmatuojami vieną kartą ir apskaičiuojama, kurias paslėpti. Jei ir be jų netelpa - mažesni tarpai
+// (data-tight 1-4), kiekvienas žingsnis - kitame kadre (retai: tik labai siaurame kompiuterio lange)
 function fitHeaderNav() {
   const n = $("#hdrNav .hdrNavIn");
   if (!n) return;
   const items = $$("[data-fit]", n).sort((a, b) => b.dataset.fit - a.dataset.fit);
-  items.forEach(a => (a.hidden = false));
-  delete n.dataset.tight;
+  items.forEach(a => a.hidden && (a.hidden = false));
+  if (n.dataset.tight) delete n.dataset.tight;
   if (!matchMedia("(min-width: 1024px)").matches) return;
-  const over = () => n.scrollWidth > n.clientWidth + 1;
-  for (const a of items) {
-    if (!over()) break;
-    a.hidden = true;
-  }
-  // v50: vis tiek netelpa - mažesni tarpai, tada šriftas (ne mažiau 13 px); netelpa ir taip - juosta slenkama (09-desktop.css)
-  for (let k = 1; k <= 4 && over(); k++) n.dataset.tight = String(k);
+  measure(
+    () => {
+      let over = n.scrollWidth - n.clientWidth;
+      const gap = parseFloat(getComputedStyle(n).columnGap) || 0;
+      const hide = [];
+      for (const a of items) {
+        if (over <= 1) break;
+        over -= a.offsetWidth + gap;
+        hide.push(a);
+      }
+      return { hide, over };
+    },
+    ({ hide, over }) => {
+      hide.forEach(a => (a.hidden = true));
+      if (over > 1) tightenHeaderNav(n, 1);
+    }
+  );
+}
+// v50: vis tiek netelpa - mažesni tarpai, tada šriftas (ne mažiau 13 px); netelpa ir taip - juosta slenkama (09-desktop.css)
+function tightenHeaderNav(n, k) {
+  n.dataset.tight = String(k);
+  if (k < 4) measure(() => n.scrollWidth > n.clientWidth + 1, over => over && n.isConnected && tightenHeaderNav(n, k + 1));
 }
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdNavT);
@@ -364,13 +395,11 @@ function bindHeader() {
     }
   });
   // Užslinkus - švelnus šešėlis (klasė keičiama tik pasikeitus būsenai - slenkant nieko neperskaičiuojama)
+  // Pirmas skaitymas - per measure(), kad paleidžiant nebūtų priverstinio išdėstymo (forced reflow)
   let on = null;
-  const onScroll = () => {
-    const v = window.scrollY > 4;
-    if (v !== on) hdr.classList.toggle("scrolled", (on = v));
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  const setScrolled = v => v !== on && hdr.classList.toggle("scrolled", (on = v));
+  window.addEventListener("scroll", () => setScrolled(window.scrollY > 4), { passive: true });
+  measure(() => window.scrollY > 4, setScrolled);
 }
 function setHdrSearch(open) {
   $("#hdr").classList.toggle("searchOpen", open);

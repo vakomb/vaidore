@@ -76,6 +76,19 @@
   text-align: center;
   text-wrap: balance;
 }
+/* v63: visi žinutės variantai vienoje vietoje vienas ant kito (fitNote, 21-header.js) - išmatuojami vienu kartu,
+   rodomas ilgiausias telpantis, kiti nematomi */
+.noteTrack {
+  display: grid;
+}
+.noteTrack > .nv {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+}
+.noteTrack > .nv[aria-hidden="true"] {
+  visibility: hidden;
+}
 .noteTrack b {
   font-weight: max(600, var(--nw, 400));
   color: var(--nacc, #fff);
@@ -86,10 +99,10 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.noteTrack.in {
+.noteTrack.in > .nv {
   animation: vdNoteIn 0.45s var(--spring) both;
 }
-.topNote[data-anim="fade"] .noteTrack.in {
+.topNote[data-anim="fade"] .noteTrack.in > .nv {
   animation: vdNoteFade 0.5s ease both;
 }
 @keyframes vdNoteFade {

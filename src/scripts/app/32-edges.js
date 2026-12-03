@@ -43,18 +43,23 @@ function applyEdges(el, m) {
   host.style.setProperty("--edgePX", `${m.px}px`);
   host.style.setProperty("--edgeNX", `${m.nx}px`);
 }
-const syncEdges = el => applyEdges(el, measureEdges(el));
+// v63: matuojama po naršyklės išdėstymo (measure / watchSize, 01-util.js) - pirma visi skaitymai, tada pakeitimai
+const syncEdges = el => measure(() => measureEdges(el), m => applyEdges(el, m));
 function syncEdgesAll(els) {
-  const ms = els.map(measureEdges);
-  els.forEach((el, i) => applyEdges(el, ms[i]));
+  if (els.length) measure(() => els.map(measureEdges), ms => els.forEach((el, i) => applyEdges(el, ms[i])));
 }
-
-const edgeRO = "ResizeObserver" in window ? new ResizeObserver(list => {
-        // v37: karuselė, nupiešta dar nematomame ekrane, „1/N“ ir rodykles gauna, kai tik įgauna dydį
-        const els = list.map(x => x.target);
-        syncRails(els.map(el => el.closest(".railWrap")).filter(Boolean));
-        syncEdgesAll(els);
-      }) : null;
+// v37: karuselė, nupiešta dar nematomame ekrane, „1/N“ ir rodykles gauna, kai tik įgauna dydį (ir pasikeitus dydžiui)
+function watchEdges(el) {
+  const wrap = el.closest(".railWrap");
+  watchSize(
+    el,
+    () => [wrap && measureRail(wrap), measureEdges(el)],
+    ([mr, me]) => {
+      if (wrap) applyRail(wrap, mr);
+      applyEdges(el, me);
+    }
+  );
+}
 
 function bindEdges(root = document) {
   const all = $$(EDGE_SEL, root);
@@ -77,9 +82,9 @@ function bindEdges(root = document) {
       },
       { passive: true }
     );
-    edgeRO?.observe(el);
+    // Pirmas matavimas - kai tik eilė išdėstoma (watchSize praneša ir pradinį dydį)
+    watchEdges(el);
   });
-  syncEdgesAll(all);
 }
 
 document.addEventListener("click", e => {

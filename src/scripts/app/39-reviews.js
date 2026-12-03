@@ -38,7 +38,7 @@ const verifiedHTML = () => `<span class="revVer">${glyph("check")}${t("reviews.v
 // Nuotraukos: data-pv-set - grupė, data-pv-src / data-pv-cap - kiekviena nuotrauka (peržiūrai per visą ekraną)
 const revCap = r => [shortName(r.name), r.rating ? `${"★".repeat(r.rating)}` : "", r.p?.name || ""].filter(Boolean).join(" · ");
 const revPicHTML = (src, cap, i, n) =>
-  `<button class="revPic" type="button" data-pv-src="${esc(src)}" data-pv-cap="${esc(cap)}" aria-label="${esc(t("rev.photoOf", { i: i + 1, n }))}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" /></button>`;
+  `<button class="revPic" type="button" data-pv-src="${esc(src)}" data-pv-cap="${esc(cap)}" aria-label="${esc(t("rev.photoOf", { i: i + 1, n }))}"><img ${imgAttrs(src, "120px")} alt="" loading="lazy" decoding="async" /></button>`;
 // Prekė, apie kurią atsiliepimas: nuotrauka, „Pirko“ (patvirtintas) arba „Atsiliepimas apie“, pavadinimas, talpa
 function revProdHTML(r) {
   const p = r.p;
@@ -338,7 +338,7 @@ function openPhotoViewer(items, start = 0) {
   pv.i = start;
   const one = items.length < 2;
   $("#pv").innerHTML = `<div class="pvTop"><span class="pvCount" aria-live="polite"></span><button class="pvClose" type="button" data-sheet-close aria-label="${esc(t("common.close"))}">${glyph("x")}</button></div>
-<div class="pvTrack">${items.map((it, k) => `<figure class="pvSlide"><img src="${esc(it.src)}" alt="${esc(t("rev.photoOf", { i: k + 1, n: items.length }))}" decoding="async" /></figure>`).join("")}</div>
+<div class="pvTrack">${items.map((it, k) => `<figure class="pvSlide"><img ${imgAttrs(it.src, "100vw")} alt="${esc(t("rev.photoOf", { i: k + 1, n: items.length }))}" decoding="async" /></figure>`).join("")}</div>
 ${one ? "" : `<button class="pvNav pvPrev" type="button" aria-label="${esc(t("common.prev"))}">${glyph("chev-left")}</button><button class="pvNav pvNext" type="button" aria-label="${esc(t("common.next"))}">${glyph("chev-right")}</button>`}
 <p class="pvCap"></p>`;
   $("#pvWrap").classList.toggle("one", one);

@@ -1161,7 +1161,12 @@ await run({ width: 1440, height: 900 });
 // v33: dvi kalbos - angliška versija (en/…), perjungiklis, adresai, kalbos įsiminimas; LT nepakitusi
 {
   console.log("\n- kalbos (v33) -");
-  const rd = f => fs.readFileSync(path.join(siteA, f), "utf8");
+  // v63: žodynas - talpinamame assets/data.<maiša>.js (kartu su katalogu), todėl tikrinamas puslapis + jo duomenų failas
+  const withData = h => {
+    const m = h.match(/<script src="(assets\/data\.\w+\.js)"[^>]*><\/script>/);
+    return m ? h + fs.readFileSync(path.join(siteA, m[1]), "utf8") : h;
+  };
+  const rd = f => withData(fs.readFileSync(path.join(siteA, f), "utf8"));
   const enP = rd("en/perfumes/vanor.html");
   const ltP = rd("kvepalai/vanor.html");
   check(
@@ -1187,10 +1192,28 @@ await run({ width: 1440, height: 900 });
   const alts = h => ['hreflang="lt" href="https://vaidore.com/kvepalai/vanor"', 'hreflang="en" href="https://vaidore.com/en/perfumes/vanor"', 'hreflang="x-default" href="https://vaidore.com/en/perfumes/vanor"'].every(x => h.includes(x));
   // v38: katalogas - atskirame faile assets/data.<maiša>.js
   const dataOf = h => {
-    const m = h.match(/<script src="(assets\/data\.\w+\.js)"><\/script>/);
+    const m = h.match(/<script src="(assets\/data\.\w+\.js)"[^>]*><\/script>/);
     return m ? fs.readFileSync(path.join(siteP, m[1]), "utf8") : h;
   };
   check(!dataOf(pl).includes('"i18n":') && dataOf(pe).includes('"i18n":'), "vertimai (i18n) - tik angliškuose puslapiuose, lietuviški nepadidėja");
+  // v63 (greitis): stiliai ir žodynas - talpinamuose failuose (ne kiekviename HTML), scenarijai - defer, #ssr - be srcset
+  {
+    const h = fs.readFileSync(path.join(siteP, "index.html"), "utf8");
+    const css = h.match(/<link rel="stylesheet" href="(assets\/app\.\w+\.css)" \/>/);
+    const ssr = h.split('id="ssr"')[1] || "";
+    check(
+      !/<style[\s>]/.test(h) &&
+        !!css &&
+        fs.readFileSync(path.join(siteP, css[1]), "utf8").includes(".topNote") &&
+        /<script src="assets\/app\.\w+\.js" defer><\/script>/.test(h) &&
+        /<script src="assets\/data\.\w+\.js" defer><\/script>/.test(h) &&
+        !h.includes("VAIDORE_I18N=") &&
+        dataOf(h).includes("VAIDORE_I18N=") &&
+        !/<img[^>]+srcset/.test(ssr) &&
+        h.length < 60 * 1024,
+      `v63: HTML ${Math.round(h.length / 1024)} KB - stiliai (assets/app.*.css) ir žodynas (data.*.js) atskirai, scenarijai defer, #ssr be srcset`
+    );
+  }
   // v33f: SEO ir statiniai puslapiai angliškai
   const terms = fs.readFileSync(path.join(siteP, "en/terms.html"), "utf8");
   const thanks = fs.readFileSync(path.join(siteP, "en/thank-you.html"), "utf8");

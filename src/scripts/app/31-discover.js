@@ -103,11 +103,12 @@ function shotLayout(items, W, H, fit = false) {
   });
   return out;
 }
-function layoutStage(stage, picked) {
+// v63: scenos dydis matuojamas po naršyklės išdėstymo (watchSize / measure, 01-util.js), išdėstymas - tik rašymas
+const stageSize = stage => [stage.clientWidth || 800, stage.clientHeight || (stage.clientWidth || 800) / 1.6];
+const layoutStage = (stage, picked) => measure(() => stageSize(stage), sz => placeStage(stage, picked, sz));
+function placeStage(stage, picked, [W, H]) {
   const s = SCENT_SETS().get(stage.dataset.setStage);
-  if (!s) return;
-  const W = stage.clientWidth || 800;
-  const H = stage.clientHeight || W / 1.6;
+  if (!s || !stage.isConnected) return;
   const on = s.items.filter(p => picked.includes(p.id));
   const pos = shotLayout(on, W, H, stage.hasAttribute("data-shot-fit"));
   $$(".setShot", stage).forEach(el => {
@@ -123,14 +124,17 @@ function layoutStage(stage, picked) {
   stage.dataset.n = on.length;
   stage.classList.add("ready");
 }
-const stageRO = "ResizeObserver" in window ? new ResizeObserver(list => list.forEach(x => x.target.isConnected && layoutStage(x.target, x.target.__picked || []))) : null;
 function bindStages(root = document) {
   $$("[data-set-stage]", root).forEach(st => {
     const s = SCENT_SETS().get(st.dataset.setStage);
     if (!s) return;
     if (!st.__picked) st.__picked = st.hasAttribute("data-all") ? s.items.map(p => p.id) : picksOf(s);
-    layoutStage(st, st.__picked);
-    stageRO?.observe(st);
+    // Pirmas išdėstymas - kai tik scena įgauna dydį, vėliau - pasikeitus dydžiui
+    watchSize(
+      st,
+      () => stageSize(st),
+      sz => placeStage(st, st.__picked || [], sz)
+    );
   });
 }
 function setStageHTML(s, { all = false, eager = false, link = true, fit = false } = {}) {

@@ -19,6 +19,8 @@
 //                  HTML (DPD_FILE - Lietuvos, kaip anksčiau); DPD_SAVE=1 - atnaujinti kopiją src/data/dpd-lockers.json (v59);
 //                  DPD_MIN=n - mažiausias paštomatų skaičius šaliai (testams; numatyta 50)
 //   LPEXPRESS=0  - neparsiųsti LP Express paštomatų (v42i); LPEXPRESS_FILE=kelias - vietinis Overpass JSON
+//   IMG_BUILD=0  - neruošti nuotraukų kopijų (v63, tools/img-build.mjs); IMG_BUILD=1 - ruošti ir be duomenų bazės (testams);
+//                  IMG_CACHE=kelias - kopijų talpykla (numatyta node_modules/.cache/vaidore-img)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +29,7 @@ import { buildApp, buildAdmin, appJs } from "./build.mjs";
 import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
 import { EN_PUBLIC, routeFor, t as tr } from "./i18n.mjs";
 import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
+import { buildImages, pruneImages } from "./img-build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
@@ -42,7 +45,9 @@ const fromDb = !!dbCat;
 const catalog = plainDeep(dbCat || fileCatalog);
 const S = catalog.settings;
 // v50: lengvos nuotraukų kopijos (tools/optimize-images.py → src/public/img/o, src/data/images.json) - kaip 36-img.js
-const IMGS = fs.existsSync(path.join(src, "data", "images.json")) ? JSON.parse(fs.readFileSync(path.join(src, "data", "images.json"), "utf8")) : {};
+// v63: kopijos ruošiamos surinkimo metu (sharp, tools/img-build.mjs) - IMGS papildomas žemiau, išvalius site/
+const IMGS_FILE = fs.existsSync(path.join(src, "data", "images.json")) ? JSON.parse(fs.readFileSync(path.join(src, "data", "images.json"), "utf8")) : {};
+let IMGS = IMGS_FILE;
 const IMG_PRE = `${sb.url}/storage/v1/object/public/products/`;
 function optImg(u) {
   const e = u && IMGS[String(u).startsWith(IMG_PRE) ? `~${String(u).slice(IMG_PRE.length)}` : u];
@@ -50,10 +55,11 @@ function optImg(u) {
   const at = w => `img/o/${e.k}-${w}.webp`;
   return { src: at(e.v.find(w => w >= 640) || e.v[e.v.length - 1]), srcset: e.v.map(w => `${at(w)} ${w}w`).join(", ") };
 }
-// <img> šaltinio atributai statiniam turiniui (be JS) - ta pati kopija kaip programėlėje
-const imgSrcAttr = (u, sizes) => {
+// <img> šaltinio atributai statiniam turiniui (be JS) - ta pati kopija kaip programėlėje. v63: be srcset - #ssr skirtas
+// robotams be JavaScript (lankytojams paslėptas), todėl užtenka vienos 640 px kopijos, o HTML lengvesnis
+const imgSrcAttr = u => {
   const o = optImg(u);
-  return o ? `src="${esc(o.src)}" srcset="${esc(o.srcset)}" sizes="${sizes}"` : `src="${esc(u)}"`;
+  return `src="${esc(o ? o.src : u)}"`;
 };
 // Prekių puslapių tekstai pagal tipą (v29): numatytieji + administravimo pakeitimai - SEO puslapiuose natos ir naudojimas tekstu.
 // v33f: anglų kalba - src/i18n/pdp.en.json + settings.i18n.en.pdp, natos - src/i18n/notes.en.json
@@ -129,6 +135,31 @@ const dataSrc = js => {
   if (!fs.existsSync(path.join(site, f))) fs.writeFileSync(path.join(site, f), js);
   return f;
 };
+// v63 (greitis): stiliai - vienas talpinamas failas (anksčiau ~180 KB <style> kiekviename HTML)
+const cssSrc = css => {
+  const f = `assets/app.${createHash("sha256").update(css).digest("hex").slice(0, 12)}.css`;
+  if (!fs.existsSync(path.join(site, f))) fs.writeFileSync(path.join(site, f), css);
+  return f;
+};
+// v63: nuotraukų kopijos - surinkimo metu, visoms katalogo ir nustatymų nuotraukoms (ir ką tik įkeltoms administravime).
+// Be sharp / be duomenų bazės (testai) - src/data/images.json, kaip anksčiau
+const imgRun =
+  process.env.IMG_BUILD === "1" || (process.env.IMG_BUILD !== "0" && fromDb)
+    ? await buildImages({
+        catalog,
+        prefix: IMG_PRE,
+        publicDir: path.join(src, "public"),
+        outDir: path.join(site, "img", "o"),
+        committed: IMGS_FILE,
+        cacheDir: process.env.IMG_CACHE ? path.resolve(process.env.IMG_CACHE) : path.join(root, "node_modules", ".cache", "vaidore-img"),
+        remote: useDb || process.env.IMG_REMOTE === "1"
+      })
+    : null;
+if (imgRun) {
+  IMGS = imgRun.imgs;
+  console.log(imgRun.log);
+  for (const f of imgRun.fails || []) console.error(`! ${f}`);
+}
 
 // 1. Omniva paštomatai: [zip, pavadinimas, adresas, miestas, šalis, platuma, ilguma]
 async function omniva() {
@@ -349,7 +380,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   ]
     .filter(Boolean)
     .join("\n    ");
-  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc });
+  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc, cssSrc, imgs: IMGS });
   if (title)
     html = html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -726,7 +757,7 @@ const ssrList = (lang, list) =>
     ? `<ul>${list
         .map(
           p =>
-            `<li><a href="${esc(hrefOf(lang, prodRoute(p)))}">${p.images?.[0] ? `<img ${imgSrcAttr(p.images[0], "320px")} alt="${esc(p.name)}" loading="lazy" decoding="async" /> ` : ""}${esc(p.name)}</a>${priceLine(lang, p) ? ` - ${esc(priceLine(lang, p))}` : ""}</li>`
+            `<li><a href="${esc(hrefOf(lang, prodRoute(p)))}">${p.images?.[0] ? `<img ${imgSrcAttr(p.images[0])} alt="${esc(p.name)}" loading="lazy" decoding="async" /> ` : ""}${esc(p.name)}</a>${priceLine(lang, p) ? ` - ${esc(priceLine(lang, p))}` : ""}</li>`
         )
         .join("")}</ul>`
     : "";
@@ -903,7 +934,7 @@ for (const p0 of products)
     const more = listOf(lang, ids(ranked.filter(x => typeOf(x) === ty && x.id !== p.id && !same.some(y => y.id === x.id)).slice(0, 8)));
     const imgs = (p.images || [])
       .slice(0, 4)
-      .map((src, i, a) => `<img ${imgSrcAttr(src, "(min-width: 1024px) 50vw, 100vw")} alt="${esc(p.name)}${a.length > 1 ? ` - ${i + 1} / ${a.length}` : ""}" loading="lazy" decoding="async" />`)
+      .map((src, i, a) => `<img ${imgSrcAttr(src)} alt="${esc(p.name)}${a.length > 1 ? ` - ${i + 1} / ${a.length}` : ""}" loading="lazy" decoding="async" />`)
       .join("");
     const priceRows = sizes.map(s => `<li>${esc(sizeTxt(s) || kind)} - ${esc(X.money(Number(s.price)))}${s.was > s.price ? ` <s>${esc(X.money(Number(s.was)))}</s>` : ""}</li>`).join("");
     return {
@@ -1038,6 +1069,8 @@ fs.mkdirSync(path.join(site, "assets"), { recursive: true });
 fs.writeFileSync(path.join(site, "assets", "admin.js"), admin.js);
 fs.writeFileSync(path.join(site, "assets", "admin.css"), admin.css);
 fs.cpSync(path.join(src, "public"), site, { recursive: true });
+// v63: senos kopijos (src/public/img/o), kurias pakeitė surinkimo metu paruoštos - nekeliamos į svetainę
+if (imgRun) pruneImages(path.join(site, "img", "o"), imgRun.used);
 fs.writeFileSync(path.join(site, "catalog.json"), JSON.stringify(catalog));
 
 // 5. Statiniai puslapiai - tas pats dizainas (src/pages/_layout.html + src/styles/01, 02, 08)

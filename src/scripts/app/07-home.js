@@ -94,11 +94,14 @@ function startHeroAuto() {
 }
 // Kategorijos plytelė (kaip parfumada.lt): pavadinimas VIRŠ paveikslo (22,75 px / 700, didžiosiomis), po juo - paveikslas
 // 4:5 su apvalintais kampais (nuotrauka arba scena su tos grupės buteliukais - 24-stage.js).
-function tileHTML({ name, href, list, stage, image, focus, dark, zoom }) {
+// v63: plytelės pločiai (05-products.css, 09-desktop.css): telefone ~52vw, planšetėje ~37vw, kompiuteryje iki 300 px
+const TILE_SIZES = "(min-width: 1024px) 300px, (min-width: 700px) 37vw, 52vw";
+function tileHTML({ name, href, list, stage, image, focus, dark, zoom }, i = 0) {
   // v50: kompozicijos ribos - iš surinkimo (imgBox, 36-img.js), plytelė išlygiuojama iškart, be drobės
   const box = image && imgBox(image);
   const attrs = `${box ? ` data-box="${[box.t, box.b, box.l, box.r, box.a, box.cut ? 1 : 0].join(",")}"` : ""}${zoom && zoom !== 1 ? ` data-zoom="${Number(zoom)}"` : ""}`;
-  const bg = image ? photoHTML({ image, focus }, { cls: "tileStage", cors: true, lazy: false, sizes: "(min-width: 1024px) 360px, 70vw", attrs }) : stageHTML(stage, list, { cls: "tileStage" });
+  // v63: pirmos dvi plytelės matomos iškart (telefone - 1 ir dalis antros), kitos - tik priartėjus (loading="lazy")
+  const bg = image ? photoHTML({ image, focus }, { cls: "tileStage", cors: true, lazy: i >= 2, sizes: TILE_SIZES, attrs }) : stageHTML(stage, list, { cls: "tileStage" });
   return `<a class="tile${dark ? " onDark" : ""}${image ? " hasPhoto" : ""}" href="${href}" data-nav><span class="tileName">${esc(name)}</span><span class="tileArt">${bg}</span></a>`;
 }
 // v49: kategorijų nuotraukos - vienodai, kaip lentynoje. Nuotraukoje randama visa kompozicija (prekė ir ingredientai aplink,
@@ -151,11 +154,11 @@ function tileBox(img) {
   if (t >= b || l >= r) return null;
   return { t: t / H, b: (b + 1) / H, l: l / W, r: (r + 1) / W, a: iw / ih, cut: (b + 1) / H > 0.985 };
 }
+// R - plytelės aukštis / plotis (išmatuotas tileRatio per measure() - be priverstinio perskaičiavimo)
 function placeTile(img, R) {
   const bb = img._tileBox;
-  const art = img.closest(".tileArt");
-  if (!bb || !art) return;
-  R ||= art.clientHeight / art.clientWidth || 1.1; // plytelės aukštis / plotis (telefone 10:11, kompiuteryje 4:5)
+  if (!bb || !img.closest(".tileArt")) return;
+  R ||= 1.25; // v56: 4:5 visur
   const F = TILE_FRAME;
   const ph = bb.b - bb.t; // kompozicijos aukštis nuotraukos aukščiais
   const pw = (bb.r - bb.l) * bb.a; // kompozicijos plotis nuotraukos aukščiais
@@ -175,37 +178,53 @@ function frameTile(img) {
   if (img.classList.contains("fr")) return;
   try {
     img._tileBox = tileBox(img);
-    placeTile(img);
   } catch {
     img._tileBox = null; // nenuskaitoma - paliekama kaip buvo
   }
-  img.classList.add("fr");
+  if (!img._tileBox) return void img.classList.add("fr");
+  const root = img.closest(".catTiles") || document;
+  measure(
+    () => tileRatio(root),
+    R => {
+      placeTile(img, R);
+      img.classList.add("fr");
+    }
+  );
 }
 // Visų plytelių santykis vienodas - matuojama vieną kartą (be išdėstymo perskaičiavimo kiekvienai plytelei)
 const tileRatio = root => {
   const art = $(".tileArt", root);
   return art && art.clientWidth ? art.clientHeight / art.clientWidth : 0;
 };
+// v63: santykis išmatuojamas po naršyklės išdėstymo (measure, 01-util.js) - plytelės išlygiuojamos tame pačiame kadre
 function frameTiles(root) {
-  let R = 0;
+  const boxed = [];
   $$(".tile.hasPhoto .tileArt img", root).forEach(img => {
     if (img.dataset.box) {
       const [t, b, l, r, a, cut] = img.dataset.box.split(",").map(Number);
       img._tileBox = { t, b, l, r, a, cut: !!cut };
-      placeTile(img, (R ||= tileRatio(root)));
-      img.classList.add("fr");
+      boxed.push(img);
     } else if (img.complete) frameTile(img);
     else {
       img.addEventListener("load", () => frameTile(img), { once: true });
       img.addEventListener("error", () => img.classList.add("fr"), { once: true });
     }
   });
+  if (boxed.length)
+    measure(
+      () => tileRatio(root),
+      R =>
+        boxed.forEach(img => {
+          placeTile(img, R);
+          img.classList.add("fr");
+        })
+    );
 }
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdTileT);
   window.__vdTileT = setTimeout(() => {
-    const R = tileRatio($("#homeTiles"));
-    $$("#homeTiles img.framed").forEach(img => placeTile(img, R));
+    const root = $("#homeTiles");
+    if (root) measure(() => tileRatio(root), R => $$("#homeTiles img.framed").forEach(img => placeTile(img, R)));
   }, 150);
 });
 // Skyrius su juosta ir karusele (rodyklės ir „1/3“, kaip parfumada.lt)
@@ -262,14 +281,11 @@ function applyRail(wrap, m) {
   $('[data-rail-step="-1"]', nav).disabled = cur <= 1;
   $('[data-rail-step="1"]', nav).disabled = cur >= pages;
 }
-const syncRail = wrap => applyRail(wrap, measureRail(wrap));
-function syncRails(wraps) {
-  const ms = wraps.map(measureRail);
-  wraps.forEach((w, i) => applyRail(w, ms[i]));
-}
+// v63: „1/N“ ir rodyklės - po naršyklės išdėstymo (measure), ne iškart po nupiešimo
+const syncRailsLater = wraps => wraps.length && measure(() => wraps.map(measureRail), ms => wraps.forEach((w, i) => applyRail(w, ms[i])));
 function bindRails(root = document) {
   const wraps = $$(".railWrap", root);
-  syncRails(wraps);
+  syncRailsLater(wraps);
   wraps.forEach(w => {
     if (w.dataset.bound) return;
     w.dataset.bound = "1";
@@ -278,7 +294,7 @@ function bindRails(root = document) {
       "scroll",
       () => {
         cancelAnimationFrame(tx);
-        tx = requestAnimationFrame(() => syncRail(w));
+        tx = requestAnimationFrame(() => syncRailsLater([w]));
       },
       { passive: true }
     );
@@ -295,14 +311,14 @@ document.addEventListener("click", e => {
 });
 window.addEventListener("resize", () => {
   clearTimeout(window.__vdRailT);
-  window.__vdRailT = setTimeout(() => syncRails($$(".view.active .railWrap")), 150);
+  window.__vdRailT = setTimeout(() => syncRailsLater($$(".view.active .railWrap")), 150);
 });
 
 function renderHome() {
   $("#homeHero").innerHTML = heroHTML();
   const tiles = homeTiles();
   // v45: kategorijos - iškart po header'iu, be juostos; nuotraukose prekės išlygiuojamos vienoje linijoje (frameTiles)
-  $("#homeTiles").innerHTML = tiles.map(tileHTML).join("");
+  $("#homeTiles").innerHTML = tiles.map((x, i) => tileHTML(x, i)).join("");
   $("#homeTiles").closest(".hsec").hidden = !tiles.length;
   frameTiles($("#homeTiles"));
 
@@ -340,32 +356,41 @@ function reviewsOf(list) {
 }
 // v56: skyriaus paantraštė telefone - visada vienoje eilutėje, kaip kitų skyrių: ilga - šriftas sumažinamas tiek, kiek
 // reikia (ne mažiau 15 px). Pirma visi matavimai, tada keitimai (be persiskaičiavimų cikle)
+// v63: dabar - tik pakeitimai (pradinis dydis), matavimai - po naršyklės išdėstymo (measure, 01-util.js), tada sumažinamas
+// šriftas. Jokio skaitymo iškart po rašymo - išdėstymas neperskaičiuojamas priverstinai.
 const BAND_MIN_FS = 15;
 function fitBandLines(root = document) {
-  const els = $$(".bandLine", root).filter(el => el.offsetParent);
+  const els = $$(".bandLine", root);
   if (!els.length) return;
   const wide = matchMedia("(min-width: 700px)").matches;
   els.forEach(el => {
-    el.style.fontSize = "";
-    el.style.whiteSpace = wide ? "" : "nowrap";
+    if (el.style.fontSize) el.style.fontSize = "";
+    const ws = wide ? "" : "nowrap";
+    if (el.style.whiteSpace !== ws) el.style.whiteSpace = ws;
   });
   if (wide) return;
-  const m = els.map(el => {
-    const par = el.parentElement;
-    const cs = getComputedStyle(par);
-    return [el, par.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)];
-  });
-  m.forEach(([el, avail, need, fs]) => {
-    if (!(avail > 0) || need <= avail) return;
-    const to = Math.floor(((fs * avail) / need) * 10) / 10;
-    el.style.fontSize = `${Math.max(BAND_MIN_FS, to)}px`;
-    if (to < BAND_MIN_FS) el.style.whiteSpace = "";
-  });
+  measure(
+    () =>
+      els
+        .filter(el => el.isConnected && el.offsetParent)
+        .map(el => {
+          const par = el.parentElement;
+          const cs = getComputedStyle(par);
+          return [el, par.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)];
+        }),
+    m =>
+      m.forEach(([el, avail, need, fs]) => {
+        if (!(avail > 0) || need <= avail) return;
+        const to = Math.floor(((fs * avail) / need) * 10) / 10;
+        el.style.fontSize = `${Math.max(BAND_MIN_FS, to)}px`;
+        if (to < BAND_MIN_FS) el.style.whiteSpace = "";
+      })
+  );
 }
-let bandFitRaf = 0;
+let bandFitT = 0;
 addEventListener("resize", () => {
-  cancelAnimationFrame(bandFitRaf);
-  bandFitRaf = requestAnimationFrame(() => fitBandLines($(".view.active") || document));
+  clearTimeout(bandFitT);
+  bandFitT = setTimeout(() => fitBandLines($(".view.active") || document), 100);
 });
 document.fonts?.ready?.then(() => fitBandLines($(".view.active") || document));
 // Grįžus atgal iš naršyklės talpyklos (bfcache) - brūkšnio animacija iš naujo

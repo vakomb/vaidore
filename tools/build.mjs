@@ -5,6 +5,9 @@
 //   <!-- @catalog -->                                       - katalogas kaip window.VAIDORE_CATALOG (+ prekių puslapių tekstai
 //                                                             window.VAIDORE_PDP iš data/pdp.json, Supabase adresas, surinkimo laikas)
 //   <!-- @base -->                                          - <base href> (svetainės šaknis: „/“ arba GitHub Pages „/vaidore/“)
+// v63 (greitis): opts.cssSrc(css) → adresas - visi stiliai vienu talpinamu failu (assets/app.<maiša>.css) vietoj ~180 KB
+// <style> kiekviename HTML; opts.dataSrc - į talpinamą failą keliauja ir žodynas bei adresų žemėlapis (VAIDORE_I18N,
+// VAIDORE_ROUTES, VAIDORE_L10N); išoriniai scenarijai - defer (HTML išanalizuojamas iki galo, tvarka išlieka)
 //   {{t:raktas}}                                            - v33: tekstas iš src/i18n/<kalba>.json (ir atributuose); <html lang>
 // Naudojimas: node tools/build.mjs [--out kelias] [--pretty] [--lang en]
 import fs from "node:fs";
@@ -54,6 +57,16 @@ export function buildApp(opts = {}) {
   const lang = opts.lang || "lt";
   const dicts = opts.dicts || [lang];
   let html = read("index.html");
+  if (opts.cssSrc) {
+    // Visi stiliai - vienas failas ta pačia tvarka (pirmos žymos vietoje - <link>, kitos pašalinamos)
+    const css = [...html.matchAll(/<!-- @inline <style id="[\w-]+"> ([\w./-]+) -->/g)].map(m => minCss(guard(m[1], read(m[1])))).join("");
+    let first = true;
+    html = html.replace(/\n?\s*<!-- @inline <style id="[\w-]+"> [\w./-]+ -->/g, () => {
+      if (!first) return "";
+      first = false;
+      return `\n    <link rel="stylesheet" href="${escAttr(opts.cssSrc(css))}" />`;
+    });
+  }
   html = html.replace(/<!-- @inline <style id="([\w-]+)"> ([\w./-]+) -->/g, (_, id, rel) => {
     return `<style id="${id}">${minCss(guard(rel, read(rel)))}</style>`;
   });
@@ -93,18 +106,20 @@ export function buildApp(opts = {}) {
       })
       .join("");
     // v50: lengvų nuotraukų kopijų sąrašas (tools/optimize-images.py; 36-img.js)
-    const imgs = fs.existsSync(path.join(src, "data/images.json")) ? JSON.stringify(JSON.parse(read("data/images.json"))) : "{}";
+    // v63: opts.imgs - surinkimo metu paruoštų kopijų sąrašas (tools/img-build.mjs)
+    const imgs = opts.imgs ? JSON.stringify(opts.imgs) : fs.existsSync(path.join(src, "data/images.json")) ? JSON.stringify(JSON.parse(read("data/images.json"))) : "{}";
     // v52: pamokų „Kaip naudoti“ tikrų prekių iškarpos (tools/make-demo.py; 30-demo.js)
     const demo = fs.existsSync(path.join(src, "data/demo.json")) ? JSON.stringify(JSON.parse(read("data/demo.json"))) : "{}";
     const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};window.VAIDORE_IMGS=${imgs.replace(/</g, "\\u003c")};window.VAIDORE_DEMO=${demo.replace(/</g, "\\u003c")};${extra}`;
     // v38: opts.dataSrc(js) → adresas: katalogas ir tekstai atskirame talpinamame faile (vienas visiems tos kalbos puslapiams)
-    const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${l10n}`;
-    return opts.dataSrc ? `<script src="${escAttr(opts.dataSrc(data))}"></script><script>${rest}</script>` : `<script>${data}${rest}</script>`;
+    const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};`;
+    // v63: žodynas ir adresai (~45 KB) - talpinamame faile kartu su katalogu (vienodi visiems tos kalbos puslapiams)
+    return opts.dataSrc ? `<script>${rest}</script><script src="${escAttr(opts.dataSrc(data + l10n))}" defer></script>` : `<script>${data}${rest}${l10n}</script>`;
   });
   html = html.replace(/<!-- @lockers -->/, () => `<script>window.VAIDORE_LOCKERS=${Number(opts.lockers) || 0};window.VAIDORE_DPD=${Number(opts.dpd) || 0};window.VAIDORE_DPD_CC=${JSON.stringify((opts.dpdCc || []).filter(c => /^[A-Z]{2}$/.test(c)).join(","))};window.VAIDORE_LP=${Number(opts.lp) || 0};</script>`);
   // v38: opts.appSrc - programėlė atskirame faile (svetainė: assets/app.<maiša>.js, naršyklė ją talpina visam laikui);
   // be jo - įterpta į puslapį (dist/index.html, testai)
-  html = html.replace(/<!-- @app ([\w./-]+) -->/, (_, dir) => (opts.appSrc ? `<script src="${escAttr(opts.appSrc)}"></script>` : `<script>\n${appJs(dir)}</script>`));
+  html = html.replace(/<!-- @app ([\w./-]+) -->/, (_, dir) => (opts.appSrc ? `<script src="${escAttr(opts.appSrc)}" defer></script>` : `<script>\n${appJs(dir)}</script>`));
   if (opts.head) html = html.replace("</head>", `${opts.head}\n  </head>`);
   const left = html.match(/<!-- @[\w]+[^>]*-->/);
   if (left) throw new Error(`Neišspręsta žyma: ${left[0]}`);

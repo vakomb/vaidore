@@ -126,6 +126,76 @@ const raf2 = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
 function logError(where, err) {
   console.error(`[Vaidore] ${where}`, err);
 }
+// v63 (greitis): matavimai be priverstinio išdėstymo perskaičiavimo (forced reflow / layout thrashing). Skaityti dydžius
+// iškart po DOM pakeitimų - naršyklė turi sinchroniškai perskaičiuoti išdėstymą. Todėl visi skaitymai atliekami vienu metu
+// PO naršyklės išdėstymo: vienas bendras ResizeObserver kviečiamas po layout, prieš piešimą (tame pačiame kadre - vaizdas
+// nešokinėja), pirma visi read(), tik tada visi write(). Rašyti read() viduje ar skaityti write() viduje - negalima.
+//   measure(read, write) - vienkartinis darbas (pvz. ką tik nupieštam ekranui);
+//   watchSize(el, read, write) - kaskart, kai pasikeičia el dydis (ir pirmą kartą, kai el įgauna dydį).
+// Be ResizeObserver (labai senos naršyklės) - requestAnimationFrame (veikia kaip anksčiau).
+const LAYOUT = { q: [], ro: null, kick: 0, busy: false, watch: new WeakMap() };
+function layoutRun(entries) {
+  const jobs = LAYOUT.q.splice(0);
+  for (const e of entries || []) {
+    const w = e.target !== document.documentElement && e.target.isConnected && LAYOUT.watch.get(e.target);
+    if (w) jobs.push(w);
+  }
+  LAYOUT.busy = true;
+  const out = jobs.map(([read]) => {
+    try {
+      return read();
+    } catch (err) {
+      logError("measure", err);
+      return undefined;
+    }
+  });
+  jobs.forEach(([, write], i) => {
+    try {
+      if (write && out[i] !== undefined) write(out[i]);
+    } catch (err) {
+      logError("measure", err);
+    }
+  });
+  LAYOUT.busy = false;
+  // write() užregistravo naują darbą - kitame kadre (ResizeObserver tame pačiame kadre jo nebepristatytų)
+  if (LAYOUT.q.length) layoutKick();
+}
+function layoutRO() {
+  if (!LAYOUT.ro && "ResizeObserver" in window) LAYOUT.ro = new ResizeObserver(layoutRun);
+  return LAYOUT.ro;
+}
+function layoutKick() {
+  const ro = layoutRO();
+  if (!ro) {
+    cancelAnimationFrame(LAYOUT.kick);
+    LAYOUT.kick = requestAnimationFrame(() => layoutRun());
+    return;
+  }
+  // Iš naujo stebimas <html> - ResizeObserver jį praneša po artimiausio išdėstymo (ir tada įvykdoma visa eilė).
+  // Pirma unobserve: Chrome jau stebimo elemento observe() ignoruoja ir pranešimo nebūtų
+  const kick = () => {
+    ro.unobserve(document.documentElement);
+    ro.observe(document.documentElement);
+  };
+  if (LAYOUT.busy) requestAnimationFrame(() => LAYOUT.q.length && kick());
+  else kick();
+}
+function measure(read, write) {
+  LAYOUT.q.push([read, write]);
+  if (LAYOUT.q.length === 1) layoutKick();
+}
+function watchSize(el, read, write) {
+  if (!el) return;
+  LAYOUT.watch.set(el, [read, write]);
+  const ro = layoutRO();
+  if (ro) ro.observe(el);
+  else measure(read, write);
+}
+// CSS animacija iš naujo be priverstinio perskaičiavimo (vietoj „void el.offsetWidth“): klasė nuimama ir uždedama kitame kadre
+function replayClass(el, cls, on = true) {
+  el.classList.remove(cls);
+  if (on) raf2(() => el.classList.add(cls));
+}
 
 // Matavimas be slapukų (settings.analytics): Plausible ir / arba Vercel Web Analytics, jei įjungta ir įkelta.
 // Įvykiai: „Peržiūrėjo kvapą“, „Į krepšelį“, „Pradėjo apmokėjimą“, „Apmokėjo“ (aciu.html), „Užbaigė testą“.

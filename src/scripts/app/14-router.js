@@ -42,7 +42,8 @@ function showView(name) {
   // v56: „Peržiūrėti viską“ brūkšnys - iš naujo kiekvieną kartą atidarius puslapį (iOS Safari po paslėpto rodinio
   // animacijos nepaleisdavo - brūkšnys stovėdavo kairėje); keičiamas animacijos vardas - naršyklė ją paleidžia iš naujo
   v.dataset.sweep = v.dataset.sweep === "a" ? "b" : "a";
-  requestAnimationFrame(() => fitBandLines(v));
+  // v63: paantraštės matuojamos po naršyklės išdėstymo (measure) - nebereikia requestAnimationFrame
+  fitBandLines(v);
 }
 const TITLES = { home: null, cart: t("cart.title"), fav: t("fav.title"), account: t("acc.title"), admin: "Administravimas", 404: t("nf.title") };
 function route({ restoreY = null } = {}) {
@@ -130,11 +131,8 @@ function updateBadges() {
     const was = b.textContent;
     b.hidden = !n;
     b.textContent = n > 99 ? "99+" : String(n);
-    if (n && was !== b.textContent) {
-      b.classList.remove("bump");
-      void b.offsetWidth;
-      b.classList.add("bump");
-    }
+    // v63: animacija iš naujo be priverstinio perskaičiavimo (replayClass, 01-util.js)
+    if (n && was !== b.textContent) replayClass(b, "bump");
   });
   const f = state.fav.size;
   $$('[data-badge="fav"]').forEach(b => {
