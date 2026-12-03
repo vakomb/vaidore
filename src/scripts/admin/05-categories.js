@@ -46,7 +46,7 @@ async function renderCategories(main, _param, seq) {
                   ? `<span class="admFam" style="background:${esc(VD.FAMILY_LOOK?.[x.id]?.tint || "#F6F7F9")}">${familyIco(x.id)}</span>`
                   : x.image
                     ? `<img class="admCatImg" src="${esc(x.image)}" alt="" loading="lazy" />`
-                    : `<span class="axIco" style="background:var(--ink3)">${glyph("grid")}</span>`,
+                    : `<span class="axIco" data-tone="indigo">${glyph("grid")}</span>`,
               title: `${esc(x.name)}${x.visible === false ? ` ${pillHTML("paslėpta")}` : ""}`,
               sub: esc(x.description || x.hint || ""),
               value: `<span class="admMuted">${taxoState.counts[kind].get(x.id) || 0}</span>`

@@ -163,6 +163,36 @@
   --ax-r: 12px;
   --ax-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.18);
   --ax-drag: 0 12px 32px -8px rgba(15, 23, 42, 0.32);
+  /* v61: spalvotos ikonos (kaip iOS „Nustatymai“) - kiekvienas skyrius turi savo spalvą visur: meniu, sąrašuose, paieškoje.
+     Baltas ženklas ant spalvos; viršuje - šviesesnis atspalvis (--ax-ic-hi). Auksinė - prekės ženklui (Vitrina, Šiandien). */
+  --ax-ic-black: #1c1c1e;
+  --ax-ic-gold: #b8913f;
+  --ax-ic-red: #ff3b30;
+  --ax-ic-orange: #ff8a00;
+  --ax-ic-yellow: #f2b100;
+  --ax-ic-green: #2fb350;
+  --ax-ic-teal: #12a4b6;
+  --ax-ic-blue: #0a7cff;
+  --ax-ic-indigo: #5b5bd6;
+  --ax-ic-purple: #a550d8;
+  --ax-ic-pink: #f0386b;
+  --ax-ic-brown: #a07a55;
+  --ax-ic-gray: #8e8e93;
+  --ax-ic-hi: rgba(255, 255, 255, 0.28);
+  --ax-ic-ring: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  /* Skirtukų juosta telefone - plaukiojanti „stiklo“ kapsulė (v61) */
+  --ax-tabbar: rgba(255, 255, 255, 0.82);
+  --ax-tabbar-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 28px -6px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --ax-tab-on: rgba(17, 17, 17, 0.07);
+  --ax-tabbar-h: 64px;
+  /* Šoninis meniu kompiuteryje: pasirinkta eilutė - juoda su auksine linija */
+  --ax-side-on: #111111;
+  --ax-side-line: rgba(212, 175, 55, 0.55);
+  /* Paieška (⌘K) ir apžvalgos grafikas */
+  --ax-scrim: rgba(10, 10, 12, 0.32);
+  --ax-chart: #111111;
+  --ax-chart-soft: #d9d9de;
+  --ax-chart-today: #b8913f;
   /* Šešėliai - daugiasluoksniai, labai švelnūs; be rėmelių (žiedas - šešėliu, kad niekas nepasislinktų) */
   --elev-1: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -6px rgba(15, 23, 42, 0.08);
   --elev-2: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 28px -10px rgba(15, 23, 42, 0.16);

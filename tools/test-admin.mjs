@@ -108,7 +108,21 @@ check(await until(async () => (await page.locator('.axNav [data-adm-count="order
 const coTodo = Object.values(cat.settings.company).some(v => /^\[.*\]$/.test(String(v)));
 check((await page.locator("#admMain").textContent()).includes("Užpildykite įmonės rekvizitus") === coTodo, `Šiandien: priminimas užpildyti rekvizitus - ${coTodo ? "rodomas" : "nerodomas (užpildyta)"}`);
 check(await page.locator("#admMain .pill.red", { hasText: "išparduota" }).first().isVisible(), "Šiandien: maži likučiai (išparduota)");
+check((await page.locator(".admQuick").count()) === 6 && (await page.locator(".admBars .admBar").count()) === 14, "Šiandien (v61): greiti veiksmai ir pardavimai per 14 d.");
+check((await page.locator(".axNav .axNavHead").count()) === 4 && (await page.locator(".axNav .axIco[data-tone]").count()) >= 13, "meniu (v61): grupės su antraštėmis, spalvotos ikonos");
 await shot(page, "apzvalga");
+// v61: paieška visame skydelyje (Ctrl+K) - produktas, Enter atidaro
+await page.keyboard.press("Control+k");
+await page.fill("#axFindQ", "vanor");
+check(await until(async () => (await page.locator('#axFindList .axFindRow[aria-selected="true"]').getAttribute("href").catch(() => "")) === "admin/kvapai/vanor"), "paieška (Ctrl+K): randa produktą");
+await page.keyboard.press("Enter");
+await page.waitForURL(/\/admin\/kvapai\/vanor$/);
+check(await page.locator("#axFind").isHidden(), "paieška: Enter atidaro produktą, langas užsidaro");
+await page.keyboard.press("Control+k");
+await page.fill("#axFindQ", "pristatymas");
+check(await until(async () => (await page.locator('#axFindList a.axFindRow[href="admin/nustatymai/pristatymas"]').count()) === 1), "paieška: randa nustatymų grupę");
+await page.keyboard.press("Escape");
+check(await page.locator("#axFind").isHidden(), "paieška: Esc uždaro");
 // Seni adresai
 await page.evaluate(() => window.VD.navigate("admin/pradzia"));
 check(await until(() => page.url().endsWith("/admin/vitrina")), "senas adresas admin/pradzia → admin/vitrina");
@@ -947,7 +961,25 @@ for (const sec of ["admin", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/van
   await shot(page, `tel-${sec.replace(/\//g, "-")}`);
 }
 check(await page.locator(".axSave").isVisible(), "telefone - „Išsaugoti“ navigacijos juostoje");
-check((await page.locator(".axTabs .axTab").count()) === 6 && (await page.locator(".axTabs").isVisible()) && !(await page.locator(".axSide").isVisible()), "telefone - 6 skirtukai apačioje (su „Nuolaidos“), be šoninio meniu");
+check((await page.locator(".axTabs .axTab").count()) === 5 && (await page.locator(".axTabs").isVisible()) && !(await page.locator(".axSide").isVisible()), "telefone - 5 skirtukai apačioje (Šiandien, Užsakymai, Katalogas, Rinkodara, Daugiau), be šoninio meniu");
+// v61: Rinkodara - nuolaidos, vitrina, naujienlaiškis viename ekrane; nuolaidos - „‹ Rinkodara“
+await page.click('.axTab[data-tab="rinkodara"]');
+await page.waitForURL(/\/admin\/rinkodara$/);
+check(
+  await until(async () => (await page.locator('#admMain a.axRow[href="admin/nuolaidos"]').count()) === 1 && (await page.locator('#admMain a.axRow[href="admin/vitrina/skaidres"]').count()) === 1 && (await page.locator('#admMain a.axRow[href="admin/naujienlaiskis"]').count()) === 1),
+  "Rinkodara: nuolaidos, vitrinos dalys, naujienlaiškis"
+);
+await page.click('#admMain a.axRow[href="admin/nuolaidos"]');
+await page.waitForSelector("#promoList");
+check(await page.locator('a.axBack[href="admin/rinkodara"]').isVisible(), "telefone - nuolaidos: „‹ Rinkodara“");
+// v61: paieška telefone - per visą ekraną, randa užsakymą pagal pirkėjo vardą
+await page.goto(`${BASE}admin`);
+await page.waitForSelector("#admMain .axFindBar");
+await page.click("#admMain .axFindBar");
+await page.fill("#axFindQ", "ieva");
+check(await until(async () => (await page.locator('#axFindList a.axFindRow[href^="admin/uzsakymai/"]').count()) >= 1), "telefone - paieška: užsakymas pagal pirkėjo vardą");
+await page.click("#axFind [data-find-close].axFindCancel");
+check(await page.locator("#axFind").isHidden(), "telefone - paieška uždaroma „Atšaukti“");
 // Skirtukas „Daugiau“ - ženkliukas (atsiliepimai + laukiantys)
 check(await until(async () => (await page.locator('.axTab[data-tab="daugiau"] .axBadge').textContent()) === "3"), "skirtukas „Daugiau“ - laukiančių suma");
 // Produkto ekranas telefone - „‹ Produktai“, vidinis ekranas, peržiūra

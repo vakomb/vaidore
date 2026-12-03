@@ -150,6 +150,36 @@ function orderActionsHTML(o) {
   if (o.status === "shipped") b.push(`<button class="btn primary" type="button" data-oa="delivered">${glyph("check")}Pristatyta</button>`);
   return b.length ? `<div class="axActRow">${b.join("")}</div>` : "";
 }
+// Užsakymo eiga (v61): Apmokėta → Supakuota → Išsiųsta → Pristatyta; grąžintam / atšauktam - nerodoma
+const ORDER_STEPS = [
+  ["paid", "Apmokėta", "card"],
+  ["packed", "Supakuota", "box"],
+  ["shipped", "Išsiųsta", "truck"],
+  ["delivered", "Pristatyta", "check"]
+];
+function orderStepsHTML(o) {
+  const at = ORDER_STEPS.findIndex(([k]) => k === o.status);
+  if (at < 0) return "";
+  const when = { paid: o.created_at, shipped: o.shipped_at, delivered: o.delivered_at };
+  return `<ol class="admSteps" aria-label="Užsakymo eiga">${ORDER_STEPS.map(
+    ([k, name, ico], i) =>
+      `<li class="${i < at ? "done" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""}><span class="admStepDot">${glyph(i <= at ? (i < at ? "check" : ico) : ico)}</span><b>${name}</b>${
+        i <= at && when[k] ? `<small>${esc(fmtDate(when[k]))}</small>` : ""
+      }</li>`
+  ).join("")}</ol>`;
+}
+// Greiti kontaktai (kaip iOS „Kontaktai“): skambinti, rašyti, kopijuoti adresą
+function orderContactHTML(o) {
+  const b = (href, ico, tone, label, extra = "") =>
+    href ? `<a class="admContact" href="${esc(href)}"${extra}>${icoHTML(ico, tone, "lg")}<span>${label}</span></a>` : `<button class="admContact" type="button"${extra}>${icoHTML(ico, tone, "lg")}<span>${label}</span></button>`;
+  return `<div class="admContacts">${o.phone ? b(`tel:${o.phone}`, "phone", "green", "Skambinti") : ""}${o.email ? b(`mailto:${o.email}?subject=${encodeURIComponent(`Užsakymas ${o.ref}`)}`, "mail", "blue", "Rašyti") : ""}${b(
+    "",
+    "copy",
+    "gray",
+    "Adresas",
+    ' data-oa="copy"'
+  )}${o.payment_intent ? b(`https://dashboard.stripe.com/${/^cs_test_/.test(o.stripe_session || "") ? "test/" : ""}payments/${o.payment_intent}`, "card", "indigo", "Stripe", ' target="_blank" rel="noopener"') : ""}</div>`;
+}
 function renderOrder(box, key, seq) {
   const o = findOrder(key);
   const back = isSplit() ? null : { href: "admin/uzsakymai", label: "Užsakymai" };
@@ -160,7 +190,9 @@ function renderOrder(box, key, seq) {
   const kv = (k, v) => `<div class="axKV"><span>${k}</span><span>${v}</span></div>`;
   const body = `<div class="axOrder" data-order="${esc(orderKey(o))}">
 <div class="axOrderHead">${statusPill(o.status)}<b class="money">${centsEur(o.amount_total)}</b><small>${fmtDateTime(o.created_at)}</small></div>
+${orderStepsHTML(o)}
 ${orderActionsHTML(o)}
+${orderContactHTML(o)}
 ${groupHTML(
   kv("Vardas", esc(o.name || "-")) +
     (o.email ? kv("El. paštas", `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`) : "") +

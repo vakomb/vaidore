@@ -39,44 +39,41 @@ const uid = () => Math.random().toString(36).slice(2, 8);
 const clone = x => JSON.parse(JSON.stringify(x));
 const HE_PARTS = { skaidres: "Skaidrės", skyriai: "Skyriai su produktais", plyteles: "Plytelės", juosta: "Juosta virš header'io" };
 
+// Vitrinos dalių eilutės su santrauka (Vitrinos ir Rinkodaros ekranuose)
+function vitrinaGroupsHTML(S) {
+  const sl = S ? (Array.isArray(S.slides) ? S.slides : VD.DEFAULT_SLIDES) : [];
+  const rl = S ? (Array.isArray(S.rails) ? S.rails : VD.DEFAULT_RAILS) : [];
+  const tl = S ? (Array.isArray(S.tiles) ? S.tiles : VD.DEFAULT_TILES) : [];
+  const tb = S?.topbar;
+  const on = a => a.filter(x => x.on !== false).length;
+  const v = t => (S ? `<span class="axValTxt">${t}</span>` : "");
+  const val = {
+    skaidres: v(`${on(sl)} iš ${sl.length}`),
+    skyriai: v(`${on(rl)} iš ${rl.length}`),
+    plyteles: v(`${on(tl)} iš ${tl.length}`),
+    juosta: v(tb?.on === false ? "Išjungta" : "Įjungta"),
+    istorija: v(S?.story?.text ? "Rodoma" : "Nerodoma")
+  };
+  const sub = { korteles: "Ženkliukai, originalas", puslapiai: "Natos, naudojimas, pastabos" };
+  const row = ([id, name, ico]) => navRow({ href: `admin/vitrina/${id}`, ico, tone: VITRINA_TONE[id], title: esc(name), sub: sub[id] || "", value: val[id] || "" });
+  return `${groupHTML(VITRINA.slice(0, 4).map(row).join(""), { head: "Pradžios puslapis" })}${groupHTML(VITRINA.slice(4).map(row).join(""), { head: "Visi puslapiai" })}`;
+}
 async function renderVitrina(main, param, seq) {
-  const back = isSplit() ? null : { href: "admin/vitrina", label: "Vitrina" };
+  const back = isSplit() ? null : { href: "admin/rinkodara", label: "Rinkodara" };
   if (param === "korteles" || param === "istorija") return renderSettingsPage(main, param, seq, back);
   if (param === "puslapiai") return renderPdpEditor(main, seq, back);
   if (HE_PARTS[param]) return renderHomeEditor(main, param, seq, back);
   if (param) return navigate("admin/vitrina", { replace: true });
   // Vitrinos ekranas: visos dalys su santrauka
-  const paint = S => {
-    const sl = S ? (Array.isArray(S.slides) ? S.slides : VD.DEFAULT_SLIDES) : [];
-    const rl = S ? (Array.isArray(S.rails) ? S.rails : VD.DEFAULT_RAILS) : [];
-    const tl = S ? (Array.isArray(S.tiles) ? S.tiles : VD.DEFAULT_TILES) : [];
-    const tb = S?.topbar;
-    const on = a => a.filter(x => x.on !== false).length;
-    const v = t => (S ? `<span class="axValTxt">${t}</span>` : "");
-    return pageHTML({
+  const paint = S =>
+    pageHTML({
       title: "Vitrina",
       sub: "Viskas, ką mato pirkėjas",
+      back,
       actions: barLink("eye", "Peržiūrėti parduotuvę", "./"),
       cls: "axNarrow",
-      body: `${groupHTML(
-        [
-          navRow({ href: "admin/vitrina/skaidres", ico: "home", icoBg: "var(--brand)", title: "Skaidrės", value: v(`${on(sl)} iš ${sl.length}`) }),
-          navRow({ href: "admin/vitrina/skyriai", ico: "grid", icoBg: "var(--brand)", title: "Skyriai su produktais", value: v(`${on(rl)} iš ${rl.length}`) }),
-          navRow({ href: "admin/vitrina/plyteles", ico: "tag", icoBg: "var(--brand)", title: "Plytelės", value: v(`${on(tl)} iš ${tl.length}`) }),
-          navRow({ href: "admin/vitrina/juosta", ico: "bell", icoBg: "var(--brand)", title: "Juosta virš header'io", value: v(tb?.on === false ? "Išjungta" : "Įjungta") })
-        ].join(""),
-        { head: "Pradžios puslapis" }
-      )}
-${groupHTML(
-  [
-    navRow({ href: "admin/vitrina/korteles", ico: "heart", icoBg: "var(--ink2)", title: "Prekių kortelės", sub: "Širdelė, ženkliukai, originalas" }),
-    navRow({ href: "admin/vitrina/puslapiai", ico: "drop", icoBg: "var(--ink2)", title: "Prekių puslapiai", sub: "Natos, naudojimas, pastabos" }),
-    navRow({ href: "admin/vitrina/istorija", ico: "doc", icoBg: "var(--ink2)", title: "Mūsų istorija", value: v(S?.story?.text ? "Rodoma" : "Nerodoma") })
-  ].join(""),
-  { head: "Visi puslapiai" }
-)}`
+      body: vitrinaGroupsHTML(S)
     });
-  };
   main.innerHTML = paint(null);
   hydrateIcons(main);
   const S = await loadSettings().catch(() => null);

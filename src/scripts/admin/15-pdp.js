@@ -138,7 +138,7 @@ function paintNoteOne(page) {
   const own = (noteState.media || []).some(m => VD.noteKey(m.name) === VD.noteKey(n.name));
   $("#noteOne", page).innerHTML = `<div class="ntBig">${noteThumbHTML(n.name, hit, "ntBigArt")}<b>${esc(n.name)}</b><small>${esc(noteSource(hit))}</small></div>
 ${groupHTML(
-  `${navRow({ button: true, attrs: "data-note-pick", ico: "grid", icoBg: "var(--brand)", title: "Iškirpti iš produkto nuotraukos" })}<label class="axRow admUpload"><span class="axIco" style="background:var(--ink2)">${glyph(
+  `${navRow({ button: true, attrs: "data-note-pick", ico: "image", tone: "gold", title: "Iškirpti iš produkto nuotraukos" })}<label class="axRow admUpload"><span class="axIco" data-tone="blue">${glyph(
     "upload"
   )}</span><span class="axRowTxt"><b>Įkelti nuotrauką</b></span><span class="axChev">${glyph("chev-right")}</span><input type="file" accept="image/*" hidden data-note-file /></label>${
     own ? `<button class="axRow danger" type="button" data-note-rm><span class="axRowTxt"><b>Pašalinti nuotrauką</b></span></button>` : ""

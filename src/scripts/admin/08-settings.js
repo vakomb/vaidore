@@ -326,34 +326,38 @@ async function renderSettingsPage(main, key, seq, back) {
 
 // ── Daugiau ──────────────────────────────────────────
 async function renderMore(main, _param, seq) {
+  const email = VD.auth.user?.email || "";
   const paint = S =>
     pageHTML({
       title: "Daugiau",
       cls: "axNarrow",
-      body: `${groupHTML(
+      body: `${findBarHTML()}<a class="axMe" href="./" data-nav><span class="axMeAva">${esc((email[0] || "V").toUpperCase())}</span><span class="axRowTxt"><b>${esc(VD.SET.shop || "Vaidore")}</b><small>${esc(email)} · administratorius</small></span><span class="axChev">${glyph("ext")}</span></a>
+${groupHTML(
         [
-          navRow({ href: "admin/atsiliepimai", ico: "star", icoBg: "var(--amber)", title: "Atsiliepimai", count: "reviews", attrs: 'data-more="reviews"' }),
-          navRow({ href: "admin/laukia", ico: "bell", icoBg: "var(--red)", title: "Laukiantys", sub: "„Pranešti, kai bus“", count: "restock", attrs: 'data-more="restock"' }),
-          navRow({ href: "admin/naujienlaiskis", ico: "mail", icoBg: "var(--green)", title: "Naujienlaiškis" })
+          navRow({ href: "admin/atsiliepimai", ico: "star", title: "Atsiliepimai", sub: "Peržiūra ir paskelbimas", count: "reviews", attrs: 'data-more="reviews"' }),
+          navRow({ href: "admin/laukia", ico: "bell", title: "Laukiantys", sub: "„Pranešti, kai bus“", count: "restock", attrs: 'data-more="restock"' })
         ].join(""),
         { head: "Klientai" }
       )}
 ${groupHTML(
   Object.entries(SET_PAGES)
     .filter(([, P]) => !P.vitrina)
-    .map(([k, P]) => navRow({ href: `admin/nustatymai/${k}`, ico: SET_GROUPS.find(g => g[0] === k)?.[2] || "gear", icoBg: "var(--ink2)", title: P.title, value: S ? `<span class="axValTxt">${P.sum(S)}</span>` : "" }))
+    .map(([k, P]) => {
+      const g = SET_GROUPS.find(x => x[0] === k) || [];
+      return navRow({ href: `admin/nustatymai/${k}`, ico: g[2] || "gear", tone: g[3], title: P.title, sub: S ? P.sum(S) : "" });
+    })
     .join(""),
   { head: "Nustatymai" }
 )}
 ${groupHTML(
   [
-    navRow({ href: "admin/zurnalas", ico: "clock", icoBg: "var(--ink3)", title: "Žurnalas", sub: "Kas, kada ir ką pakeitė" }),
-    navRow({ button: true, attrs: "data-adm-rebuild", ico: "upload", icoBg: "var(--brand)", title: "Atnaujinti svetainę", sub: "Paieškos sistemų puslapiai - po 1-2 min." }),
-    navRow({ href: "./", ico: "eye", icoBg: "var(--brand)", title: "Peržiūrėti parduotuvę" })
+    navRow({ href: "admin/zurnalas", ico: "clock", title: "Žurnalas", sub: "Kas, kada ir ką pakeitė" }),
+    navRow({ button: true, attrs: "data-adm-rebuild", ico: "upload", title: "Atnaujinti svetainę", sub: "Paieškos sistemų puslapiai - po 1-2 min." }),
+    navRow({ href: "./", ico: "eye", title: "Peržiūrėti parduotuvę" })
   ].join(""),
   { head: "Svetainė" }
 )}
-${groupHTML(`<button class="axRow danger" type="button" data-logout><span class="axRowTxt"><b>Atsijungti</b></span></button>`, { foot: esc(VD.auth.user?.email || "") })}`
+${groupHTML(`<button class="axRow danger" type="button" data-logout>${icoHTML("logout", "red")}<span class="axRowTxt"><b>Atsijungti</b></span></button>`)}`
     });
   main.innerHTML = paint(null);
   hydrateIcons(main);

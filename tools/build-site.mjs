@@ -1018,6 +1018,19 @@ if (!PERF) {
 for (const f of ["krepselis", "megstami", "paskyra", "admin", ...(PERF ? ["testas", "rinkinys"] : [])])
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
 page("404.html", { route: null, title: `${TX.lt.nf} | ${S.shop}`, noindex: true });
+// v61: administravimas - atskira programėlė telefone („Į pradžios ekraną“ iš /admin → atsidaro skydelis, savas vardas ir spalva)
+{
+  const fp = path.join(site, "admin.html");
+  if (fs.existsSync(fp))
+    fs.writeFileSync(
+      fp,
+      fs
+        .readFileSync(fp, "utf8")
+        .replace(/href="manifest(\.[a-z]+)?\.webmanifest"/, 'href="manifest.admin.webmanifest"')
+        .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*"/, '$1Vaidore Admin"')
+        .replace(/(<meta name="theme-color" content=")[^"]*"/, '$1#F2F2F7"')
+    );
+}
 
 // 4. Administravimo skydelis, vieši failai
 const admin = buildAdmin();

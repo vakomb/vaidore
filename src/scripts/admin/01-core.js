@@ -1,20 +1,23 @@
-// Administravimo skydelis (/admin, v16 - iOS stilius) - atskiras failas assets/admin.js, įkeliamas tik administratoriui
-// (23-admin-loader.js). src/scripts/admin/*.js sujungiami eilės tvarka į vieną IIFE (bendras scope, be import/export).
-// Programėlės funkcijos - per window.VD. Duomenys - tiesiai iš Supabase (sbRest) su administratoriaus teisėmis (RLS: is_admin());
-// veiksmai, kuriems reikia paslapčių (laiškai, Stripe grąžinimai, perrinkimas) - per Edge Function shop/admin.
+// Administravimo skydelis (/admin, v16 - iOS stilius; v61 - nauja sandara, spalvotos ikonos, paieška) - atskiras failas
+// assets/admin.js, įkeliamas tik administratoriui (23-admin-loader.js). src/scripts/admin/*.js sujungiami eilės tvarka į vieną
+// IIFE (bendras scope, be import/export). Programėlės funkcijos - per window.VD. Duomenys - tiesiai iš Supabase (sbRest) su
+// administratoriaus teisėmis (RLS: is_admin()); veiksmai, kuriems reikia paslapčių (laiškai, Stripe grąžinimai, perrinkimas) -
+// per Edge Function shop/admin.
 //
-// Struktūra (6 skirtukai; telefone - apačioje, planšetėje - ikonų juosta kairėje, kompiuteryje - šoninis meniu):
-//   Šiandien    admin                         apžvalga, „Reikia dėmesio“, maži likučiai, perkamiausi, naujausi užsakymai
+// Struktūra (v61: telefone - 5 skirtukai apačioje, planšetėje - ikonų juosta kairėje, kompiuteryje - šoninis meniu grupėmis):
+//   Šiandien    admin                         apžvalga, greiti veiksmai, pardavimai per 14 d., „Reikia dėmesio“, likučiai
 //   Užsakymai   admin/uzsakymai[/<nr.>]       sąrašas → užsakymas (kompiuteryje - dviem stulpeliais)
 //   Katalogas   admin/kvapai[/<id>]           Produktai (admin/kvapai/naujas - naujas)
 //               admin/kvapu-sarasas[/<id>]    Kvapai (bendri kvapai, scents)
 //               admin/kategorijos             Kolekcijos ir kvapo šeimos
 //               admin/natos                   Natų biblioteka - ingredientų nuotraukos (15-pdp.js, v29)
-//   Nuolaidos   admin/nuolaidos[/<id>|/nauja]  nuolaidos ir marketingas: kvapo rinkiniai, pakopos, dovanos, kodai (17-promos.js, v40)
-//   Vitrina     admin/vitrina[/<dalis>]       skaidres, skyriai, plyteles, juosta (su peržiūra), korteles, istorija,
-//                                             puslapiai (prekių puslapių tekstai pagal tipą, v29)
-//   Daugiau     admin/daugiau                 Klientai, Nustatymai, Žurnalas, Atnaujinti svetainę, Atsijungti
-//               admin/atsiliepimai, admin/laukia, admin/naujienlaiskis, admin/nustatymai/<grupė>, admin/zurnalas
+//   Rinkodara   admin/rinkodara               Nuolaidos, Vitrina, Naujienlaiškis (18-hubs.js)
+//               admin/nuolaidos[/<id>|/nauja] nuolaidos: kvapo rinkiniai, pakopos, dovanos, kodai (17-promos.js, v40)
+//               admin/vitrina[/<dalis>]       skaidres, skyriai, plyteles, juosta (su peržiūra), korteles, istorija, puslapiai
+//               admin/naujienlaiskis
+//   Daugiau     admin/daugiau                 paskyra, Klientai, Nustatymai, Svetainė, Atsijungti
+//               admin/atsiliepimai, admin/laukia, admin/nustatymai/<grupė>, admin/zurnalas
+// Paieška visame skydelyje (⌘K, 19-find.js): užsakymai, produktai, kvapai, nuolaidos, skyriai, nustatymai, veiksmai.
 // Seni adresai: admin/pradzia → admin/vitrina, admin/nustatymai(#…) → admin/daugiau / admin/nustatymai/<grupė>.
 const VD = window.VD;
 const { $, $$, esc, eur, plural, fold, slugify, fmtDate, fmtDateTime, glyph, hydrateIcons, bottleSVG, toast, openSheet, closeSheet, askConfirm, navigate, sbRest, sbFn, sbUpload, statusPill, ORDER_STATUS } = VD;
@@ -25,17 +28,48 @@ Object.assign(VD.GLYPH, {
   more: '<circle cx="12" cy="12" r="9"/><path stroke-width="2.6" d="M7.8 12h.01M12 12h.01M16.2 12h.01"/>',
   grip: '<path stroke-width="2.4" d="M9 6.5h.01M15 6.5h.01M9 12h.01M15 12h.01M9 17.5h.01M15 17.5h.01"/>',
   dots: '<path stroke-width="2.6" d="M6 12h.01M12 12h.01M18 12h.01"/>',
-  percent: '<circle cx="7.5" cy="7.5" r="2.4"/><circle cx="16.5" cy="16.5" r="2.4"/><path d="M18.5 5.5 5.5 18.5"/>'
+  percent: '<circle cx="7.5" cy="7.5" r="2.4"/><circle cx="16.5" cy="16.5" r="2.4"/><path d="M18.5 5.5 5.5 18.5"/>',
+  leaf: '<path d="M5 19c0-8 5-13.5 14-14-.3 9-5.6 14-13.4 14"/><path d="M5 19c3-4.4 6-7.2 9.5-9"/>',
+  image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17.5 5-4.6 3.6 3.2 2.7-2.4 4.7 4"/>',
+  megaphone: '<path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l9 4.5V4L7 8.5H5.5A1.5 1.5 0 0 0 4 10z"/><path d="M7 15.5 8.5 20M19 9.5a3.2 3.2 0 0 1 0 5"/>',
+  tiles: '<rect x="3.5" y="5" width="7.5" height="14" rx="2"/><rect x="13" y="5" width="7.5" height="6" rx="2"/><rect x="13" y="13" width="7.5" height="6" rx="2"/>',
+  refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+  receipt: '<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>'
 });
+// Spalvotos ikonos (v61): kiekviena ikona turi savo spalvą (tonas), visur vienodą. Spalvos - 01-tokens.css (--ax-ic-*).
+const ICO_TONE = {
+  chart: "black", box: "orange", tag: "purple", drop: "pink", grid: "indigo", leaf: "green", percent: "red", store: "gold", spark: "gold",
+  mail: "blue", star: "yellow", bell: "teal", users: "teal", gear: "gray", clock: "brown", truck: "green", gift: "pink", doc: "blue",
+  card: "indigo", globe: "teal", home: "orange", image: "orange", heart: "pink", tiles: "teal", megaphone: "red", upload: "blue",
+  eye: "black", check: "green", phone: "green", copy: "gray", user: "blue", search: "gray", plus: "black", logout: "red", more: "blue",
+  receipt: "orange", refresh: "blue", ext: "gray", edit: "indigo", camera: "gray", return: "red", locker: "green", pin: "red", info: "blue"
+};
+const toneOf = (ico, tone = "") => tone || ICO_TONE[ico] || "gray";
+const icoHTML = (ico, tone = "", cls = "") => `<span class="axIco${cls ? ` ${cls}` : ""}" data-tone="${toneOf(ico, tone)}">${glyph(ico)}</span>`;
 
 // ── Skirtukai, skyriai, šoninis meniu ─────────────────
+// Visų skydelio vietų sąrašas: vardas, adresas, ikona, spalva (meniu, centrai, paieška naudoja tą patį)
+const NAV = {
+  siandien: { name: "Šiandien", href: "admin", ico: "chart", tone: "black" },
+  uzsakymai: { name: "Užsakymai", href: "admin/uzsakymai", ico: "box", tone: "orange", count: "orders" },
+  produktai: { name: "Produktai", href: "admin/kvapai", ico: "tag", tone: "purple", words: "kvepalai prekės" },
+  kvapai: { name: "Kvapai", href: "admin/kvapu-sarasas", ico: "drop", tone: "pink", words: "originalai" },
+  kategorijos: { name: "Kategorijos", href: "admin/kategorijos", ico: "grid", tone: "indigo", words: "kolekcijos kvapo šeimos" },
+  natos: { name: "Natos", href: "admin/natos", ico: "leaf", tone: "green", words: "ingredientai nuotraukos" },
+  nuolaidos: { name: "Nuolaidos", href: "admin/nuolaidos", ico: "percent", tone: "red", words: "akcijos kodai rinkiniai dovanos" },
+  vitrina: { name: "Vitrina", href: "admin/vitrina", ico: "store", tone: "gold", words: "pradžios puslapis" },
+  naujienlaiskis: { name: "Naujienlaiškis", href: "admin/naujienlaiskis", ico: "mail", tone: "blue", words: "prenumeratoriai" },
+  atsiliepimai: { name: "Atsiliepimai", href: "admin/atsiliepimai", ico: "star", tone: "yellow", count: "reviews" },
+  laukia: { name: "Laukiantys", href: "admin/laukia", ico: "bell", tone: "teal", count: "restock", words: "pranešti kai bus" },
+  nustatymai: { name: "Nustatymai", href: "admin/nustatymai/parduotuve", ico: "gear", tone: "gray", match: "admin/nustatymai" },
+  zurnalas: { name: "Žurnalas", href: "admin/zurnalas", ico: "clock", tone: "brown", words: "pakeitimai istorija" }
+};
 const TABS = [
-  { id: "siandien", name: "Šiandien", ico: "chart", href: "admin" },
-  { id: "uzsakymai", name: "Užsakymai", ico: "box", href: "admin/uzsakymai", counts: ["orders"] },
-  { id: "katalogas", name: "Katalogas", ico: "tag", href: "admin/kvapai" },
-  { id: "nuolaidos", name: "Nuolaidos", ico: "percent", href: "admin/nuolaidos" },
-  { id: "vitrina", name: "Vitrina", ico: "store", href: "admin/vitrina" },
-  { id: "daugiau", name: "Daugiau", ico: "more", href: "admin/daugiau", counts: ["reviews", "restock"] }
+  { id: "siandien", name: "Šiandien", ico: "chart", tone: "black", href: "admin" },
+  { id: "uzsakymai", name: "Užsakymai", ico: "box", tone: "orange", href: "admin/uzsakymai", counts: ["orders"] },
+  { id: "katalogas", name: "Katalogas", ico: "tag", tone: "purple", href: "admin/kvapai" },
+  { id: "rinkodara", name: "Rinkodara", ico: "spark", tone: "gold", href: "admin/rinkodara" },
+  { id: "daugiau", name: "Daugiau", ico: "more", tone: "blue", href: "admin/daugiau", counts: ["reviews", "restock"] }
 ];
 // split - kompiuteryje sąrašas ir detalės dviem stulpeliais
 const SECTIONS = {
@@ -45,61 +79,48 @@ const SECTIONS = {
   "kvapu-sarasas": { tab: "katalogas", name: "Kvapai", split: true, render: (m, p, s) => renderScents(m, p, s) },
   kategorijos: { tab: "katalogas", name: "Kategorijos", render: (m, p, s) => renderCategories(m, p, s) },
   natos: { tab: "katalogas", name: "Natos", render: (m, p, s) => renderNotes(m, p, s) },
-  nuolaidos: { tab: "nuolaidos", name: "Nuolaidos", split: true, render: (m, p, s) => renderPromos(m, p, s) },
-  vitrina: { tab: "vitrina", name: "Vitrina", render: (m, p, s) => renderVitrina(m, p, s) },
+  rinkodara: { tab: "rinkodara", name: "Rinkodara", render: (m, p, s) => renderMarketing(m, p, s) },
+  nuolaidos: { tab: "rinkodara", name: "Nuolaidos", split: true, render: (m, p, s) => renderPromos(m, p, s) },
+  vitrina: { tab: "rinkodara", name: "Vitrina", render: (m, p, s) => renderVitrina(m, p, s) },
+  naujienlaiskis: { tab: "rinkodara", name: "Naujienlaiškis", render: (m, p, s) => renderNewsletter(m, p, s) },
   daugiau: { tab: "daugiau", name: "Daugiau", render: (m, p, s) => renderMore(m, p, s) },
   atsiliepimai: { tab: "daugiau", name: "Atsiliepimai", render: (m, p, s) => renderReviews(m, p, s) },
   laukia: { tab: "daugiau", name: "Laukiantys", render: (m, p, s) => renderRestock(m, p, s) },
-  naujienlaiskis: { tab: "daugiau", name: "Naujienlaiškis", render: (m, p, s) => renderNewsletter(m, p, s) },
   nustatymai: { tab: "daugiau", name: "Nustatymai", render: (m, p, s) => renderSettings(m, p, s) },
   zurnalas: { tab: "daugiau", name: "Žurnalas", render: (m, p, s) => renderLog(m, p, s) }
 };
-// Vitrinos ir nustatymų dalys (šoniniame meniu, Vitrinos ir Daugiau ekranuose)
+// Vitrinos ir nustatymų dalys (šoniniame meniu, Rinkodaros, Vitrinos ir Daugiau ekranuose, paieškoje): id, vardas, ikona
 const VITRINA = [
-  ["skaidres", "Skaidrės"],
-  ["skyriai", "Skyriai su produktais"],
-  ["plyteles", "Plytelės"],
-  ["juosta", "Juosta virš header'io"],
-  ["korteles", "Prekių kortelės"],
-  ["puslapiai", "Prekių puslapiai"],
-  ["istorija", "Mūsų istorija"]
+  ["skaidres", "Skaidrės", "image"],
+  ["skyriai", "Skyriai su produktais", "grid"],
+  ["plyteles", "Plytelės", "tiles"],
+  ["juosta", "Juosta virš header'io", "megaphone"],
+  ["korteles", "Prekių kortelės", "heart"],
+  ["puslapiai", "Prekių puslapiai", "drop"],
+  ["istorija", "Mūsų istorija", "doc"]
 ];
+const VITRINA_TONE = { skaidres: "orange", skyriai: "indigo", plyteles: "teal", juosta: "red", korteles: "pink", puslapiai: "purple", istorija: "brown" };
 const SET_GROUPS = [
-  ["parduotuve", "Parduotuvė", "store"],
-  ["pristatymas", "Pristatymas ir grąžinimas", "truck"],
-  ["meginukai", "Mėginukai ir pakavimas", "gift"],
-  ["imone", "Įmonės rekvizitai", "doc"],
-  ["apmokejimas", "Apmokėjimas ir PVM", "card"],
-  ["matavimas", "Lankytojų matavimas", "chart"],
-  ["vertimai", "Anglų kalba (EN)", "globe"]
+  ["parduotuve", "Parduotuvė", "store", "black"],
+  ["pristatymas", "Pristatymas ir grąžinimas", "truck", "green"],
+  ["meginukai", "Mėginukai ir pakavimas", "gift", "pink"],
+  ["imone", "Įmonės rekvizitai", "doc", "blue"],
+  ["apmokejimas", "Apmokėjimas ir PVM", "card", "indigo"],
+  ["matavimas", "Lankytojų matavimas", "chart", "orange"],
+  ["vertimai", "Anglų kalba (EN)", "globe", "teal"]
 ];
+// Šoninis meniu kompiuteryje - grupės su antraštėmis, viskas matoma iškart (Vitrina ir Nustatymai išsiskleidžia atidarius)
 const SIDE = [
-  { name: "Šiandien", ico: "chart", href: "admin" },
-  { name: "Užsakymai", ico: "box", href: "admin/uzsakymai", count: "orders" },
-  {
-    name: "Katalogas",
-    ico: "tag",
-    items: [
-      ["admin/kvapai", "Produktai"],
-      ["admin/kvapu-sarasas", "Kvapai"],
-      ["admin/kategorijos", "Kategorijos"],
-      ["admin/natos", "Natos"]
-    ]
-  },
-  { name: "Nuolaidos", ico: "percent", href: "admin/nuolaidos" },
-  { name: "Vitrina", ico: "store", items: VITRINA.map(([id, n]) => [`admin/vitrina/${id}`, n]), hub: "admin/vitrina" },
-  {
-    name: "Klientai",
-    ico: "users",
-    items: [
-      ["admin/atsiliepimai", "Atsiliepimai", "reviews"],
-      ["admin/laukia", "Laukiantys", "restock"],
-      ["admin/naujienlaiskis", "Naujienlaiškis"]
-    ]
-  },
-  { name: "Nustatymai", ico: "gear", items: SET_GROUPS.map(([id, n]) => [`admin/nustatymai/${id}`, n]) },
-  { name: "Žurnalas", ico: "clock", href: "admin/zurnalas" }
+  { items: ["siandien", "uzsakymai"] },
+  { head: "Katalogas", items: ["produktai", "kvapai", "kategorijos", "natos"] },
+  { head: "Rinkodara", items: ["nuolaidos", "vitrina", "naujienlaiskis"] },
+  { head: "Klientai", items: ["atsiliepimai", "laukia"] },
+  { head: "Parduotuvė", items: ["nustatymai", "zurnalas"] }
 ];
+const SIDE_SUB = {
+  vitrina: VITRINA.map(([id, n]) => [`admin/vitrina/${id}`, n]),
+  nustatymai: SET_GROUPS.map(([id, n]) => [`admin/nustatymai/${id}`, n])
+};
 // Seni adresai
 const OLD_SETTINGS_HASH = { parduotuve: "parduotuve", pristatymas: "pristatymas", meginukai: "meginukai", imone: "imone", matavimas: "matavimas", korteles: "korteles", ikvepti: "korteles", istorija: "istorija" };
 
@@ -237,8 +258,8 @@ const searchHTML = (id, ph, value = "", label = "Paieška") =>
 // Sugrupuotas sąrašas: antraštė, eilutės, poraštė
 const groupHTML = (rows, { head = "", foot = "", cls = "" } = {}) => `${head ? `<h2 class="igHead">${head}</h2>` : ""}<div class="ig${cls ? ` ${cls}` : ""}">${rows}</div>${foot ? `<p class="igFoot">${foot}</p>` : ""}`;
 // Eilutė su nuoroda: ikona / paveikslas, tekstas, reikšmė, „›“
-function navRow({ href = "", ico = "", icoBg = "", lead = "", title, sub = "", value = "", badge = 0, count = "", attrs = "", danger = false, button = false, ext = false }) {
-  const leadHTML = lead || (ico ? `<span class="axIco"${icoBg ? ` style="background:${icoBg}"` : ""}>${glyph(ico)}</span>` : "");
+function navRow({ href = "", ico = "", tone = "", lead = "", title, sub = "", value = "", badge = 0, count = "", attrs = "", danger = false, button = false, ext = false }) {
+  const leadHTML = lead || (ico ? icoHTML(ico, tone) : "");
   const inner = `${leadHTML}<span class="axRowTxt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${value ? `<span class="axVal">${value}</span>` : ""}${count ? countBadge(count) : badge ? `<b class="axBadge">${badge}</b>` : ""}${
     danger ? "" : `<span class="axChev">${glyph(ext ? "ext" : "chev-right")}</span>`
   }`;
@@ -261,8 +282,12 @@ function splitPanes(main, key) {
   old.replaceWith(detail);
   return { list: $("#admList", wrap), detail, fresh };
 }
-// Skyriams po „Daugiau“ - „‹ Daugiau“ (kompiuteryje - šoninis meniu)
-const hubBack = () => (isSplit() ? null : { href: "admin/daugiau", label: "Daugiau" });
+// Skyriams po centru („Rinkodara“, „Daugiau“) - „‹ Rinkodara“ / „‹ Daugiau“ (kompiuteryje - šoninis meniu)
+function hubBack() {
+  if (isSplit()) return null;
+  const t = TABS.find(x => x.id === SECTIONS[A.sec]?.tab);
+  return t && t.href !== A.path ? { href: t.href, label: t.name } : null;
+}
 const detailEmpty = (ico, text) => `<div class="axDetailEmpty">${glyph(ico)}<p>${esc(text)}</p></div>`;
 // Pažymima pasirinkta eilutė sąraše (kompiuteryje)
 function markCurrent(listEl, href) {
@@ -693,19 +718,24 @@ function paintCounts() {
 const countBadge = keys => `<b class="axBadge" data-adm-count="${keys}"${keys.split(",").some(k => A.counts[k]) ? "" : " hidden"}>${keys.split(",").reduce((s, k) => s + (A.counts[k] || 0), 0) || ""}</b>`;
 
 // ── Apvalkalas ────────────────────────────────────────
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 function shellHTML() {
   return `<div class="ax">
 <aside class="axSide" aria-label="Administravimas">
-<div class="axBrand"><span data-logo></span><small>Administravimas</small></div>
+<a class="axBrand" href="admin" data-nav aria-label="Šiandien"><span data-logo></span><small>Administravimas</small></a>
+<button type="button" class="axFindBtn" data-find>${glyph("search")}<span>Ieškoti</span><kbd>${IS_MAC ? "⌘K" : "Ctrl K"}</kbd></button>
 <nav class="axNav" id="axNav"></nav>
 <div class="axSideFoot">
-<button type="button" class="axSideLink" data-adm-rebuild>${glyph("upload")}<span>Atnaujinti svetainę</span></button>
-<a class="axSideLink" href="./" data-nav>${glyph("eye")}<span>Peržiūrėti parduotuvę</span></a>
-<button type="button" class="axSideLink" data-logout>${glyph("logout")}<span>Atsijungti</span></button>
+<button type="button" class="axSideLink" data-adm-rebuild>${icoHTML("upload", "blue", "sm")}<span>Atnaujinti svetainę</span></button>
+<a class="axSideLink" href="./" data-nav>${icoHTML("eye", "black", "sm")}<span>Peržiūrėti parduotuvę</span></a>
+<button type="button" class="axSideLink" data-logout>${icoHTML("logout", "red", "sm")}<span>Atsijungti</span></button>
 </div>
 </aside>
 <nav class="axTabs" aria-label="Skyriai">${TABS.map(
-    t => `<a class="axTab" href="${t.href}" data-nav data-tab="${t.id}">${glyph(t.ico)}<span>${t.name}</span>${t.counts ? countBadge(t.counts.join(",")) : ""}</a>`
+    t =>
+      `<a class="axTab" href="${t.href}" data-nav data-tab="${t.id}" style="--tab:var(--ax-ic-${t.tone})"><span class="axTabIco">${glyph(t.ico)}</span><span class="axTabTxt">${t.name}</span>${
+        t.counts ? countBadge(t.counts.join(",")) : ""
+      }</a>`
   ).join("")}</nav>
 <main class="axMain" id="admMain"></main>
 </div>`;
@@ -713,16 +743,21 @@ function shellHTML() {
 function sideHTML() {
   const cur = A.path;
   const on = href => (href === "admin" ? cur === "admin" : cur === href || cur.startsWith(`${href}/`));
-  return SIDE.map(g => {
-    if (!g.items) return `<a class="axNavItem" href="${g.href}" data-nav${on(g.href) ? ' aria-current="page"' : ""}>${glyph(g.ico)}<span>${g.name}</span>${g.count ? countBadge(g.count) : ""}</a>`;
-    const open = g.items.some(([h]) => on(h)) || (g.hub && on(g.hub));
-    const allCounts = g.items.map(i => i[2]).filter(Boolean).join(",");
-    return `<div class="axNavGroup${open ? " open" : ""}"><a class="axNavItem" href="${g.hub || g.items[0][0]}" data-nav${open ? ' aria-expanded="true"' : ""}>${glyph(g.ico)}<span>${g.name}</span>${
-      allCounts && !open ? countBadge(allCounts) : ""
-    }</a>${
-      open ? `<div class="axNavSub">${g.items.map(([h, n, c]) => `<a href="${h}" data-nav${on(h) ? ' aria-current="page"' : ""}><span>${esc(n)}</span>${c ? countBadge(c) : ""}</a>`).join("")}</div>` : ""
-    }</div>`;
-  }).join("");
+  return SIDE.map(
+    g =>
+      `<div class="axNavSec">${g.head ? `<p class="axNavHead">${esc(g.head)}</p>` : ""}${g.items
+        .map(id => {
+          const n = NAV[id];
+          const sub = SIDE_SUB[id];
+          const isOn = on(n.match || n.href);
+          const state = isOn && (!sub || cur === n.href) ? ' aria-current="page"' : isOn ? ' aria-expanded="true"' : "";
+          const item = `<a class="axNavItem" href="${n.href}" data-nav${state}>${icoHTML(n.ico, n.tone, "sm")}<span>${esc(n.name)}</span>${n.count ? countBadge(n.count) : ""}</a>`;
+          const subHTML =
+            sub && isOn ? `<div class="axNavSub">${sub.map(([h, name]) => `<a href="${h}" data-nav${cur === h ? ' aria-current="page"' : ""}><span>${esc(name)}</span></a>`).join("")}</div>` : "";
+          return item + subHTML;
+        })
+        .join("")}</div>`
+  ).join("");
 }
 function paintChrome() {
   const nav = $("#axNav");

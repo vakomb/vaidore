@@ -133,6 +133,7 @@ function renderPromoParam(box, param, seq) {
 function promosListHTML(skeleton) {
   return pageHTML({
     title: "Nuolaidos",
+    back: hubBack(),
     titleId: !isSplit() || !A.param,
     actions: barLink("plus", "Nauja nuolaida", "admin/nuolaidos/nauja"),
     body: `<div id="promoList">${skeleton ? loading(5) : ""}</div><p class="igFoot">Kainas su nuolaidomis apmokant perskaičiuoja serveris - pirkėjas visada moka tiek, kiek matė krepšelyje.</p>`
@@ -156,7 +157,7 @@ function paintPromos() {
           const p = promoNorm(r);
           const used = r.used ? `${r.used}${p?.limit != null ? ` / ${p.limit}` : ""} ${r.used === 1 ? "kartą" : "k."}` : "";
           const sub = [PROMO_KIND_NAME[r.kind] || r.kind, r.code ? `kodas ${r.code}` : "", used ? `panaudota ${used}` : ""].filter(Boolean).join(" · ");
-          return `<a class="axRow axRow2 prRow" href="admin/nuolaidos/${esc(r.id)}" data-nav data-promo-row="${esc(r.id)}"${cur === r.id ? ' aria-current="page"' : ""}><span class="axIco prIco${st.g === "live" ? " on" : ""}">${glyph(promoIco(r))}</span><span class="axRowTxt"><b>${esc(
+          return `<a class="axRow axRow2 prRow" href="admin/nuolaidos/${esc(r.id)}" data-nav data-promo-row="${esc(r.id)}"${cur === r.id ? ' aria-current="page"' : ""}><span class="axIco prIco" data-tone="${st.g === "live" ? "red" : st.g === "soon" ? "orange" : "gray"}">${glyph(promoIco(r))}</span><span class="axRowTxt"><b>${esc(
             r.label || r.name || PROMO_KIND_NAME[r.kind]
           )}</b><small>${esc(p ? prDesc(p) : sub)}</small><small class="prMeta">${esc(sub)}</small></span>${st.tone ? `<span class="axVal">${pillHTML(st.text, st.tone)}</span>` : `<span class="axVal admMuted">${esc(st.text)}</span>`}<span class="axChev">${glyph("chev-right")}</span></a>`;
         })
