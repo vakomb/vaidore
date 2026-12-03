@@ -1003,7 +1003,26 @@ infoPage("pagalba.html", "pagalba", (lang, C, X) => {
     body: `<h2>${esc(SEO_TX[lang].faq)}</h2><dl>${qa.map(([q, a, v]) => `<dt>${esc(tr(lang, q))}</dt><dd>${esc(tr(lang, a, v))}</dd>`).join("")}</dl><p><a href="${esc(hrefOf(lang, "salygos"))}">${esc(SEO_TX[lang].links.salygos)}</a></p>`
   };
 });
-infoPage("apie-mus.html", "apie-mus", (lang, C, X) => ({ title: X.about, desc: C.settings.story?.text || C.settings.tagline, ldType: "AboutPage", intro: "", body: paras(C.settings.story?.text || C.settings.tagline) }));
+// v69: „Apie Vaidore“ - tie patys tekstai kaip programėlėje (40-about.js): istorija, trys idėjos, pažadai
+infoPage("apie-mus.html", "apie-mus", (lang, C, X) => {
+  const story = C.settings.story?.text || C.settings.tagline;
+  const ideas = [1, 2, 3].map(i => `<h3>${esc(tr(lang, `ab.i${i}`))}</h3><p>${esc(tr(lang, `ab.i${i}Text`))}</p>`).join("");
+  const d = nb(CAT[lang].settings.dispatch || (lang === "en" ? "1-2 business days" : "1-2 d. d."));
+  const prom = [
+    [tr(lang, "ab.p1", { d }), tr(lang, "ab.p1Sub")],
+    [tr(lang, "ab.p3", { n: S.returnDays || 14 }), tr(lang, "ab.p3Sub")],
+    [tr(lang, "ab.p4"), tr(lang, "ab.p4Sub")],
+    [tr(lang, "ab.p5"), tr(lang, "ab.p5Sub")]
+  ];
+  return {
+    title: X.about,
+    h1: `${tr(lang, "ab.h1a")} - ${tr(lang, "ab.h1b")}`,
+    desc: story,
+    ldType: "AboutPage",
+    intro: "",
+    body: `${paras(story)}<h2>${esc(tr(lang, "ab.ideasTitle"))}</h2>${ideas}<h2>${esc(tr(lang, "ab.promTitle"))}</h2><ul>${prom.map(([a, b]) => `<li><b>${esc(a)}</b> - ${esc(b)}</li>`).join("")}</ul>`
+  };
+});
 listPage("visos-prekes.html", "visos-prekes", ranked, (lang, C, X, l) => ({ h1: X.all, crumb: SEO_TX[lang].links["visos-prekes"], desc: listDesc(lang, l), intro: listDesc(lang, l) }));
 listPage("bestselleriai.html", "bestselleriai", ranked.slice(0, 8), (lang, C, X, l) => ({ h1: X.best, crumb: SEO_TX[lang].links.bestselleriai, desc: listDesc(lang, l), intro: "" }));
 listPage("nuolaidos.html", "nuolaidos", onSaleList, (lang, C, X, l) => ({ h1: X.sale, desc: l.length ? listDesc(lang, l) : X.saleNone(), intro: l.length ? "" : X.saleNone(), noindex: !l.length }));

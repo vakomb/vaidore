@@ -934,6 +934,27 @@ async function run(viewport) {
   check((await view(page)) === "info" && (await page.locator("#infoRoot h1").textContent()) === "Atsiliepimai", "/atsiliepimai");
   await open(page, `${A}verslui`);
   check((await view(page)) === "info" && (await page.locator('#infoRoot a[href^="mailto:"]').count()) >= 1, "/verslui: užklausa laišku");
+  // v69: „Apie Vaidore“ - pagrindinė mintis, skaičiai, trys idėjos, pažadai, rekvizitai; kvapų vitrina perjungiama kapsule
+  await open(page, `${A}apie-mus`);
+  check(
+    (await view(page)) === "info" &&
+      (await page.locator("#abH1").textContent()).includes("Mėgstamas kvapas") &&
+      (await page.locator(".abStat").count()) >= 2 &&
+      (await page.locator(".abIdea").count()) === 3 &&
+      (await page.locator(".abProm .row").count()) === 5 &&
+      (await page.locator('.abCo a[href^="mailto:"]').count()) === 1,
+    "/apie-mus (v69): mintis, skaičiai, 3 idėjos, 5 pažadai, rekvizitai"
+  );
+  if ((await page.locator("[data-ab-chip]").count()) > 1) {
+    const chip = page.locator('[data-ab-chip="1"]');
+    const name = (await chip.textContent()).trim();
+    await chip.click();
+    await page.waitForTimeout(200);
+    check(
+      (await page.locator(".abName").textContent()).trim() === name && (await chip.getAttribute("aria-selected")) === "true" && (await page.locator(`.abLayer.on .setStage`).count()) === 1,
+      `/apie-mus: kapsulė „${name}“ perjungia vitriną`
+    );
+  }
   // Kaina nuo-iki ir likutis (adrese)
   await open(page, `${A}kvepalai?kaina=-25`);
   const under25 = cat.products.filter(p => Math.min(...p.sizes.map(s => s.price)) <= 25).length;

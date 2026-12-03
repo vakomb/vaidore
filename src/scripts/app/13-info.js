@@ -63,22 +63,7 @@ function infoHelpHTML() {
 <p class="infoTxt">${companyParts().map(esc).join(" · ")}</p></section>
 </div></div>`;
 }
-function infoAboutHTML() {
-  const st = SET.story || {};
-  const trio = [...PRODUCTS].sort((a, b) => a.rank - b.rank).slice(0, 3);
-  return `<header class="pageHead"><h1>${esc(L(st, "title") || t("about.title"))}</h1><p class="pageSub">${esc(L(SET, "tagline") || "")}</p></header>
-<section class="story about">
-<div class="storyArt">${st.image ? `<img ${imgAttrs(st.image, "(min-width: 1024px) 50vw, 100vw")} alt="" loading="lazy" decoding="async" />` : stageHTML("collection", trio, { cls: "storyStage" })}</div>
-<div class="storyTxt"><p>${esc(L(st, "text") || "")}</p></div>
-</section>
-<section class="sec"><div class="secHead"><h2>${t("about.how")}</h2></div>
-<div class="aboutPts">
-<div><span class="prIco">${glyph("drop")}</span><b>${t(PERF ? "about.p1" : "aboutH.p1")}</b><p>${nb(t(PERF ? "about.p1Text" : "aboutH.p1Text"))} ${PERF ? esc(creditText()) : ""}</p></div>
-<div><span class="prIco">${glyph("spark")}</span><b>${t("about.p2")}</b><p>${t("about.p2Text")}</p></div>
-<div><span class="prIco">${glyph("truck")}</span><b>${t("about.p3")}</b><p>${t("about.p3Text", { d: esc(nb(dispatchText())) })}</p></div>
-</div></section>
-<section class="sec"><div class="secHead"><h2>${t("about.company")}</h2></div><p class="infoTxt">${companyParts().map(esc).join("<br />")}<br /><a href="mailto:${esc(SET.company.email)}">${esc(SET.company.email)}</a></p></section>`;
-}
+// „Apie mus“ - 40-about.js (v69)
 // Atsiliepimai (v57): tikri - rašyti gali visi, skelbiami po peržiūros. Suvestinė (vidurkis, pasiskirstymas), „Rašyti
 // atsiliepimą“ (prekė pasirenkama formoje), visi atsiliepimai su preke - kaip prekės puslapyje
 function infoReviewsHTML() {
@@ -113,6 +98,7 @@ function renderInfo(kind, hash, id) {
   $("#infoRoot").innerHTML = html();
   document.title = `${{ "apie-mus": t("about.title"), atsiliepimai: t("pd.reviewsTitle"), verslui: t("biz.title"), naujienlaiskis: t("news.title") }[kind] || t("help.title")} | ${SET.shop}`;
   if (kind === "naujienlaiskis") newsletterUnsubscribe();
+  if (kind === "apie-mus") bindAbout($("#infoRoot"));
   if (hash) requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ block: "start" }));
 }
 document.addEventListener("click", e => {

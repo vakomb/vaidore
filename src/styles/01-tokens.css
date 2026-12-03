@@ -308,6 +308,17 @@
   --r-set: 24px;
   --set-bar-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 12px 32px -10px rgba(15, 23, 42, 0.3);
   --set-check: 28px;
+  /* v69: „Apie Vaidore“ (40-about.js, 17-about.css) - kvapų vitrina, kortelės, satino juostos */
+  --ab-dwell: 5.5s; /* kiek laiko rodomas vienas kvapas vitrinoje, kol pereinama prie kito */
+  --ab-r: 24px; /* vitrinos ir kortelių kampai */
+  --ab-fade: 0.7s ease; /* vitrinos sluoksnių persiliejimas */
+  --ab-eye: #6b4f16; /* auksinė antraštėlė ant balto - 8,1:1 */
+  --ab-eye-dk: #e7d3a4; /* auksinė antraštėlė ant satino - 12:1 */
+  --ab-gold: #b08a3e; /* kapsulės pildymosi juostelė */
+  --ab-line-dk: rgba(212, 175, 55, 0.28); /* skirtukai tarp skaičių ant satino */
+  --ab-card-line: #ececec;
+  --ab-card-hover: 0 18px 40px -22px rgba(15, 23, 42, 0.35);
+  --ab-note-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 10px 22px -12px rgba(15, 23, 42, 0.3);
 
   --gap: 16px;
   --drawerW: clamp(296px, 78vw, 400px); /* šoniniai langai (meniu, mini krepšelis) telefone - ~3/4 ekrano (v31) */
