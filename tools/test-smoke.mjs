@@ -1622,7 +1622,7 @@ await run({ width: 1440, height: 900 });
   await open(np, N + "zvakes/zvake-testore");
   await np.waitForSelector("#productRoot .dcSetLink");
   check(
-    (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && (await np.locator("#productRoot .promoNotes li").count()) >= 1 && !(await np.locator("#productRoot .setBack").count()),
+    (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && !(await np.locator("#productRoot .promoNotes li").count()) && !(await np.locator("#productRoot .setBack").count()),
     "v40 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
   );
   // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše): satinas, „Kvapo rinkinys“ ir

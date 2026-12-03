@@ -91,7 +91,8 @@ function promosFor(prod) {
   });
 }
 function promoNoteHTML(prod) {
-  const list = promosFor(prod).filter(p => p.kind !== "ship").slice(0, 2);
+  // Vaido prašymu - kvapo rinkinio nuolaidos blokelio po „Į krepšelį“ nerodome (rinkinys - atskirame bloke)
+  const list = promosFor(prod).filter(p => p.kind !== "ship" && !(p.kind === "tiers" && p.rule.group === "scent")).slice(0, 2);
   if (!list.length) return "";
   return `<ul class="promoNotes">${list
     .map(p => {
