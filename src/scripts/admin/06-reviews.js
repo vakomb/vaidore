@@ -1,7 +1,8 @@
 // 06 - Atsiliepimai (v57): rašyti gali visi (serveris shop/review), parduotuvėje rodomi tik paskelbti.
 // Kortelėje: prekė (Keisti prekę - paieška; jei rastas užsakymas - jo prekės pirmos), įvertinimas, tekstas, vardas, data,
 // el. paštas (tik administratoriui, review_private), susietas užsakymas, jungiklis „Patvirtintas pirkėjas“,
-// Paskelbti / Paslėpti / Ištrinti. Pakeitus paskelbtą - katalogas atnaujinamas iškart.
+// Paskelbti / Paslėpti / Ištrinti. Pakeitus paskelbtą - katalogas atnaujinamas iškart. v58: nuotraukos (iki 5) - peržiūra,
+// pašalinimas (serveris trina ir iš Storage); ištrinant atsiliepimą su nuotraukomis - per serverį (shop/admin review-delete).
 const REV_FILTERS = [
   ["pending", "Laukia"],
   ["approved", "Paskelbti"],
@@ -56,7 +57,16 @@ function revCardHTML(r) {
     p ? esc(VD.TYPES.find(x => x.id === (p.type || "kvepalai"))?.one || "") : ""
   }</small></span><button class="btn ghost small" type="button" data-ra="product">${glyph("edit")}Keisti prekę</button></div>
 <header>${revStars(r.rating)}<span class="admMuted">${fmtDateTime(r.created_at)}${lang}</span></header>
-<p class="admRevText">${esc(r.text)}</p>
+<p class="admRevText">${esc(r.text)}</p>${
+    r.photos?.length
+      ? `<div class="admRevPics">${r.photos
+          .map(
+            (u, i) =>
+              `<span class="admRevPic"><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Nuotrauka ${i + 1}" loading="lazy" /></a><button type="button" data-rv-photo="${esc(u)}" aria-label="Pašalinti nuotrauką ${i + 1}">${glyph("x")}</button></span>`
+          )
+          .join("")}</div>`
+      : ""
+  }
 <p class="admRevWho"><b>${esc(r.name)}</b>${mail ? ` · <a href="mailto:${esc(mail)}">${esc(mail)}</a>` : r.user_id ? " · prisijungęs pirkėjas" : " · svečias"}</p>
 <label class="axSwitchRow admRevVer"><span>Patvirtintas pirkėjas<small>${
     o ? `Rastas užsakymas <a href="admin/uzsakymai/${esc(orderKey(o))}" data-nav>${esc(o.ref || "")}</a>` : r.verified ? "Pažymėta rankiniu būdu" : "Užsakymas nerastas - pažymėkite, jei žinote, kad pirko"
@@ -151,6 +161,18 @@ async function reviewsClick(e) {
     revState.filter = f.dataset.rf;
     return paintReviews();
   }
+  const ph = t?.closest("[data-rv-photo]");
+  if (ph) {
+    const r = revState.rows.find(x => x.id === ph.closest("[data-rid]").dataset.rid);
+    if (!r || !(await askConfirm("Nuotrauka bus pašalinta iš atsiliepimo ir ištrinta.", { title: "Pašalinti nuotrauką?", ok: "Pašalinti", danger: true }))) return;
+    return busy(ph, async () => {
+      const d = await shopAdmin({ action: "review-photo-delete", review_id: r.id, url: ph.dataset.rvPhoto });
+      r.photos = d.photos || [];
+      paintReviews();
+      if (r.status === "approved") await catalogChanged("Nuotrauka pašalinta");
+      else toast("Nuotrauka pašalinta", { icon: "check" });
+    });
+  }
   const b = t?.closest("[data-ra]");
   if (!b) return;
   const r = revState.rows.find(x => x.id === b.closest("[data-rid]").dataset.rid);
@@ -168,7 +190,8 @@ async function reviewsClick(e) {
   if (act === "delete" && !(await askConfirm("Atsiliepimas bus ištrintas visam laikui.", { title: "Ištrinti atsiliepimą?", ok: "Ištrinti", danger: true }))) return;
   busy(b, async () => {
     if (act === "delete") {
-      await sbRest(`reviews?id=eq.${r.id}`, { method: "DELETE" });
+      if (r.photos?.length) await shopAdmin({ action: "review-delete", review_id: r.id });
+      else await sbRest(`reviews?id=eq.${r.id}`, { method: "DELETE" });
       revState.rows = revState.rows.filter(x => x !== r);
       if (wasPublic) await catalogChanged("Ištrinta");
       else toast("Ištrinta", { icon: "check" });

@@ -195,7 +195,11 @@ export function mockSupabase({ url, catalog, fail = {} }) {
         const email = String(b.email || user?.email || "").toLowerCase();
         const order = db.orders.find(o => ["paid", "packed", "shipped", "delivered"].includes(o.status) && (o.product_ids || []).includes(pr.id) && ((user && o.user_id === user.id) || (email && String(o.email).toLowerCase() === email)));
         const id = `00000000-0000-4000-8000-${String(seq++).padStart(12, "0")}`;
-        db.reviews.push({ id, product_id: pr.id, user_id: user?.id || null, name: String(b.name).trim(), text: String(b.text).trim(), rating: b.rating, status: "pending", verified: !!order, order_id: order?.id || null, lang: b.lang === "en" ? "en" : "lt", created_at: new Date().toISOString() });
+        const shots = Array.isArray(b.photos) ? b.photos : [];
+        if (shots.length > 5) return route.fulfill(json(400, { error: "Daugiausia 5 nuotraukos" }));
+        if (shots.some(x => !/^data:image\/(webp|jpeg|png);base64,/.test(String(x)))) return route.fulfill(json(400, { error: "Nuotraukos nepavyko priimti" }));
+        const photos = shots.map((x, i) => `${u.origin}/storage/v1/object/public/reviews/${id}/${i + 1}.${/webp/.test(x) ? "webp" : /png/.test(x) ? "png" : "jpg"}`);
+        db.reviews.push({ id, product_id: pr.id, user_id: user?.id || null, name: String(b.name).trim(), text: String(b.text).trim(), rating: b.rating, status: "pending", verified: !!order, order_id: order?.id || null, lang: b.lang === "en" ? "en" : "lt", photos, created_at: new Date().toISOString() });
         db.review_private.push({ review_id: id, email: email || null, ip_hash: "mock", created_at: new Date().toISOString() });
         return route.fulfill(json(200, { ok: true, ...(user ? { verified: !!order } : {}) }));
       }
@@ -214,6 +218,17 @@ export function mockSupabase({ url, catalog, fail = {} }) {
       }
       if (name === "admin") {
         if (!isAdmin(user)) return route.fulfill(json(403, { error: "Tik administratoriui" }));
+        // v58: atsiliepimo nuotraukos pašalinimas, atsiliepimo ištrynimas su nuotraukomis
+        if (b.action === "review-photo-delete" || b.action === "review-delete") {
+          const rv = db.reviews.find(x => x.id === b.review_id);
+          if (!rv) return route.fulfill(json(404, { error: "Atsiliepimas nerastas" }));
+          if (b.action === "review-delete") {
+            db.reviews = db.reviews.filter(x => x !== rv);
+            return route.fulfill(json(200, { ok: true }));
+          }
+          rv.photos = (rv.photos || []).filter(x => x !== b.url);
+          return route.fulfill(json(200, { ok: true, photos: rv.photos }));
+        }
         const o = db.orders.find(x => x.id === b.order_id);
         if (b.action === "ship") {
           if (!o) return route.fulfill(json(404, { error: "Užsakymas nerastas" }));

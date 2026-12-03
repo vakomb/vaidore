@@ -84,8 +84,8 @@ function infoAboutHTML() {
 function infoReviewsHTML() {
   const all = reviewsOf(PRODUCTS).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const head = `<header class="pageHead revHead"><h1>${t("pd.reviewsTitle")}</h1><p class="pageSub">${t("reviews.sub")}</p></header>`;
-  return `${head}<div class="revWrap revPage">${revSummaryHTML(revStats(all), { lead: t("rev.leadAll") })}${
-    all.length ? `<div class="revList revGrid">${all.map(r => revItemHTML(r, { product: r.p })).join("")}</div>` : ""
+  return `${head}<div class="revWrap revPage">${revSummaryHTML(revStats(all), { lead: t("rev.leadAll") })}${revStripHTML(all)}${
+    all.length ? `<div class="revList revGrid">${all.map(r => revItemHTML(r)).join("")}</div>` : ""
   }</div>`;
 }
 // Verslui: dovanos darbuotojams ir klientams, didesni kiekiai, renginiai. Kaina - individuali (pasiūlymas laišku)

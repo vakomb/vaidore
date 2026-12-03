@@ -50,7 +50,7 @@ variant.settings.tiles = [
 variant.settings.slideSeconds = 0;
 vp("safrane").sizes.forEach(s => (s.was = s.price + 20)); // akcija (sena kaina) // akcija (sena kaina)
 vp("vanor").reviews = [
-  { name: "Ona K.", text: "Gaivus ir švelnus, puikiai tinka darbui.", rating: 5, date: "2026-11-01", verified: true },
+  { name: "Ona K.", text: "Gaivus ir švelnus, puikiai tinka darbui.", rating: 5, date: "2026-11-01", verified: true, photos: ["og/home.jpg", "img/kvapai/safrane-1.webp"] },
   { name: "Rūta P.", text: "Išsilaiko visą dieną.", rating: 4, date: "2026-10-20", verified: true }
 ];
 // v28: aliejai (7) ir elektrinis difuzorius - susietos prekės („Aliejai šiam difuzoriui“, „Tinkamas elektrinis difuzorius“)
@@ -1036,6 +1036,29 @@ async function run(viewport) {
     (await v.page.locator("#pdReviews .revTop .revAvg").count()) === 1 && (await v.page.locator("#pdReviews .revDist li").count()) === 5 && (await v.page.locator("#pdReviews [data-write-review]").count()) === 1,
     "v57: atsiliepimų suvestinė - vidurkis, pasiskirstymas 5-1, „Rašyti atsiliepimą“"
   );
+  // v58: pirkėjų nuotraukos (eilė + atsiliepime), prekė kiekviename atsiliepime, peržiūra per visą ekraną, juosta per visą plotį
+  check(
+    (await v.page.locator("#pdReviews .revStrip .revPic").count()) === 2 &&
+      (await v.page.locator("#pdReviews .revItem .revPics .revPic").count()) === 2 &&
+      (await v.page.locator("#pdReviews .revItem .revProd").count()) === 2 &&
+      (await v.page.locator("#pdReviews .revItem .revProd small").first().textContent()) === "Pirko",
+    "v58: atsiliepimai - pirkėjų nuotraukos, nuotraukos atsiliepime, prekė („Pirko“) kiekviename"
+  );
+  check(
+    await v.page.evaluate(() => {
+      const b = document.querySelector("#pdReviews > .bandBox").getBoundingClientRect();
+      return Math.abs(b.left) <= 1 && Math.abs(b.right - document.documentElement.clientWidth) <= 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+    }),
+    "v58: „Atsiliepimai“ juosta - per visą ekrano plotį, be horizontalaus slinkimo"
+  );
+  await v.page.locator("#pdReviews .revStrip .revPic").first().click();
+  await v.page.waitForSelector("#pvWrap:not([hidden])");
+  const pvc = () => v.page.locator("#pv .pvCount").textContent();
+  check(await until(async () => (await pvc()) === "1 / 2"), "v58: nuotrauka atidaryta per visą ekraną - „1 / 2“");
+  await v.page.keyboard.press("ArrowRight");
+  check(await until(async () => (await pvc()) === "2 / 2"), "v58: kita nuotrauka - „2 / 2“");
+  await v.page.keyboard.press("Escape");
+  await v.page.waitForSelector("#pvWrap", { state: "hidden" });
   await v.page.click("#pdReviews [data-write-review]");
   await v.page.waitForSelector("#sheetBody .reviewForm");
   await v.page.click("#sheetBody .reviewForm button[type=submit]");
@@ -1043,11 +1066,14 @@ async function run(viewport) {
   await v.page.click('#sheetBody [data-rate="4"]');
   await v.page.fill("#sheetBody textarea[name=text]", "Labai malonus ir ilgai išliekantis kvapas.");
   await v.page.fill("#sheetBody input[name=name]", "Testas Testauskas");
+  await v.page.setInputFiles("#sheetBody [data-rev-file]", [path.join(root, "src/public/og/home.jpg"), path.join(root, "src/public/img/kvapai/vanor-1.webp")]);
+  check(await until(async () => (await v.page.locator("#sheetBody .revThumb:not(.busy) img").count()) === 2), "v58: 2 nuotraukos pasirinktos ir paruoštos");
   await v.page.click("#sheetBody .reviewForm button[type=submit]");
   check(
     (await until(() => v.sb.db.reviews.some(r => r.product_id === "vanor" && r.rating === 4 && r.status === "pending" && r.verified === false))) &&
       (await until(() => v.page.locator("#sheetBody .revDone").isVisible())) &&
-      v.sb.db.review_private.some(x => x.email === null),
+      v.sb.db.review_private.some(x => x.email === null) &&
+      v.sb.db.reviews.find(r => r.product_id === "vanor" && r.rating === 4)?.photos?.length === 2,
     "v57: svečias parašė atsiliepimą - laukia peržiūros, padėka lange"
   );
   await v.page.click("#sheetBody .revDone [data-sheet-close]");

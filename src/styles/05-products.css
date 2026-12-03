@@ -1730,21 +1730,49 @@
   font-size: 14px;
   color: var(--ink3);
 }
+/* v58: prekė kiekviename atsiliepime - „Pirko“ / „Atsiliepimas apie“ ir pavadinimas */
 .revProd {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
-  font-weight: 500;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
   color: #000;
   text-decoration: none;
 }
-.revProd:hover span:last-child {
+.revProdTxt {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.revProdTxt small {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+}
+.revProdTxt b {
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.revProd > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink3);
+}
+.revProd:hover b {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+.revProd .art.revProdArt {
+  background: #fff;
 }
 .art.revProdArt {
   flex: none;
@@ -1925,6 +1953,308 @@
 @media (prefers-reduced-motion: reduce) {
   .reviewForm .rateRow button.pop,
   .revDoneIco {
+    animation: none;
+  }
+}
+
+/* ── v58: atsiliepimų nuotraukos - miniatiūros atsiliepime, „Pirkėjų nuotraukos“ eilė, pasirinkimas formoje, peržiūra ── */
+.revPics {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.revPics::-webkit-scrollbar,
+.revStripRow::-webkit-scrollbar {
+  display: none;
+}
+.revPic {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--rev-pic);
+  height: var(--rev-pic);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.revPic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s var(--spring);
+}
+.revPic:hover img {
+  transform: scale(1.05);
+}
+.revPic:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+.review .revPics {
+  justify-content: center;
+  margin: 12px 18px 0;
+}
+.revStrip {
+  padding: 22px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.revStripT {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #000;
+}
+.revStripT small {
+  margin-left: 4px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink3);
+}
+.revStripRow {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.revStripRow .revPic {
+  scroll-snap-align: start;
+  width: 92px;
+  height: 92px;
+}
+/* Forma: pasirinktos nuotraukos ir „Pridėti“ */
+.revPhotoField > span em {
+  font-size: 15px;
+  font-style: normal;
+  color: var(--ink3);
+}
+.revPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.revThumb {
+  position: relative;
+  width: var(--rev-pic);
+  height: var(--rev-pic);
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.revThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.revThumb.busy {
+  animation: revBusy 1s ease-in-out infinite alternate;
+}
+@keyframes revBusy {
+  to {
+    opacity: 0.45;
+  }
+}
+.revThumbX {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+}
+.revThumbX svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.revAdd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--rev-pic);
+  height: var(--rev-pic);
+  border: 1.5px dashed var(--line2);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.revAdd:hover {
+  border-color: #000;
+  background: var(--bg-soft);
+}
+.revAdd svg {
+  width: 24px;
+  height: 24px;
+}
+.revPick > .revAdd:first-child {
+  flex-direction: row;
+  gap: 10px;
+  width: 100%;
+  height: 60px;
+  font-size: 16px;
+}
+/* Peržiūra per visą ekraną (#pvWrap, langas „photo“) */
+.pvWrap {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: var(--pv-bg);
+  animation: vdFade 0.22s ease both;
+}
+.pvWrap.closing {
+  animation: vdFadeOut 0.22s ease both;
+}
+.pv {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  outline: none;
+}
+.pvTop {
+  position: absolute;
+  top: calc(var(--safeT) + 10px);
+  right: 12px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pvCount {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.pvWrap.one .pvCount {
+  visibility: hidden;
+}
+.pvClose,
+.pvNav {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pv-btn);
+  color: #fff;
+}
+.pvClose svg,
+.pvNav svg {
+  width: 22px;
+  height: 22px;
+}
+.pvTrack {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.pvTrack::-webkit-scrollbar {
+  display: none;
+}
+.pvSlide {
+  display: grid;
+  place-items: center;
+  flex: 0 0 100%;
+  margin: 0;
+  padding: calc(var(--safeT) + 68px) 10px calc(var(--safeB) + 64px);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.pvSlide img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.pvNav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  background: #fff;
+  color: #000;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.pvNav:hover {
+  transform: scale(1.06);
+}
+.pvNav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.pvPrev {
+  left: 20px;
+}
+.pvNext {
+  right: 20px;
+}
+.pvCap {
+  position: absolute;
+  right: 20px;
+  bottom: calc(var(--safeB) + 20px);
+  left: 20px;
+  z-index: 2;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.86);
+}
+@media (hover: none) {
+  .pvNav {
+    display: none;
+  }
+}
+@media (min-width: 700px) {
+  .revPic {
+    width: var(--rev-pic-lg);
+    height: var(--rev-pic-lg);
+  }
+  .revStripRow {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .revStripRow .revPic {
+    width: 104px;
+    height: 104px;
+  }
+  .pvSlide {
+    padding: 76px 96px 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pvWrap,
+  .pvWrap.closing,
+  .revThumb.busy {
     animation: none;
   }
 }

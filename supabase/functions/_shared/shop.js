@@ -87,6 +87,8 @@ export const TXT = {
     review_links: "Atsiliepime negali būti nuorodų",
     review_wait: "Per greitai - palaukite akimirką ir bandykite dar kartą",
     review_limit: "Per daug atsiliepimų per trumpą laiką - pabandykite vėliau",
+    review_photos_max: "Daugiausia 5 nuotraukos",
+    review_photo_bad: "Nuotraukos nepavyko priimti - tinka JPG, PNG ar WebP iki 1,5 MB",
     gift_invalid: "Dovana krepšelyje nebegalioja - atnaujinkite krepšelį",
     giftItem: "Dovana",
     wasPrice: "Buvo {sum}",
@@ -171,6 +173,8 @@ export const TXT = {
     review_links: "Reviews can't contain links",
     review_wait: "Too fast - please wait a moment and try again",
     review_limit: "Too many reviews in a short time - please try again later",
+    review_photos_max: "Up to 5 photos",
+    review_photo_bad: "We couldn't accept a photo - use JPG, PNG or WebP up to 1.5 MB",
     gift_invalid: "The gift in your bag is no longer valid - please refresh your bag",
     giftItem: "Gift",
     wasPrice: "Was {sum}",
@@ -1057,6 +1061,22 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
       }
       return json(200, { ok: true, sent, total: list.length, mail: !!env.RESEND_API_KEY });
     }
+    // v58: atsiliepimo nuotraukos šalinimas ir atsiliepimo ištrynimas kartu su nuotraukomis (Storage - tik serveris)
+    if (body.action === "review-photo-delete" || body.action === "review-delete") {
+      const r = (await db(`reviews?id=eq.${encodeURIComponent(String(body.review_id || ""))}&select=id,photos`))?.[0];
+      if (!r) return json(404, { error: "Atsiliepimas nerastas" });
+      if (body.action === "review-delete") {
+        await removeReviewFiles(r.photos);
+        await db(`reviews?id=eq.${r.id}`, { method: "DELETE" });
+        return json(200, { ok: true });
+      }
+      const url = String(body.url || "");
+      const photos = (r.photos || []).filter(u => u !== url);
+      if (photos.length === (r.photos || []).length) return json(404, { error: "Nuotrauka nerasta" });
+      await removeReviewFiles([url]);
+      await db(`reviews?id=eq.${r.id}`, { method: "PATCH", body: { photos } });
+      return json(200, { ok: true, photos });
+    }
     if (body.action === "newsletter-send") return sendNewsletter(S, { ...body, to: user.email });
     if (body.action === "rebuild") {
       const done = [];
@@ -1167,6 +1187,35 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`vd-review:${SECRET.slice(-16)}:${ip}`));
     return [...new Uint8Array(buf)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
   }
+  // v58: nuotraukos - data:image/(webp|jpeg|png);base64, iki 1,5 MB, formatas tikrinamas pagal pirmuosius baitus
+  const REVIEW_PHOTOS = 5;
+  const PHOTO_MAX = 1.5 * 1024 * 1024;
+  const PHOTO_MAGIC = {
+    webp: b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
+    jpeg: b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+    png: b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
+  };
+  function decodePhoto(v) {
+    const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(v || ""));
+    if (!m || m[2].length > Math.ceil((PHOTO_MAX * 4) / 3) + 4) return null;
+    let bin;
+    try {
+      bin = atob(m[2]);
+    } catch {
+      return null;
+    }
+    if (bin.length < 64 || bin.length > PHOTO_MAX) return null;
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return PHOTO_MAGIC[m[1]](bytes) ? { type: `image/${m[1]}`, ext: m[1] === "jpeg" ? "jpg" : m[1], bytes } : null;
+  }
+  const REVIEW_PUB = () => `${SB_URL}/storage/v1/object/public/reviews/`;
+  async function removeReviewFiles(urls) {
+    const paths = (urls || []).filter(u => String(u).startsWith(REVIEW_PUB())).map(u => String(u).slice(REVIEW_PUB().length));
+    if (!paths.length) return;
+    const r = await fetch(`${SB_URL}/storage/v1/object/reviews`, { method: "DELETE", headers: svcHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ prefixes: paths }) }).catch(() => null);
+    if (!r?.ok) console.error("review files delete", r?.status);
+  }
   async function review(req) {
     const body = (await req.json().catch(() => null)) || {};
     const lang = langOf(body.lang);
@@ -1192,6 +1241,10 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|xyz|top|info|biz|io|link)\b)/i.test(`${name} ${text}`)) return fail(400, lang, "review_links");
     const email = clean(body.email, 254).toLowerCase();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(400, lang, "review_email");
+    const rawPhotos = Array.isArray(body.photos) ? body.photos : [];
+    if (rawPhotos.length > REVIEW_PHOTOS) return fail(400, lang, "review_photos_max");
+    const photos = rawPhotos.map(decodePhoto);
+    if (photos.some(x => !x)) return fail(400, lang, "review_photo_bad");
     const user = await userFrom(req);
     const ip = await ipHash(req);
     if (ip) {
@@ -1214,10 +1267,23 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
         (
           await db(`orders?select=id&status=in.${REVIEW_PAID}&product_ids=cs.${encodeURIComponent(`{"${pid}"}`)}&or=(${who.join(",")})&order=created_at.desc&limit=1`).catch(() => [])
         )?.[0] || null;
+    // Nuotraukos - į viešą aplanką „reviews“ (atsitiktinis aplanko vardas); nepavykusi - praleidžiama
+    const folder = crypto.randomUUID();
+    const urls = [];
+    for (const [i, ph] of photos.entries()) {
+      const path = `${folder}/${i + 1}.${ph.ext}`;
+      const up = await fetch(`${SB_URL}/storage/v1/object/reviews/${path}`, {
+        method: "POST",
+        headers: svcHeaders({ "Content-Type": ph.type, "Cache-Control": "max-age=31536000" }),
+        body: ph.bytes
+      }).catch(() => null);
+      if (up?.ok) urls.push(`${REVIEW_PUB()}${path}`);
+      else console.error("review photo", up?.status, await up?.text().catch(() => ""));
+    }
     const row = (
       await db("reviews", {
         method: "POST",
-        body: { product_id: pid, user_id: user?.id || null, name, text, rating, status: "pending", verified: !!order, order_id: order?.id || null, lang },
+        body: { product_id: pid, user_id: user?.id || null, name, text, rating, status: "pending", verified: !!order, order_id: order?.id || null, lang, ...(urls.length ? { photos: urls } : {}) },
         prefer: "return=representation"
       })
     )?.[0];
@@ -1234,12 +1300,13 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
         html: wrapMail(`<h2 style="margin:0 0 8px">Naujas atsiliepimas laukia peržiūros</h2>
 <p><b>${escHtml(p.name)}</b> · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}${order ? " · patvirtintas pirkėjas (rastas užsakymas)" : ""}</p>
 <blockquote style="margin:12px 0;padding:12px 16px;border-left:3px solid #000;background:#f6f6f6">${escHtml(text).replace(/\n/g, "<br />")}</blockquote>
+${urls.length ? `<p>${urls.map(u => `<img src="${escHtml(u)}" alt="" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:8px;margin:0 6px 6px 0" />`).join("")}</p>` : ""}
 <p>${escHtml(name)}${email || user?.email ? ` · ${escHtml(email || user.email)}` : ""}${lang === "en" ? " · parašyta angliškai" : ""}</p>
 ${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
         idem: `vd-review-${row.id}`,
         replyTo: email || user?.email || undefined
       }).catch(() => false);
-    return json(200, { ok: true, ...(user ? { verified: !!order } : {}) });
+    return json(200, { ok: true, photos: urls.length, ...(user ? { verified: !!order } : {}) });
   }
 
   // ── Paskyra: ištrynimas (BDAR) ─────────────────────────

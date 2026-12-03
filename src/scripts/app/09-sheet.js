@@ -6,7 +6,8 @@ const OVL = {
   sheet: { wrap: () => $("#backdrop"), panel: () => $("#sheet") },
   drawer: { wrap: () => $("#drawerWrap"), panel: () => $("#drawer") },
   mini: { wrap: () => $("#miniWrap"), panel: () => $("#mini") },
-  pay: { wrap: () => $("#ckWrap"), panel: () => $("#ck") } // v41: apmokėjimas parduotuvėje (34-pay.js)
+  pay: { wrap: () => $("#ckWrap"), panel: () => $("#ck") }, // v41: apmokėjimas parduotuvėje (34-pay.js)
+  photo: { wrap: () => $("#pvWrap"), panel: () => $("#pv") } // v58: atsiliepimų nuotraukos per visą ekraną (39-reviews.js)
 };
 function showOverlay(kind, { onClose = null } = {}) {
   if (overlay.kind === kind) {

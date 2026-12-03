@@ -140,6 +140,11 @@
   --rev-bar: #111111;
   --rev-bar-bg: #ececec;
   --rev-ava: #111111;
+  /* v58: atsiliepimų nuotraukos - miniatiūros, peržiūra per visą ekraną */
+  --rev-pic: 76px;
+  --rev-pic-lg: 96px;
+  --pv-bg: rgba(8, 8, 8, 0.96);
+  --pv-btn: rgba(255, 255, 255, 0.14);
   --red: #be123c;
   --pink: #db2777;
 

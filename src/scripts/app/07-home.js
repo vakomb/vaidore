@@ -389,7 +389,9 @@ function renderReviews(el, list, { title = t("reviews.title"), showProduct = tru
     .slice(0, 9)
     .map(
       r =>
-        `<figure class="review">${showProduct ? `<a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>` : ""}${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(r.text)}</blockquote><figcaption>${esc(shortName(r.name))}${
+        `<figure class="review">${showProduct ? `<a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>` : ""}${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(r.text)}</blockquote>${
+          r.photos?.length ? `<div class="revPics" data-pv-set>${r.photos.slice(0, 5).map((u, i, a) => revPicHTML(u, revCap(r), i, a.length)).join("")}</div>` : ""
+        }<figcaption>${esc(shortName(r.name))}${
           showProduct ? ` · <a href="${productUrl(r.p)}" data-nav>${esc(r.p.name)}</a>` : ""
         }${r.verified ? ` · ${verifiedHTML()}` : ""}${(r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""}</figcaption></figure>`
     )

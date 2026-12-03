@@ -766,11 +766,15 @@
 .sheet:has(.buyBar) .sheetBody {
   padding-bottom: 0;
 }
-/* „Jums gali patikti“ - juosta per visą plotį ir kvapo puslapyje */
-.pdSimilar > .bandBox {
-  margin: 0 calc(var(--pad) * -1);
+/* Skyrių juostos po prekės aprašu („Atsiliepimai“, „Jums gali patikti“) - per VISĄ ekrano plotį, kaip pradžioje
+   (v58: ir kompiuteryje, už 1360 px konteinerio ribų); slenkamos juostos plotis su naršyklės slankjuoste nukerpamas */
+#view-product {
+  overflow-x: clip;
 }
-.pdSimilar > .wrap {
+.pdBelow > .hsec > .bandBox {
+  margin-inline: calc(50% - 50vw);
+}
+.pdBelow > .hsec > .wrap {
   padding: 0;
 }
 

@@ -48,7 +48,7 @@ function seed() {
     { id: "rq-1", product_id: "arven", email: "laukia@example.com", notified: false, created_at: new Date().toISOString() },
     { id: "rq-2", product_id: "noirelle", email: "kitas@example.com", notified: false, created_at: new Date().toISOString() }
   );
-  sb.db.reviews.push({ id: "rv-1", product_id: "vanor", user_id: BUYER.id, name: "Ona K.", text: "Labai gaivus kvapas, tinka darbui.", rating: 5, status: "pending", verified: true, created_at: new Date().toISOString() });
+  sb.db.reviews.push({ id: "rv-1", product_id: "vanor", user_id: BUYER.id, name: "Ona K.", text: "Labai gaivus kvapas, tinka darbui.", rating: 5, status: "pending", verified: true, photos: [`${SB_URL}/storage/v1/object/public/reviews/rv-1/1.webp`], created_at: new Date().toISOString() });
 }
 seed();
 
@@ -680,6 +680,11 @@ await page.click('.admReview[data-rid="rv-1"] [data-ra="product"]');
 await page.fill("#rvPickQ", "arven");
 await page.click('[data-pick="arven"]:visible');
 check(await until(() => rv1().product_id === "arven"), "atsiliepimas: prekė priskirta iš paieškos");
+// v58: atsiliepimo nuotrauka - matoma ir pašalinama (per serverį)
+check((await page.locator('.admReview[data-rid="rv-1"] .admRevPic img').count()) === 1, "atsiliepimas: nuotrauka matoma");
+await page.click('.admReview[data-rid="rv-1"] [data-rv-photo]');
+await page.click("[data-confirm-ok]");
+check(await until(() => rv1().photos.length === 0), "atsiliepimas: nuotrauka pašalinta");
 
 // Laukiantys
 await go(page, "admin/laukia");
