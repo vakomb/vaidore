@@ -1584,6 +1584,73 @@ await run({ width: 1440, height: 900 });
   await np.context().close();
   serverN.close();
 }
+// ── v59: DPD paštomatai Latvijai ir Estijai - krepšelyje sąrašas kaip Lietuvoje (fixtures - tikrų dpd.com puslapių ištraukos) ──
+{
+  const fx = cc => path.join(root, `tools/fixtures/dpd-${cc}.html`);
+  const siteD = path.join(verify, "site-dpd");
+  build(siteD, { CATALOG: shopFile, DPD: "1", DPD_MIN: "1", DPD_LT_FILE: fx("lt"), DPD_LV_FILE: fx("lv"), DPD_EE_FILE: fx("ee") });
+  const dj = JSON.parse(fs.readFileSync(path.join(siteD, "data", "dpd.json"), "utf8")).list;
+  const nOf = cc => dj.filter(r => r[4] === cc).length;
+  check(nOf("LT") === 6 && nOf("LV") === 10 && nOf("EE") === 8 && /VAIDORE_DPD_CC="LT,LV,EE"/.test(fs.readFileSync(path.join(siteD, "index.html"), "utf8")), `v59 surinkimas: DPD paštomatai LT ${nOf("LT")}, LV ${nOf("LV")}, EE ${nOf("EE")} viename sąraše`);
+  const serverD = await startServer(siteD, 4188);
+  const D = "http://localhost:4188/";
+  const { page: dp } = await newPage(siteD, { width: 430, height: 932 }, shopCat);
+  const lockerRows = () => dp.locator("#lkRes [data-lk-pick]").evaluateAll(bs => bs.map(b => b.textContent.replace(/\s+/g, " ").trim()));
+  const pickDpd = async cc => {
+    await dp.evaluate(c => {
+      localStorage.setItem("vaidore_cart_v1", JSON.stringify([{ id: "vanor", ml: 33, qty: 1 }]));
+      localStorage.setItem("vaidore_ship_v1", JSON.stringify({ country: c, method: null, locker: null }));
+    }, cc);
+    await open(dp, D + "krepselis");
+    await dp.waitForSelector("#cartRoot [data-line]");
+    if (await dp.locator('#cartRoot [data-ship-kind="locker"]').count()) await dp.click('#cartRoot [data-ship-kind="locker"]');
+    await dp.click('#cartRoot [data-ship="dpd-locker"]');
+    if (!(await until(() => dp.locator("#lkIn").isVisible(), 1200))) await dp.click("#cartRoot [data-lk-toggle]");
+    await dp.waitForSelector("#lkRes [data-lk-pick]");
+  };
+  const typeFind = async (q, n) => {
+    await dp.fill("#lkIn", q);
+    await until(async () => (await dp.locator("#lkRes [data-lk-pick]").count()) === n, 1500);
+    return lockerRows();
+  };
+  const ship = () => dp.evaluate(() => JSON.parse(localStorage.getItem("vaidore_ship_v1")));
+
+  await open(dp, D);
+  await pickDpd("LV");
+  let rows = await lockerRows();
+  check(
+    rows.length === 10 && rows.every(r => !/Vilnius|Tallinn/.test(r)) && rows.some(r => /Paku Skapis Akropole/.test(r)) && (await dp.getAttribute("#lkIn", "placeholder")) === "Miestas, gatvė ar parduotuvė",
+    `v59 LV: DPD paštomatai - visas Latvijos sąrašas (${rows.length}), paieška, ne įrašymas ranka`
+  );
+  rows = await typeFind("riga", 4);
+  check(rows.length === 4 && rows.every(r => /Rīga/.test(r)), `v59 LV: paieška „riga“ randa „Rīga“ (be diakritikų, ${rows.length})`);
+  await typeFind("akropole", 1);
+  await dp.click("#lkRes [data-lk-pick] >> nth=0");
+  await until(async () => (await dp.locator("#cartRoot .dPicked").count()) === 1);
+  let s = await ship();
+  check(
+    s.method === "dpd-locker" && s.locker?.carrier === "dpd" && s.locker.cc === "LV" && s.locker.name === "Paku Skapis Akropole" && s.locker.addr === "Latgales iela 257" && s.locker.city === "Rīga" && /Paku Skapis Akropole/.test(await dp.locator("#cartRoot .dPicked").textContent()),
+    "v59 LV: pasirinktas paštomatas - kortelė su DPD ženklu, išsaugotas (pavadinimas, adresas, miestas)"
+  );
+  await dp.screenshot({ path: path.join(verify, "v59-dpd-lv.png") });
+
+  await pickDpd("EE");
+  rows = await lockerRows();
+  check(rows.length === 8 && rows.every(r => !/Rīga|Vilnius/.test(r)), `v59 EE: DPD paštomatai - visas Estijos sąrašas (${rows.length})`);
+  rows = await typeFind("tallinn", 2);
+  check(rows.length === 2 && rows.every(r => /Tallinn/.test(r)), `v59 EE: paieška „tallinn“ (${rows.length})`);
+  await typeFind("kristiine", 1);
+  await dp.click("#lkRes [data-lk-pick] >> nth=0");
+  await until(async () => (await dp.locator("#cartRoot .dPicked").count()) === 1);
+  s = await ship();
+  check(s.locker?.cc === "EE" && s.locker.zip === "EE90002" && s.locker.addr === "Endla 45" && s.locker.city === "Tallinn", "v59 EE: pasirinktas paštomatas su DPD numeriu (EE90002)");
+
+  await pickDpd("LT");
+  rows = await lockerRows();
+  check(rows.length === 6 && rows.some(r => /Vilnius/.test(r)) && rows.every(r => !/Rīga|Tallinn/.test(r)), `v59 LT: Lietuvos DPD paštomatai - kaip anksčiau (${rows.length})`);
+  await dp.context().close();
+  serverD.close();
+}
 await browser.close();
 serverA.close();
 serverB.close();

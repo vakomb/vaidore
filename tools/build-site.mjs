@@ -7,7 +7,7 @@
 //   krepselis.html, megstami.html, paskyra.html, admin.html (noindex), 404.html (nežinomi adresai - programėlė nusprendžia)
 //   aciu.html, salygos.html, privatumas.html - statiniai puslapiai (src/pages/)
 //   assets/admin.js, assets/admin.css - administravimo skydelis (įkeliamas tik /admin)
-//   data/omniva.json - Omniva paštomatai; sitemap.xml, robots.txt, catalog.json + src/public/*
+//   data/omniva.json, data/dpd.json, data/lpexpress.json - paštomatai; sitemap.xml, robots.txt, catalog.json + src/public/*
 // Katalogas: iš Supabase (tools/db-catalog.mjs), nepavykus - src/data/catalog.json.
 // Aplinkos kintamieji (nebūtini):
 //   BASE_PATH=/vaidore/ - svetainė poaplankyje (GitHub Pages); numatyta „/“
@@ -15,7 +15,9 @@
 //   NOINDEX=1    - peržiūros kopija: paieškos sistemoms neindeksuoti
 //   NO_DB=1      - nesikreipti į duomenų bazę; CATALOG=kelias - kitas katalogas (testams); OUT=kelias - kitas aplankas
 //   OMNIVA=0     - neparsiųsti paštomatų; OMNIVA_FILE=kelias - vietinis locations.json (testams)
-//   DPD=0        - neparsiųsti DPD paštomatų (v42h); DPD_FILE=kelias - vietinis DPD puslapio HTML
+//   DPD=0        - neparsiųsti DPD paštomatų (v42h); DPD_LT_FILE / DPD_LV_FILE / DPD_EE_FILE=kelias - vietinis DPD puslapio
+//                  HTML (DPD_FILE - Lietuvos, kaip anksčiau); DPD_SAVE=1 - atnaujinti kopiją src/data/dpd-lockers.json (v59);
+//                  DPD_MIN=n - mažiausias paštomatų skaičius šaliai (testams; numatyta 50)
 //   LPEXPRESS=0  - neparsiųsti LP Express paštomatų (v42i); LPEXPRESS_FILE=kelias - vietinis Overpass JSON
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +26,7 @@ import { createHash } from "node:crypto";
 import { buildApp, buildAdmin, appJs } from "./build.mjs";
 import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
 import { EN_PUBLIC, routeFor, t as tr } from "./i18n.mjs";
+import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
@@ -161,62 +164,45 @@ async function omniva() {
 }
 const lockers = await omniva();
 
-// 1b. v42h: DPD Pickup paštomatai (Lietuva) - viešas DPD puslapis su paštomatų lentelėmis (atskiro viešo API nėra).
-// Įrašas: [id, pavadinimas, adresas, miestas, šalis]. Nepavyko - DPD paštomatą pirkėjas įrašo ranka (kaip anksčiau).
-function parseDpd(html) {
-  const CITY = { 6379: "Vilnius", 6431: "Kaunas", 6433: "Klaipėda", 6435: "Panevėžys", 6437: "Šiauliai" };
-  const txt = s =>
-    s
-      .replace(/<[^>]*>/g, " ")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&quot;/g, '"')
-      .replace(/&#0?39;|&#8217;/g, "'")
-      .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
-      .replace(/\s+/g, " ")
-      .trim();
-  const isAddr = s => /(LT-?\s?\d{3,5}|,\s*\d{5})\s*$/.test(s || "");
-  const out = new Map();
-  for (const part of html.split(/<table\b/).slice(1)) {
-    const tid = (part.match(/^[^>]*id="supsystic-table-(\d+)-/) || [])[1];
-    if (!tid) continue;
-    const body = part.slice(0, part.indexOf("</table>"));
-    for (const tr of body.split(/<tr\b/).slice(1)) {
-      let c = [...tr.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(m => txt(m[1]));
-      const id = c[c.length - 1];
-      if (!/^LT9\d{4}$/.test(id || "") || out.has(id)) continue;
-      let city = CITY[tid];
-      if (!city) {
-        city = c[0];
-        c = c.slice(1);
-      }
-      // stulpeliai „Kur rasti“ ir „Adresas“ lentelėse sukeisti - adresas atpažįstamas pagal pašto kodą
-      const addr = isAddr(c[1]) || (!isAddr(c[2]) && /\d/.test(c[1] || "") && !/^Paštomat/i.test(c[1])) ? c[1] : c[2];
-      if (!c[0] || !city || !addr) continue;
-      out.set(id, [id, c[0], addr.replace(/\s*,\s*(LT|LV)-?\s?\d{3,5}\s*$|\s*,\s*\d{5}\s*$/, "").replace(/\s+,/g, ","), city, "LT"]);
-    }
-  }
-  return [...out.values()];
-}
+// 1b. DPD Pickup paštomatai (v42h - Lietuva, v59 - Latvija ir Estija) - vieši DPD puslapiai su paštomatų lentelėmis
+// (tools/dpd-lockers.mjs; atskiro viešo API nėra). Įrašas: [id, pavadinimas, adresas, miestas, šalis] (Latvijoje id tuščias).
+// Šalys parsiunčiamos lygiagrečiai; nepavykus - tos šalies sąrašas iš repozitorijos kopijos src/data/dpd-lockers.json
+// (atnaujinti: DPD_SAVE=1 node tools/build-site.mjs), nėra ir jos - DPD paštomatą pirkėjas įrašo ranka (kaip anksčiau).
 async function dpd() {
-  if (process.env.DPD === "0" || !S.countries?.includes?.("LT")) return 0;
-  let list;
-  try {
-    const html = process.env.DPD_FILE
-      ? fs.readFileSync(process.env.DPD_FILE, "utf8")
-      : await fetch("https://www.dpd.com/lt/en/dpd-parcel-lockers-2/find-parcel-locker/", {
-          headers: { "user-agent": "Mozilla/5.0 (compatible; VaidoreBuild/1.0)", accept: "text/html" },
-          signal: AbortSignal.timeout(20000)
-        }).then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))));
-    list = parseDpd(html);
-    if (list.length < 50) throw new Error(`tik ${list.length} paštomatų`);
-  } catch (err) {
-    console.warn(`! DPD paštomatų parsiųsti nepavyko (${err.message}) - pirkėjas įrašys paštomatą ranka`);
-    return 0;
-  }
-  list.sort((a, b) => a[3].localeCompare(b[3], "lt") || a[1].localeCompare(b[1], "lt"));
-  fs.writeFileSync(path.join(site, "data", "dpd.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), list: plainDeep(list) }));
-  return list.length;
+  const want = Object.keys(DPD_PAGES).filter(cc => S.countries?.includes?.(cc));
+  if (process.env.DPD === "0" || !want.length) return { n: 0, cc: [] };
+  const snapFile = path.join(src, "data", "dpd-lockers.json");
+  const snap = fs.existsSync(snapFile) ? JSON.parse(fs.readFileSync(snapFile, "utf8")) : null;
+  const live = {};
+  const parts = await Promise.all(
+    want.map(async cc => {
+      try {
+        const file = process.env[`DPD_${cc}_FILE`] || (cc === "LT" ? process.env.DPD_FILE : "");
+        const html = file
+          ? fs.readFileSync(file, "utf8")
+          : await fetch(DPD_PAGES[cc], {
+              headers: { "user-agent": "Mozilla/5.0 (compatible; VaidoreBuild/1.0)", accept: "text/html" },
+              signal: AbortSignal.timeout(20000)
+            }).then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))));
+        const list = parseDpd(html, cc);
+        if (list.length < (Number(process.env.DPD_MIN) || DPD_MIN[cc])) throw new Error(`tik ${list.length} paštomatų`);
+        live[cc] = true;
+        return list;
+      } catch (err) {
+        const old = (snap?.list || []).filter(r => r[4] === cc);
+        console.warn(`! DPD paštomatų (${cc}) parsiųsti nepavyko (${err.message}) - ${old.length ? `naudojama kopija (${old.length}, ${snap.updated})` : "pirkėjas įrašys paštomatą ranka"}`);
+        return old;
+      }
+    })
+  );
+  const list = sortDpd(parts.flat());
+  if (!list.length) return { n: 0, cc: [] };
+  const updated = new Date().toISOString().slice(0, 10);
+  fs.writeFileSync(path.join(site, "data", "dpd.json"), JSON.stringify({ updated, list: plainDeep(list) }));
+  // kopija atnaujinama tik kai visos šalys parsiųstos iš DPD
+  if (process.env.DPD_SAVE === "1" && want.every(cc => live[cc])) fs.writeFileSync(snapFile, JSON.stringify({ updated, source: "dpd.com", list: plainDeep(list) }) + "\n");
+  const cc = want.filter(c => list.some(r => r[4] === c));
+  return { n: list.length, cc };
 }
 const dpdLockers = await dpd();
 
@@ -363,7 +349,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   ]
     .filter(Boolean)
     .join("\n    ");
-  let html = buildApp({ lockers, dpd: dpdLockers, lp: lpLockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc });
+  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc });
   if (title)
     html = html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -1170,5 +1156,5 @@ fs.writeFileSync(
 
 const files = fs.readdirSync(site, { recursive: true }).filter(f => fs.statSync(path.join(site, f)).isFile());
 console.log(
-  `${path.relative(root, site) || "."}/ - ${files.length} failai, programėlė ${Math.round(app.length / 1024)} KB, administravimas ${Math.round((admin.js.length + admin.css.length) / 1024)} KB, ${products.length} kvapų ir ${categories.length} kategorijų puslapiai, katalogas - ${fromDb ? "duomenų bazė" : "catalog.json"}, paštomatų: Omniva ${lockers}, DPD ${dpdLockers}, LP Express ${lpLockers}, šaknis ${BASE}${NOINDEX ? " · noindex" : ""}`
+  `${path.relative(root, site) || "."}/ - ${files.length} failai, programėlė ${Math.round(app.length / 1024)} KB, administravimas ${Math.round((admin.js.length + admin.css.length) / 1024)} KB, ${products.length} kvapų ir ${categories.length} kategorijų puslapiai, katalogas - ${fromDb ? "duomenų bazė" : "catalog.json"}, paštomatų: Omniva ${lockers}, DPD ${dpdLockers.n}${dpdLockers.cc.length ? ` (${dpdLockers.cc.join(", ")})` : ""}, LP Express ${lpLockers}, šaknis ${BASE}${NOINDEX ? " · noindex" : ""}`
 );

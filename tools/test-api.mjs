@@ -417,6 +417,15 @@ calls.length = 0;
 r = await res(await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "vanor", ml: 33, qty: 1 }], shipping: { country: "LV", method: "dpd-locker", locker: { name: "Rīga, Galerija Centrs" } } } })));
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
 check(r.status === 200 && /DPD Pickup paštomatas · Rīga, Galerija Centrs/.test(cb.get("metadata[locker]")) && cb.get("metadata[carrier]") === "dpd.locker" && cb.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "599", "zonos: DPD Pickup paštomatas Latvijoje - 5,99 €, pavadinimas užsakyme");
+// v59: DPD paštomatai iš sąrašo Latvijoje (be numerio) ir Estijoje (numeris EE9xxxx) - pavadinimas, adresas, miestas užsakyme
+calls.length = 0;
+r = await res(await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "vanor", ml: 33, qty: 1 }], shipping: { country: "LV", method: "dpd-locker", locker: { zip: "", name: "Paku Skapis Akropole", addr: "Latgales iela 257", city: "Rīga", cc: "LV", carrier: "dpd" } } } })));
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(r.status === 200 && cb.get("metadata[locker]") === "DPD Pickup paštomatas · Paku Skapis Akropole · Latgales iela 257, Rīga" && /Paku Skapis Akropole/.test(cb.get("shipping_options[0][shipping_rate_data][display_name]")), "v59: DPD paštomatas Latvijoje iš sąrašo - pavadinimas, adresas ir miestas užsakyme");
+calls.length = 0;
+r = await res(await shop.checkout(req(`${F}/checkout`, { body: { items: [{ id: "vanor", ml: 33, qty: 1 }], shipping: { country: "EE", method: "dpd-locker", locker: { zip: "EE90002", name: "Tallinna Kristiine keskus", addr: "Endla 45", city: "Tallinn", cc: "EE", carrier: "dpd" } } } })));
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(r.status === 200 && cb.get("metadata[locker]") === "DPD Pickup paštomatas · EE90002 · Tallinna Kristiine keskus · Endla 45, Tallinn" && cb.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]") === "699", "v59: DPD paštomatas Estijoje - numeris EE90002 užsakyme, 6,99 €");
 const Z = S.zones;
 const EU = "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split(" ");
 const zc = Z.flatMap(z => z.countries);
