@@ -117,7 +117,7 @@ let dsSeq = 0;
 const DS_SVG = {
   box: (id, name, line) => `<svg viewBox="0 0 340 300" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}b" x1="0" x2="1"><stop offset="0" stop-color="#080808"/><stop offset=".42" stop-color="#222"/><stop offset=".62" stop-color="#151515"/><stop offset="1" stop-color="#060606"/></linearGradient><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#9c7a36"/><stop offset=".5" stop-color="#e2c785"/><stop offset="1" stop-color="#a8843d"/></linearGradient></defs>
 <rect width="340" height="300" fill="url(#${id}b)"/><rect x="18" y="18" width="304" height="264" fill="none" stroke="url(#${id}g)" stroke-width="2"/><rect x="25" y="25" width="290" height="250" fill="none" stroke="url(#${id}g)" stroke-width=".8" opacity=".6"/>
-<text x="170" y="104" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="31" letter-spacing="7" fill="url(#${id}g)">VAIDORE</text><path d="M108 128h46M186 128h46" stroke="url(#${id}g)" stroke-width="1.2"/><text x="170" y="134" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="url(#${id}g)">V</text>
+<text x="170" y="104" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="31" letter-spacing="7" fill="url(#${id}g)">VAIDORE</text><path d="M86 128.5h70M184 128.5h70" stroke="#c9a961" stroke-width="1.6"/><text x="170" y="135" text-anchor="middle" font-family="Georgia,serif" font-size="18" fill="url(#${id}g)">V</text>
 <text x="170" y="192" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="27" letter-spacing="3" fill="url(#${id}g)">${esc(name)}</text><text x="170" y="246" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" letter-spacing="2.6" fill="#bfa368">${esc(line)}</text>
 <path d="M0 0h340v6H0z" fill="#000" opacity=".5"/><path d="M14 0v300" stroke="#fff" stroke-opacity=".05" stroke-width="10"/></svg>`,
   lid: id => `<svg viewBox="0 0 352 66" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}l" x1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset=".35" stop-color="#111"/><stop offset="1" stop-color="#050505"/></linearGradient></defs><rect width="352" height="66" rx="3" fill="url(#${id}l)"/><path d="M8 52h336" stroke="#c9a35a" stroke-width="1.4" opacity=".85"/><path d="M0 3h352" stroke="#fff" stroke-opacity=".12" stroke-width="2"/></svg>`,
@@ -173,6 +173,8 @@ ${dsE("box", "dsBox", 33, 52, 34, 30.2, DS_SVG.box(id, dsName(p), "HOME DIFFUSER
 ${dsE("lid", "", 32.4, 46.4, 35.2, 6.6, DS_SVG.lid(id), { o: "50% 100%" })}
 ${dsWaves("wv", [[37, 15, 7.5], [50, 10, 8], [63, 15, 7.5]])}`;
   const fan = a => ANG.map((g, i) => [`r${i}`, dsT(-OFF[i] * 0.85, 0, g), 900, a, "out"]);
+  // suglaustos į siaurą pluoštą (telpa į kaklelį) - kišamos ir traukiamos tik taip
+  const gather = (a, d = 900) => OFF.map((o, i) => [`r${i}`, dsT(-o * 0.68, 0), d, a, "io"]);
   const shots = [
     {
       k: "reed.1",
@@ -202,9 +204,12 @@ ${dsWaves("wv", [[37, 15, 7.5], [50, 10, 8], [63, 15, 7.5]])}`;
       k: "reed.3",
       a: [
         ["cam", dsCam(1, 50, 45), 900, 0, "io"],
-        ["reeds", dsT(0, -24), 1400, 250, "io"],
-        ["reeds", dsT(0, 0), 1100, 1750, "io"],
-        ...fan(2900)
+        // pakelti gulinčias (už buteliuko, virš kaklelio), atsukti stačiai šone, perkelti virš kaklelio ir tiesiai žemyn - į kaklelį
+        ["reeds", dsT(-30, -31, 90), 950, 250, "io"],
+        ...gather(250),
+        ["reeds", dsT(0, -27), 1300, 1250, "io"],
+        ["reeds", dsT(0, 0), 1000, 2650, "io"],
+        ...fan(3700)
       ]
     },
     {
@@ -218,7 +223,7 @@ ${dsWaves("wv", [[37, 15, 7.5], [50, 10, 8], [63, 15, 7.5]])}`;
       a: [
         ["cam", dsCam(1, 50, 45), 700, 0, "io"],
         ["wv", 0, 500, 0, "io"],
-        ...OFF.map((o, i) => [`r${i}`, dsT(0, 0), 600, 0, "io"]),
+        ...gather(0, 600),
         ["reeds", dsT(0, -27), 900, 600, "io"],
         ["reeds", dsT(0, -50, 180), 1100, 1550, "io"],
         ["reeds", dsT(0, -L2, 180), 950, 2700, "io"],
@@ -478,8 +483,8 @@ ${dsWaves("wv", [[22, 40, 7.5], [40, 30, 8], [58, 44, 7], [84, 18, 7]])}`;
 function dsBurnerFilm(mc, wc, oc, wcol) {
   const mx = dsBox(mc, 40, 82, 40);
   const BC = [mx.X(0.5), mx.Y(0.055)];
-  const TEA = [mx.X(0.385), mx.Y(0.68)];
-  const TW = mx.w * 0.21;
+  const TEA = [mx.X(0.415), mx.Y(0.765)]; // ant delno grindų, rankos angos viduryje
+  const TW = mx.w * 0.26;
   const wick = [TEA[0], TEA[1] - TW * 0.42 * 0.95];
   const head = [wick[0] + 1.7, wick[1] - 1];
   const pool = (k, cls, st = "") => dsE(k, cls, BC[0] - mx.w * 0.3, BC[1] - 1.3, mx.w * 0.6, 2.6, "", { t: dsT(0, 0, 0, 0.3, 0.4), op: 0, st });

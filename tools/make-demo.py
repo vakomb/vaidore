@@ -282,16 +282,17 @@ def r_oil(rgb, cons):
     for y in range(620, g["lab_bot"]):
         for x, p in prof.items():
             out[y, x] = p
-    # etiketės apačia ir gintarinio stiklo juosta
+    # etiketės apačia (FRAGRANCE OIL, 10 ML, rėmelio linija) visose vienoda - bendra, be ingredientų likučių
+    out[690 : g["lab_bot"], L + 27 : R - 24] = cons[690 : g["lab_bot"], L + 27 : R - 24]
+    # gintarinio stiklo juosta
     amber = colprof(cons, L - 2, R + 3, 466, 474)
     for y in range(g["lab_bot"], g["bot"]):
         t = (y - g["lab_bot"]) / (g["bot"] - g["lab_bot"])
         k = 0.95 - 0.35 * t
         for x, p in amber.items():
             out[y, x] = p * k
-    for y in range(g["lab_bot"] - 3, g["lab_bot"]):  # etiketės kraštas
-        for x in range(L + 12, R - 11):
-            out[y, x] = out[g["lab_bot"] - 6, x] * 0.8
+    for y in range(g["lab_bot"] - 2, g["lab_bot"]):  # etiketės kraštas - šiek tiek tamsesnis
+        out[y, L + 4 : R - 3] = out[g["lab_bot"] - 4, L + 4 : R - 3] * 0.85
     col, ea = edge_matte(out, a > 0.5)
     return col, np.minimum(a, np.maximum(ea, a * (a < 0.99)))
 
