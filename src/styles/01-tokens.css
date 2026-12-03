@@ -253,6 +253,13 @@
   --r-set: 24px;
   --set-bar-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 12px 32px -10px rgba(15, 23, 42, 0.3);
   --set-check: 28px;
+  /* v59: viso kvapo rinkinio pasiūlymas prekės puslapyje (.pdKit, 14-discover.css) - nuotrauka ir juodas satinas */
+  --kit-ink2: rgba(255, 255, 255, 0.76); /* antraeilis tekstas ant satino - ne mažiau 8:1 */
+  --kit-line: rgba(255, 255, 255, 0.16);
+  --kit-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 40px -24px rgba(0, 0, 0, 0.45);
+  --kit-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.08), 0 26px 50px -24px rgba(0, 0, 0, 0.55);
+  --kit-cta-hover: #ececec;
+  --kit-press: 0.985;
 
   --gap: 16px;
   --drawerW: clamp(296px, 78vw, 400px); /* šoniniai langai (meniu, mini krepšelis) telefone - ~3/4 ekrano (v31) */
