@@ -291,23 +291,19 @@
   --ds-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* v40: kvapo rinkiniai (31-discover.js, 14-discover.css) - bendra nuotrauka ir pasirinkimai */
-  --set-bg: #f7f6f3; /* mažos rinkinio nuotraukos (sąrašo eilutės, dovanos) - baltas fonas susilieja (multiply) */
-  /* v68: rinkinio „studija“ - šviesus fotografo fonas: baltas centras, vos šiltesni kraštai ir grindys (be pilko stačiakampio);
-     nuotraukų baltas fonas susilieja (multiply), beveik balti kraštai išbalinami (--set-img) */
-  --set-studio: radial-gradient(95% 80% at 50% 40%, #ffffff 0%, #ffffff 50%, #f7f5f1 100%);
-  --set-floor: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 70%, rgba(150, 128, 96, 0.05) 100%);
-  --set-img: brightness(1.03) contrast(1.04);
-  --set-dim: 0.32; /* užvedus ant vieno gaminio - kiti nuotraukoje pritemsta */
-  --set-rail: #e7e5e0; /* pakopų juosta */
-  --set-gain-bg: var(--gold-soft); /* „Sutaupote …“ - švelnus auksas (tekstas --gold-ink, 7,6:1) */
-  --set-gain-ink: var(--gold-ink);
-  --set-line: #e9e6e0; /* rinkinio kortelės kontūras */
-  --set-card-shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 18px 40px -28px rgba(17, 17, 17, 0.28);
+  --set-bg: #f6f5f3; /* rinkinio „studija“: produktų nuotraukų baltas fonas susilieja (multiply) į šiltą pilką */
   --set-move: 0.75s cubic-bezier(0.22, 1, 0.36, 1); /* produktai persitvarko, nuėmus / uždėjus varnelę */
   --set-fade: 0.4s ease;
   --r-set: 24px;
   --set-bar-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 12px 32px -10px rgba(15, 23, 42, 0.3);
   --set-check: 28px;
+  /* v60: viso kvapo rinkinio pasiūlymas prekės puslapyje (.pdKit, 14-discover.css) - nuotrauka ir juodas satinas */
+  --kit-ink2: rgba(255, 255, 255, 0.76); /* antraeilis tekstas ant satino - ne mažiau 8:1 */
+  --kit-line: rgba(255, 255, 255, 0.16);
+  --kit-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 40px -24px rgba(0, 0, 0, 0.45);
+  --kit-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.08), 0 26px 50px -24px rgba(0, 0, 0, 0.55);
+  --kit-cta-hover: #ececec;
+  --kit-press: 0.985;
   /* v69: „Apie Vaidore“ (40-about.js, 17-about.css) - kvapų vitrina, kortelės, satino juostos */
   --ab-dwell: 5.5s; /* kiek laiko rodomas vienas kvapas vitrinoje, kol pereinama prie kito */
   --ab-r: 24px; /* vitrinos ir kortelių kampai */

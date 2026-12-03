@@ -76,7 +76,7 @@ function promoDesc(p) {
       gift: promoTargetText(r.choices),
       need: r.needs.length ? r.needs.map(id => TYPE.get(id)?.one || TYPE.get(id)?.name || id).join(" + ") : tg
     });
-  else if (p.kind === "ship") s = r.setMin ? t("promo.d.shipSet", { n: r.setMin }) : t("promo.d.ship");
+  else if (p.kind === "ship") s = t("promo.d.ship");
   if (p.min > 0) s += ` ${t("promo.d.min", { sum: eur(p.min) })}`;
   return plain(s);
 }
@@ -90,11 +90,8 @@ function promosFor(prod) {
     return targetHit(p.rule.target, u);
   });
 }
-// v68: kai prekės puslapyje rodomas kvapo rinkinys (kit) - rinkinio nuolaidos čia nekartojame
-function promoNoteHTML(prod, { kit = false } = {}) {
-  const list = promosFor(prod)
-    .filter(p => p.kind !== "ship" && !(kit && p.kind === "tiers" && p.rule.group === "scent"))
-    .slice(0, 2);
+function promoNoteHTML(prod) {
+  const list = promosFor(prod).filter(p => p.kind !== "ship").slice(0, 2);
   if (!list.length) return "";
   return `<ul class="promoNotes">${list
     .map(p => {
@@ -118,13 +115,6 @@ function promoHintsHTML() {
       const left = s.items.filter(x => inStock(x) && !state.cart.some(l => l.id === x.id && !l.gift)).length;
       if (left < h.need) continue;
       rows.push(`<a class="promoHint" href="rinkiniai/${esc(s.id)}" data-nav><span class="promoIco">${glyph("tag")}</span><span>${esc(nb(tn("promo.hintSet", h.need, { name: s.name, pct: h.pct })))}</span>${glyph("chev-right")}</a>`);
-    } else if (h.kind === "shipSet") {
-      // v68: iki nemokamo pristatymo rinkiniui trūksta 1-2 to paties kvapo gaminių
-      const s = SCENT_SETS().get(h.group);
-      if (!s || pc.freeShip) continue;
-      const left = s.items.filter(x => inStock(x) && !state.cart.some(l => l.id === x.id && !l.gift)).length;
-      if (left < h.need) continue;
-      rows.push(`<a class="promoHint" href="rinkiniai/${esc(s.id)}" data-nav><span class="promoIco">${glyph("truck")}</span><span>${esc(nb(tn("promo.hintShipSet", h.need, { name: s.name })))}</span>${glyph("chev-right")}</a>`);
     } else if (h.kind === "tiers") {
       rows.push(`<div class="promoHint"><span class="promoIco">${glyph("tag")}</span><span>${esc(nb(tn("promo.hintMore", h.need, { label: promoLabel(p), pct: h.pct })))}</span></div>`);
     } else if (h.kind === "gift") {

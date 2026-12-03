@@ -25,13 +25,6 @@ const PROMO_TPL = [
     row: { kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", i18n: { en: { label: "Scent set" } }, rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }, { n: 4, pct: 15 }, { n: 5, pct: 20 }] } }
   },
   {
-    id: "rinkinio-pristatymas",
-    ico: "truck",
-    name: "Nemokamas pristatymas rinkiniui",
-    line: "Krepšelyje 3 to paties kvapo gaminiai - pristatymas nemokamas",
-    row: { kind: "ship", name: "Nemokamas pristatymas rinkiniui", label: "Pristatymas rinkiniui", i18n: { en: { label: "Free delivery on sets" } }, rule: { setMin: 3 } }
-  },
-  {
     id: "kiekis",
     ico: "percent",
     name: "Daugiau - pigiau",
@@ -70,7 +63,7 @@ const PROMO_TPL = [
     row: { kind: "percent", name: "Kodas VAIDORE10", label: "Nuolaidos kodas", code: "VAIDORE10", stack: true, i18n: { en: { label: "Promo code" } }, rule: { pct: 10 } }
   }
 ];
-const promoIco = r => (r.kind === "tiers" && r.rule?.group === "scent" ? "drop" : r.kind === "ship" && r.rule?.setMin ? "truck" : r.code ? "tag" : { tiers: "percent", bundle: "box", percent: "percent", amount: "card", gift: "gift", ship: "truck" }[r.kind] || "tag");
+const promoIco = r => (r.kind === "tiers" && r.rule?.group === "scent" ? "drop" : r.code ? "tag" : { tiers: "percent", bundle: "box", percent: "percent", amount: "card", gift: "gift", ship: "truck" }[r.kind] || "tag");
 const prTypeName = id => VD.TYPES.find(t => t.id === id)?.name || id;
 // Aprašymas kaip parduotuvėje; skaičius ir „%“ / „€“ - nelaužomi
 const prDesc = p => VD.promoDesc(p).replace(/(\d) (%|€)/g, "$1\u00a0$2");
@@ -316,25 +309,6 @@ async function renderPromoEdit(box, id, seq, tpl = "") {
   });
 }
 // Pakeitus rūšį - pradinės tos rūšies reikšmės (kam taikoma - lieka)
-// v68: Rinkodara → „Kvapo rinkiniai“ - rinkinio nuolaida (pakopos) ir nemokamas pristatymas rinkiniui: būsena, greitas
-// kelias į nuolaidą arba jos sukūrimas iš šablono (18-hubs.js)
-function setHubHTML(rows) {
-  if (!rows) return "";
-  const tiers = rows.find(r => r.kind === "tiers" && r.rule?.group === "scent");
-  const ship = rows.find(r => r.kind === "ship" && Number(r.rule?.setMin) >= 2);
-  const pill = r => {
-    const st = promoStatus(r);
-    return pillHTML(st.text, st.tone);
-  };
-  const add = (href, title, sub) => `<a class="axRow axAddRow" href="${href}" data-nav>${glyph("plus")}<span class="axRowTxt"><b>${esc(title)}</b><small>${esc(sub)}</small></span></a>`;
-  const tierRow = tiers
-    ? navRow({ href: `admin/nuolaidos/${esc(tiers.id)}`, ico: "drop", tone: "red", title: esc(tiers.label || "Kvapo rinkinys"), sub: esc((tiers.rule?.tiers || []).map(x => `${x.n} - -${x.pct} %`).join(" · ")), value: pill(tiers) })
-    : add("admin/nuolaidos/nauja/rinkinys", "Rinkinio nuolaida", "Kuo daugiau to paties kvapo gaminių - tuo didesnė nuolaida");
-  const shipRow = ship
-    ? navRow({ href: `admin/nuolaidos/${esc(ship.id)}`, ico: "truck", tone: "red", title: esc(ship.label || "Pristatymas rinkiniui"), sub: esc(`Nemokamas, kai krepšelyje ${ship.rule.setMin} to paties kvapo gaminiai`), value: pill(ship) })
-    : add("admin/nuolaidos/nauja/rinkinio-pristatymas", "Nemokamas pristatymas rinkiniui", "Pvz. nuo 3 to paties kvapo gaminių");
-  return groupHTML(`${tierRow}${shipRow}`, { head: "Kvapo rinkiniai", foot: "Rodoma rinkinių puslapiuose, prekės puslapio rinkinyje ir krepšelyje. Išjungus - rinkiniai lieka, tik be nuolaidos." });
-}
 function promoKindRule(kind, old = {}) {
   const target = old.target || {};
   if (kind === "tiers") return { target, tiers: old.tiers?.length ? old.tiers : [{ n: 2, pct: 5 }, { n: 3, pct: 10 }] };
@@ -454,14 +428,7 @@ function promoFormHTML(ed) {
       mode: "numeric"
     })}</div>
 <h2 class="igHead">Arba tik šios prekės</h2>${promoPickHTML("gift", r.choices?.products || [], "Rasti prekę dovanai")}<p class="igFoot">Dovaną (ir jos kvapą) pirkėjas pasirenka krepšelyje - ji kainuoja 0 €.</p>`;
-  } else
-    // v68: „Nemokamas pristatymas rinkiniui“ - tik kai krepšelyje yra N skirtingų to paties kvapo gaminių
-    rule = `${groupHTML(prNum("r_setMin", "Tik rinkiniui: nuo", r.setMin || "", { unit: "gamin.", ph: "Bet koks krepšelis", mode: "numeric" }), {
-      head: "Taisyklė",
-      foot: r.setMin
-        ? `Pristatymas nemokamas, kai krepšelyje yra bent ${r.setMin} skirtingi to paties kvapo gaminiai (pvz. žvakė, difuzorius ir purškiklis JADORE). Parduotuvėje rodoma rinkinių puslapiuose, prekės puslapio rinkinyje ir krepšelyje.`
-        : `Pristatymas nemokamas, kai krepšelyje yra tinkamų prekių${d.min_total ? " ir pasiekta minimali suma" : ""}. Įrašius skaičių - tik kvapo rinkiniui.`
-    })}`;
+  } else rule = `<p class="igFoot prShipNote">Pristatymas nemokamas, kai krepšelyje yra tinkamų prekių${d.min_total ? " ir pasiekta minimali suma" : ""}.</p>`;
   const target =
     kind === "gift"
       ? ""
@@ -544,7 +511,6 @@ function readPromo(form, ed) {
   if (f.r_amount) r.amount = num(val("r_amount")) || 0;
   if (f.r_minQty) r.minQty = Math.max(0, Math.round(num(val("r_minQty")) || 0));
   if (f.r_qty) r.qty = Math.max(1, Math.round(num(val("r_qty")) || 1));
-  if (f.r_setMin) r.setMin = Math.max(0, Math.round(num(val("r_setMin")) || 0));
   if (has("needs")) r.needs = chips("needs");
   if (has("ch_types")) r.choices = { ...(r.choices || {}), types: chips("ch_types") };
   if (has("tg_types")) r.target = { ...(r.target || {}), types: chips("tg_types"), cats: chips("tg_cats"), scents: chips("tg_scents") };
@@ -560,7 +526,7 @@ function promoRowOut(d) {
     percent: { target: tg, pct: r.pct || 0, minQty: r.minQty || 0 },
     amount: { target: tg, amount: r.amount || 0, minQty: r.minQty || 0 },
     gift: { needs: r.needs || [], choices: { types: r.choices?.types || [], products: r.choices?.products || [] }, qty: r.qty || 1 },
-    ship: r.setMin ? { target: tg, setMin: r.setMin } : { target: tg }
+    ship: { target: tg }
   }[d.kind];
   const en = (d.i18n?.en?.label || "").trim();
   const i18n = { ...(d.i18n || {}) };
@@ -596,7 +562,6 @@ function promoErrors(d, row) {
   if (d.kind === "bundle" && r.reward !== "free" && !(r.value > 0)) e.push("Įrašykite grupės naudą (%, € arba kainą)");
   if (d.kind === "bundle" && r.reward === "pct" && r.value > 100) e.push("Nuolaida - ne daugiau 100 %");
   if (d.kind === "gift" && !r.needs.length) e.push("Pažymėkite, ką reikia nupirkti");
-  if (d.kind === "ship" && r.setMin === 1) e.push("Rinkinys - nuo 2 gaminių (arba palikite tuščią - bet koks krepšelis)");
   if (d.kind === "gift" && !r.choices.types.length && !r.choices.products.length) e.push("Pasirinkite dovaną - kategoriją arba prekes");
   if (row.code && !/^[A-Z0-9_-]{3,40}$/.test(row.code)) e.push("Kodas - 3-40 raidžių, skaičių, „-“ arba „_“ (be tarpų ir lietuviškų raidžių)");
   if (row.code && promoState.rows.some(x => x.id !== d.id && (x.code || "").toUpperCase() === row.code)) e.push("Toks kodas jau naudojamas kitoje nuolaidoje");

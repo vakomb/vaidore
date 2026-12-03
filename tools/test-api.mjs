@@ -605,19 +605,6 @@ check(r.status === 400, "admin: importo veiksmo nebėra");
   check(priceCart([L("a", 1000, "zvakes"), L("o", 699, "zvakes", "", { gift: "g" })], [GIFT]).badGifts.length === 1, "nuolaidos: dovana ne iš leidžiamų kategorijų - netinkama");
   const SHIP = normPromo({ id: "s", kind: "ship", min_total: 25, rule: {} });
   check(priceCart([L("a", 2500, "x")], [SHIP]).freeShip && !priceCart([L("a", 2400, "x")], [SHIP]).freeShip, "nuolaidos: nemokamas pristatymas nuo 25 €");
-  // v68: nemokamas pristatymas rinkiniui - tik kai krepšelyje 3 skirtingi to paties kvapo gaminiai (dovana nesiskaičiuoja)
-  const SSET = normPromo({ id: "ss", kind: "ship", rule: { setMin: 3 } });
-  const two = [L("a", 1000, "zvakes", "x"), L("b", 2000, "difuzoriai", "x"), L("c", 1000, "aliejai", "y")];
-  pc = priceCart(two, [SSET]);
-  check(
-    SSET.rule.setMin === 3 &&
-      !pc.freeShip &&
-      pc.hints.some(h => h.kind === "shipSet" && h.group === "x" && h.need === 1) &&
-      priceCart([...two, L("d", 1300, "purskikliai", "x")], [SSET]).freeShip &&
-      !priceCart([L("a", 1000, "zvakes", "x", { qty: 3 })], [SSET]).freeShip &&
-      !priceCart([...two, L("o", 699, "aliejai", "x", { gift: "g" })], [SSET, GIFT]).freeShip,
-    "nuolaidos: nemokamas pristatymas rinkiniui - nuo 3 skirtingų to paties kvapo gaminių, patarimas „dar 1“"
-  );
   const now = Date.parse("2026-12-10T12:00:00Z");
   check(
     !promoLive(normPromo({ id: "t", kind: "ship", starts_at: "2026-12-11T00:00:00Z" }), { now }) &&

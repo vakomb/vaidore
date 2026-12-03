@@ -15,9 +15,7 @@
 //   amount  - € nuolaida (paskirstoma tinkamoms prekėms proporcingai): rule { target, amount, minQty }
 //   gift    - dovana prie pirkinio: rule { needs: ["zvakes", "difuzoriai"], choices: { types: ["aliejai"], products: [] }, qty: 1 }
 //             dovanos eilutę krepšelyje pasirenka pirkėjas (eilutė su gift: <nuolaidos id>), variklis ją patikrina.
-//   ship    - nemokamas pristatymas: rule { target, setMin } (+ min_total)
-//             setMin (v68, „Rinkinio pristatymas“) - tik kai krepšelyje yra kvapo rinkinys: bent setMin skirtingų to paties
-//             kvapo gaminių (pvz. 3 - žvakė, difuzorius ir purškiklis JADORE); 0 - bet koks krepšelis.
+//   ship    - nemokamas pristatymas: rule { target } (+ min_total)
 // target: { types: [], scents: [], products: [], cats: [], exclude: [] } - tuščia = visos prekės.
 // Kiekviena prekė gauna daugiausia vieną nesumuojamą nuolaidą (pirkėjui naudingiausią); stack: true - taikoma papildomai
 // (po kitų nuolaidų, pvz. nuolaidos kodas). min_total - krepšelio suma (prieš nuolaidas), €.
@@ -70,8 +68,7 @@ export function normPromo(r) {
       minQty: Math.max(0, Math.round(pNum(rule.minQty))),
       needs: pArr(rule.needs),
       choices: { types: pArr(rule.choices?.types), products: pArr(rule.choices?.products) },
-      qty: Math.max(1, Math.round(pNum(rule.qty, 1))),
-      setMin: Math.max(0, Math.round(pNum(rule.setMin)))
+      qty: Math.max(1, Math.round(pNum(rule.qty, 1)))
     }
   };
 }
@@ -186,17 +183,6 @@ function evalPromo(p, units, free) {
   return { total, claims };
 }
 
-// v68: kvapo rinkiniai krepšelyje - kvapas → skirtingų jo gaminių skaičius (dovanos neskaičiuojamos)
-function pSetSizes(units, idx, target) {
-  const by = new Map();
-  for (const i of idx) {
-    const u = units[i];
-    if (!u.scent || !targetHit(target, u)) continue;
-    (by.get(u.scent) || by.set(u.scent, new Set()).get(u.scent)).add(u.id);
-  }
-  return new Map([...by].map(([k, v]) => [k, v.size]));
-}
-
 // Krepšelio kainos su nuolaidomis.
 //   lines: [{ key, id, qty, price (centai už vnt.), type, scent, cats, gift (nuolaidos id - dovanos eilutė) }]
 //   promos: normPromo() sąrašas; opts: { codes: ["ZIEMA10"], now }
@@ -264,11 +250,10 @@ export function priceCart(lines, promos, opts = {}) {
   }
   // Dovanų eilutės be galiojančios dovanos nuolaidos - netinkamos (serveris jų neįtraukia)
   for (const u of units) if (u.gift && !live.some(p => p.kind === "gift" && p.id === u.gift)) badGifts.add(u.key);
-  // 4. Nemokamas pristatymas (v68: setMin - tik su kvapo rinkiniu)
+  // 4. Nemokamas pristatymas
   let freeShip = false;
   for (const p of live.filter(p => p.kind === "ship")) {
-    const setOk = !p.rule.setMin || Math.max(0, ...pSetSizes(units, shop, p.rule.target).values()) >= p.rule.setMin;
-    if (minOk(p) && setOk && shop.some(i => targetHit(p.rule.target, units[i]))) {
+    if (minOk(p) && shop.some(i => targetHit(p.rule.target, units[i]))) {
       freeShip = true;
       applied.set(p.id, { id: p.id, kind: p.kind, amount: 0 });
     }
@@ -291,10 +276,6 @@ export function priceCart(lines, promos, opts = {}) {
       if (nx && nx.n - set.size <= 2) hints.push({ id: p.id, kind: "tiers", group: g === "*" ? "" : g, have: set.size, need: nx.n - set.size, pct: nx.pct, now: tierFor(p, set.size)?.pct || 0 });
     }
   }
-  // v68: iki nemokamo pristatymo rinkiniui trūksta 1-2 to paties kvapo gaminių
-  if (!freeShip)
-    for (const p of live.filter(p => p.kind === "ship" && p.rule.setMin && minOk(p)))
-      for (const [g, n] of pSetSizes(units, shop, p.rule.target)) if (n < p.rule.setMin && p.rule.setMin - n <= 2) hints.push({ id: p.id, kind: "shipSet", group: g, have: n, need: p.rule.setMin - n });
   for (const gft of gifts) if (!gft.ok && gft.missing.length && gft.missing.length < (live.find(p => p.id === gft.id)?.rule.needs.length || 0)) hints.push({ id: gft.id, kind: "gift", missing: gft.missing });
 
   const out = (lines || []).map(l => {
