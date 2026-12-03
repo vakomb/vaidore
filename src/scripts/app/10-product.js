@@ -32,21 +32,15 @@ function deliveryEta() {
 }
 // „Įdėti į krepšelį“ - dvi eilutės: veiksmas ir pristatymo laikas su žaliu „gyvu“ tašku
 const addBtnHTML = () => `<span class="addMain">${t("cart.add")}</span><span class="addEta"><i class="liveDot" aria-hidden="true"></i>${esc(nb(deliveryEta()))}</span>`;
-// v55: prekės puslapio pavadinimas - mažesnė rūšis viršuje („KVAPNI ŽVAKĖ“), po ja didelis vardas („AMODORE“)
-const pdTitleHTML = p => {
-  const { kind, name } = nameParts(p);
-  return `${kind ? `<span class="pdKind">${esc(kind)}</span> ` : ""}<span class="pdName">${esc(name)}</span>`;
-};
 // Susietų prekių eilutė (v25, v28): nuotrauka, pavadinimas, antraeilė (forma · talpa / originalas / savybės), kaina,
 // „+“ - iškart į krepšelį. hidden - „Rodyti dar …“ sąrašuose
 function formRowHTML(x, { sub = "", hidden = false } = {}) {
   const ml = defaultMl(x);
   const sold = !inStock(x);
-  // v55: vardas, po juo - rūšis didžiosiomis ir talpa (arba antraeilė)
-  const line = kindLineHTML(x, sub || sizeLabel(ml, x));
+  const line = sub || `${TYPE.get(typeOf(x)).one} · ${sizeLabel(ml, x)}`;
   return `<div class="formRow"${hidden ? " hidden data-more-row" : ""}><a class="formLink" href="${productUrl(x)}" data-nav><span class="art${x.images?.length ? " hasPhoto" : ""}" style="--tint:${x.look.tint}">${artImg(
     x
-  )}</span><span class="formTxt"><b>${esc(nameParts(x).name)}</b><small>${line}</small><span class="formPrice money">${sold ? t("common.soldOut") : eur(priceOf(x, ml))}</span></span></a>${
+  )}</span><span class="formTxt"><b>${esc(x.name)}</b><small>${esc(line)}</small><span class="formPrice money">${sold ? t("common.soldOut") : eur(priceOf(x, ml))}</span></span></a>${
     sold ? "" : `<button class="formAdd" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}">${glyph("plus")}</button>`
   }</div>`;
 }
@@ -151,7 +145,7 @@ function productPageHTML(p, ml) {
   ].join("");
   const sizeLab = unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size");
   return `${setBackHTML(p)}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
-<header class="pdHead"><h1 class="pdH1">${pdTitleHTML(p)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${
+<header class="pdHead"><h1 class="pdH1">${esc(p.name)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${
     rate ? `<p class="pdRate">${starsHTML(rate.avg)}<button class="linkBtn" type="button" data-scroll-to="pdReviews">${tn("pd.reviews", rate.n)}</button></p>` : ""
   }</header>
 <div class="pdGal${p.images?.length ? " hasPhoto" : ""}">

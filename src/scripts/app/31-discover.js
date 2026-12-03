@@ -146,9 +146,9 @@ function setCardHTML(s) {
   const pr = setPrice(s.items);
   const max = maxSetPct(s);
   const n = s.items.filter(inStock).length;
-  return `<a class="setCard" href="rinkiniai/${esc(s.id)}" data-nav data-gender="${esc(s.gender)}">${setStageHTML(s, { all: true, link: false })}<span class="setCardTxt"><span class="setCardKind">${esc(t("dc.sets.single"))}</span><b class="setCardName">${esc(s.name)}</b>${
+  return `<a class="setCard" href="rinkiniai/${esc(s.id)}" data-nav data-gender="${esc(s.gender)}">${setStageHTML(s, { all: true, link: false })}<span class="setCardTxt">${
     inspiredOf(lead) ? `<span class="setCardInsp">${inspiredHTML(lead, "card")}</span>` : ""
-  }<span class="setCardMeta">${esc(tn("dc.forms", n))}${max ? `<i aria-hidden="true">·</i><span class="setCardSave">${esc(t("set.upTo", { pct: max }))}</span>` : ""}</span><span class="setCardPrice">${
+  }<b class="setCardName">${esc(s.name)}</b><span class="setCardMeta">${esc(tn("dc.forms", n))}${max ? `<i aria-hidden="true">·</i><span class="setCardSave">${esc(t("set.upTo", { pct: max }))}</span>` : ""}</span><span class="setCardPrice">${
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
   }<b class="money">${eur(pr.total)}</b></span></span></a>`;
 }
@@ -236,7 +236,9 @@ function setPageHTML(s) {
     const line = pr.lines.find(l => l.key === `${p.id}:${ml}`);
     return `<li class="setItem${sold ? " sold" : ""}" data-set-item="${esc(p.id)}"><label class="setCheck" aria-label="${esc(t("set.pickAria", { name: formName(p) }))}"><input type="checkbox" data-set-pick="${esc(p.id)}"${
       sold ? " disabled" : picked.includes(p.id) ? " checked" : ""
-    } /><span class="setBox" aria-hidden="true">${glyph("check")}</span></label><a class="setItemGo" href="${setHref(s, p)}" data-nav><span class="setThumb">${artImg(p)}</span><span class="setItemTxt"><b>${esc(nameParts(p).name)}</b><small>${kindLineHTML(p, sold ? t("common.soldOut") : sizeLabel(ml, p))}</small></span><span class="setItemPrice" data-set-price="${esc(p.id)}">${sold ? "" : `${line?.disc ? `<s class="money">${eur(priceOf(p, ml))}</s>` : ""}<b class="money">${eur((line?.total ?? priceOf(p, ml) * 100) / 100)}</b>`}</span>${glyph(
+    } /><span class="setBox" aria-hidden="true">${glyph("check")}</span></label><a class="setItemGo" href="${setHref(s, p)}" data-nav><span class="setThumb">${artImg(p)}</span><span class="setItemTxt"><b>${esc(formName(p))}</b><small>${esc(
+      sold ? t("common.soldOut") : sizeLabel(ml, p)
+    )}</small></span><span class="setItemPrice" data-set-price="${esc(p.id)}">${sold ? "" : `${line?.disc ? `<s class="money">${eur(priceOf(p, ml))}</s>` : ""}<b class="money">${eur((line?.total ?? priceOf(p, ml) * 100) / 100)}</b>`}</span>${glyph(
       "chev-right"
     )}</a></li>`;
   };
@@ -245,7 +247,7 @@ function setPageHTML(s) {
   const tiers = p0 ? p0.rule.tiers.filter(x => x.n <= n) : [];
   return `<article class="setPage" data-set="${esc(s.id)}">
 <nav class="setCrumbs" aria-label="${t("dc.crumbs")}"><a href="rinkiniai" data-nav>${glyph("chev-left")}<span>${t("dc.sets.name")}</span></a></nav>
-<header class="setHead pdHead"><h1 class="pdH1 setTitle"><span class="pdKind">${esc(t("dc.sets.single"))}</span> <span class="pdName">${esc(s.name)}</span></h1>${
+<header class="setHead pdHead"><h1 class="pdH1 setTitle">${esc(s.name)}</h1><p class="setEyebrow">${esc(t("dc.sets.single"))}</p>${
     inspiredOf(lead) ? `<p class="pdInsp">${inspiredHTML(lead, "pd")}</p>` : ""
   }</header>
 <div class="setHero">${setStageHTML(s, { eager: true })}</div>

@@ -107,26 +107,6 @@ const LT_PREFIX_TYPE = {
   aromalempa: "aromalempos"
 };
 const LT_NAME_PREFIX = /^(kvapni žvakė|aromatinis aliejus|namų kvapų difuzorius|elektrinis difuzorius|difuzorius|namų purškiklis|kaitinamas vaškas|automobilio kvapas|aromalempa)(?=\s)/i;
-// v55: pavadinimas dviem dalimis - prekės rūšis („Kvapni žvakė“, mažomis didžiosiomis raidėmis) ir vardas („AMODORE“).
-// Kortelėse ir prekės puslapyje rūšis - VIRŠ vardo, sąrašų eilutėse (krepšelis, rinkinys, kitos formos) - PO juo.
-const NAME_PREFIXES = {};
-for (const [k, v] of Object.entries(LT_PREFIX_TYPE)) (NAME_PREFIXES[v] ||= []).push(k);
-function nameParts(p) {
-  const full = String(p?.name || "").trim();
-  const kind = isPerfume(p) ? kindName(p) || "" : TYPE.get(typeOf(p))?.one || "";
-  const low = full.toLowerCase();
-  const pre = [kind, ...(NAME_PREFIXES[typeOf(p)] || [])]
-    .filter(Boolean)
-    .map(x => x.toLowerCase())
-    .sort((a, b) => b.length - a.length)
-    .find(x => low.startsWith(`${x} `));
-  return { kind, name: pre ? full.slice(pre.length).trim() : full };
-}
-// Sąrašo eilutės antraeilė: „KVAPNI ŽVAKĖ · 175 g“ (rūšis - didžiosiomis per CSS .nmKind)
-const kindLineHTML = (p, rest = "") => {
-  const { kind } = nameParts(p);
-  return [kind ? `<span class="nmKind">${esc(kind)}</span>` : "", rest ? esc(rest) : ""].filter(Boolean).join(" · ");
-};
 function localizeCatalog(c) {
   c = JSON.parse(JSON.stringify(c));
   const over = o => {

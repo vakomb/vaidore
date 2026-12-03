@@ -81,7 +81,7 @@
   display: block;
   color: #000;
   font-size: 19.5px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.3;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -265,7 +265,7 @@
 .mini .lineName b,
 .mini .lineName a {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: 0.03em;
 }
