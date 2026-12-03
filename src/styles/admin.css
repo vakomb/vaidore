@@ -1613,6 +1613,116 @@ button.axRow:active {
 .admReview .axActRow {
   margin: 4px 0 0;
 }
+/* v57: prekė (Keisti prekę), autorius, „Patvirtintas pirkėjas“ */
+.admRevProd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.admRevProdTxt {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.admRevProdTxt b {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admRevProdTxt b a {
+  color: inherit;
+  text-decoration: none;
+}
+.admRevProdTxt small {
+  font-size: 14px;
+  color: var(--ink3);
+}
+.admRevProd .btn {
+  flex: none;
+}
+.admRevWho {
+  font-size: 15px;
+  color: var(--ink2);
+}
+.admRevWho a {
+  color: inherit;
+}
+.admRevVer {
+  margin: 2px -16px 0;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+}
+.admRevVer > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.admRevVer small {
+  font-size: 13.5px;
+  color: var(--ink3);
+}
+.admRevVer small a {
+  color: #000;
+  font-weight: 600;
+}
+.admPick .sheetSearch .axSearch {
+  margin: 0;
+}
+.admPickList {
+  margin-top: 12px;
+}
+.admPickRow[hidden] {
+  display: none;
+}
+.admPickRow[aria-current="true"] {
+  background: var(--bg-soft);
+}
+/* v58: atsiliepimo nuotraukos - peržiūra ir pašalinimas */
+.admRevPics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admRevPic {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.admRevPic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.admRevPic button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+}
+.admRevPic button svg {
+  width: 14px;
+  height: 14px;
+}
 .admRestock header {
   display: flex;
   align-items: center;

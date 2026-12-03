@@ -43,9 +43,10 @@ async function openLockerPicker() {
   if (curMethod() && curMethod().carrier !== "omniva") return openLpPicker();
   openSheet({
     title: t("locker.title"),
+    tall: true,
     html: `<div class="sheetPad lockerPick">
-<label class="search"><span aria-hidden="true">${glyph("search")}</span><input id="lkQ" type="search" placeholder="${t("locker.ph")}" autocomplete="off" enterkeyhint="search" /></label>
-<button class="btn ghost block" data-lk-near>${glyph("pin")}${t("locker.near")}</button>
+<div class="sheetSearch"><label class="search"><span aria-hidden="true">${glyph("search")}</span><input id="lkQ" type="search" placeholder="${t("locker.ph")}" autocomplete="off" enterkeyhint="search" /></label>
+<button class="btn ghost block" data-lk-near>${glyph("pin")}${t("locker.near")}</button></div>
 <div class="lkList" aria-live="polite"><p class="qzHint">${t("locker.loading")}</p></div>
 </div>`
   });
@@ -80,6 +81,7 @@ async function openLockerPicker() {
   q.addEventListener("input", () => {
     near = null;
     draw();
+    root.scrollTop = 0; // v57: rezultatai - nuo viršaus
   });
   root.addEventListener("click", e => {
     const tx = e.target instanceof Element ? e.target : null;

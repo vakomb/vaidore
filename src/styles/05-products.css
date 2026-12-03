@@ -233,6 +233,18 @@
     transform: translateX(194.2%); /* (100 % - 34 %) / 34 % - iki dešinio krašto */
   }
 }
+/* v56: ta pati animacija kitu vardu - atidarius puslapį vardas pakeičiamas (data-sweep, showView) ir judesys prasideda iš naujo */
+@keyframes bandSweepB {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(194.2%);
+  }
+}
+[data-sweep="b"] .bandMore span::after {
+  animation-name: bandSweepB;
+}
 @media (hover: hover) {
   .bandMore:hover span::after {
     animation: none;
@@ -387,6 +399,72 @@
   }
 }
 
+/* v56: kategorijų plytelės - vientisa nuotraukos kortelė: nuotrauka per visą plytelę (4:5), be kontūro ir baltos
+   antraštės juostos; apačioje tamsus perėjimas, ant jo - baltas pavadinimas didžiosiomis ir plona linija po juo (užvedus -
+   ilgėja, nuotrauka švelniai priartėja). Judinama tik transform. */
+.catTiles {
+  grid-template-rows: auto;
+}
+.tile {
+  display: block;
+  grid-row: auto;
+  isolation: isolate;
+  background: #141414;
+  box-shadow: none;
+}
+.tile .tileArt {
+  aspect-ratio: 4 / 5;
+}
+.tile .tileArt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--tile-shade);
+  pointer-events: none;
+}
+.tile .tileName {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 12px 18px;
+  border: 0;
+  font-size: var(--tileFs, 16px);
+  letter-spacing: 0.1em;
+  color: #fff;
+  text-shadow: var(--tile-text-shadow);
+}
+.tile .tileName::after {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: var(--tile-line);
+  transition: transform 0.4s var(--spring);
+}
+@media (hover: hover) {
+  .tile:hover {
+    box-shadow: var(--tile-hover-shadow);
+  }
+  .tile:hover .tileName::after {
+    transform: scaleX(2.2);
+  }
+  .tile:hover .tileArt img {
+    transform: scale(1.04);
+  }
+}
+@media (max-width: 699.98px) {
+  .tile .tileArt {
+    aspect-ratio: 4 / 5;
+  }
+  .tile .tileName {
+    padding: 0 10px 16px;
+  }
+}
+
 /* ── Buteliuko paveikslas (SVG) arba nuotrauka ── */
 .art {
   position: relative;
@@ -534,6 +612,8 @@
   width: 100%;
   min-height: 42px;
 }
+/* v54: originalo blokas visur vienodas - buteliukas be fono, rėmelio ir kampų, šalia „Prekės ženklas Kvapas“
+   (ženklas pusjuodis, kvapas įprastas, iki 2 eilučių); be originalo nuotraukos - tik pavadinimas */
 .insp {
   display: inline-flex;
   align-items: center;
@@ -544,50 +624,51 @@
   vertical-align: middle;
 }
 .inspPh {
+  --ph: 40px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  width: var(--ph);
+  height: var(--ph);
 }
 .inspPh img {
   width: 100%;
   height: 100%;
-  padding: 2px;
   object-fit: contain;
 }
-.inspL {
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--ink3);
+/* v54c: langelis - buteliuko pločio, buteliukas užpildo aukštį ir yra centre (--ar, --ih, --iw, --it, --il - inspPhHTML) */
+.inspPh.fit {
+  position: relative;
+  display: block;
+  width: calc(var(--ph) * var(--ar));
+  overflow: hidden;
+}
+.inspPh.fit img {
+  position: absolute;
+  top: var(--it);
+  left: var(--il);
+  width: var(--iw);
+  height: var(--ih);
+  max-width: none;
+  object-fit: fill;
 }
 .inspTxt {
   min-width: 0;
-  display: grid;
-  gap: 1px;
-  line-height: 1.25;
-}
-.inspBrand,
-.inspName {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: #000;
 }
 .inspBrand {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink3);
+  margin-right: 0.3em;
+  font-weight: 600;
 }
 .inspName {
-  font-size: 14.5px;
-  letter-spacing: 0.02em;
-  color: #000;
+  font-weight: 400;
 }
 .cardTag {
   display: -webkit-box;
@@ -599,40 +680,55 @@
   letter-spacing: 0.04em;
   color: var(--ink2);
 }
-/* Paieškos pasiūlymuose - mažas */
+/* Paieškos pasiūlymuose ir meniu - mažas; ne baltame fone baltas nuotraukos fonas ištirpsta (multiply) */
 .insp-sm {
-  gap: 7px;
+  gap: 8px;
   margin-top: 2px;
 }
 .insp-sm .inspPh {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  --ph: 30px;
 }
-.insp-sm .inspL {
-  font-size: 13px;
+.insp-sm .inspTxt {
+  -webkit-line-clamp: 1;
+  font-size: 13.5px;
 }
-.insp-sm .inspBrand {
-  font-size: 10.5px;
-}
-.insp-sm .inspName {
-  font-size: 13px;
-  color: var(--ink2);
+.insp-sm .inspPh img,
+.insp-pd .inspPh img {
+  mix-blend-mode: multiply;
 }
 @media (max-width: 479.98px) {
   .cardInsp .inspPh {
-    width: 36px;
-    height: 36px;
+    --ph: 38px;
   }
   .cardInsp .insp {
-    gap: 7px;
+    gap: 8px;
   }
-  .cardInsp .inspName {
-    font-size: 13.5px;
+  .cardInsp .inspTxt {
+    font-size: 14px;
   }
-  .cardInsp .inspBrand {
-    font-size: 11.5px;
-    letter-spacing: 0.08em;
+}
+/* v54c: kur eilėje 2 prekės (katalogo tinklelis telefone) - prekės ženklas viršuje, kvepalo pavadinimas naujoje eilutėje */
+@media (max-width: 699.98px) {
+  .grid .cardInsp .inspTxt {
+    display: grid;
+    gap: 2px;
+    line-height: 1.2;
+  }
+  .grid .cardInsp .inspBrand,
+  .grid .cardInsp .inspName {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .grid .cardInsp .inspBrand {
+    font-size: 13px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .grid .cardInsp .inspName {
+    font-size: 14.5px;
+    color: var(--ink2);
   }
 }
 .cardPrice {
@@ -813,9 +909,7 @@
   gap: 10px;
 }
 .rail .inspPh {
-  width: 44px;
-  height: 44px;
-  border-radius: 9px;
+  --ph: 44px;
 }
 /* Po pavadinimu (v32e) - 42 px nuotrauka, 19 px tekstas, viena eilutė */
 .rail .cardHead .cardInsp {
@@ -826,61 +920,26 @@
   gap: 10px;
 }
 .rail .cardHead .inspPh {
-  width: 42px;
-  height: 42px;
-  border-radius: 9px;
+  --ph: 44px;
 }
 .rail .cardHead .inspTxt {
   -webkit-line-clamp: 2;
   font-size: 19px;
   text-wrap: balance;
 }
-.rail .inspTxt,
-.insp-pd .inspTxt {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.rail .inspTxt {
   font-size: 16px;
-  line-height: 1.3;
-  letter-spacing: 0.01em;
-  color: #000;
 }
-.rail .inspBrand,
-.rail .inspName,
-.insp-pd .inspBrand,
-.insp-pd .inspName {
-  display: inline;
-  overflow: visible;
-  white-space: normal;
-  font-size: inherit;
-  letter-spacing: inherit;
-  text-transform: none;
-  color: inherit;
-}
-.rail .inspBrand,
-.insp-pd .inspBrand {
-  margin-right: 0.3em;
-  font-weight: 600;
-}
-.rail .inspName,
-.insp-pd .inspName {
-  font-weight: 400;
-}
-/* Produkto puslapyje - tas pats, tik didesnis (po nuotrauka, viena eilutė - mažai vietos vertikaliai) */
+/* Prekės ir rinkinio puslapyje - tas pats, tik stambiau (viena eilutė) */
 .insp-pd {
-  gap: 12px;
+  gap: 10px;
 }
 .insp-pd .inspPh {
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
-}
-.insp-pd .inspL {
-  font-size: 21px;
+  --ph: 50px;
 }
 .insp-pd .inspTxt {
-  font-size: 18px;
+  -webkit-line-clamp: 1;
+  font-size: 17.5px;
 }
 .rail .cardTag {
   font-size: 15px;
@@ -1369,10 +1428,10 @@
   color: var(--ink3);
 }
 .review .verified {
-  color: var(--green);
+  color: var(--ink2);
 }
 .stars {
-  color: #f2b705;
+  color: var(--star);
   font-size: 22px;
   letter-spacing: 3px;
 }
@@ -1435,5 +1494,767 @@
   .heroClaims li {
     padding: 7px 0 8px;
     font-size: 13px;
+  }
+}
+
+/* ── v57: atsiliepimai - rašyti gali visi (39-reviews.js). Prekės puslapyje ir „Atsiliepimai“: suvestinė (vidurkis,
+   pasiskirstymas 5-1, „Rašyti atsiliepimą“), sąrašas; forma - lange (.reviewForm) ── */
+.revWrap {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.revTop {
+  display: grid;
+  gap: 20px;
+  padding: 22px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.revScore {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.revAvg {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #000;
+}
+.revScoreR {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.revScoreR .stars {
+  font-size: 22px;
+  line-height: 1;
+}
+.revScoreR small {
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--ink3);
+}
+.revDist {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.revDist li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.revDistS {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.revDistS i {
+  font-size: 13px;
+  font-style: normal;
+  color: var(--star);
+}
+.revBar {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--rev-bar-bg);
+  overflow: hidden;
+}
+.revBar i {
+  display: block;
+  width: var(--w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rev-bar);
+}
+.revDistN {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink3);
+}
+.revCta {
+  display: grid;
+  gap: 12px;
+}
+.revCta p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+.revCta .btn {
+  width: 100%;
+}
+.revCta .btn svg {
+  width: 19px;
+  height: 19px;
+}
+.revSent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.revSent svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.revNone {
+  justify-items: center;
+  padding: 30px 0 32px;
+  text-align: center;
+}
+.revEmptyStars {
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 6px;
+  color: var(--star-off);
+}
+.revNone h3 {
+  margin: 2px 0 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+.revNone > p {
+  max-width: 36ch;
+  margin: -8px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.revNone .revCta {
+  width: 100%;
+  max-width: 380px;
+}
+.revList {
+  display: grid;
+}
+.revItem {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.revItem[hidden] {
+  display: none;
+}
+.revItemHead {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.revAva {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--rev-ava);
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+.revWho {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.revName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.revName b {
+  font-size: 16.5px;
+  font-weight: 600;
+  color: #000;
+}
+.revName .revVer {
+  font-size: 14px;
+}
+.revMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font-size: 14px;
+  color: var(--ink3);
+}
+.revMeta .stars {
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+.revVer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink);
+}
+.revVer svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.6;
+}
+.review .revVer {
+  font-size: inherit;
+}
+.revText {
+  margin: 12px 0 0;
+  font-size: 16.5px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.revItem .revLang {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ink3);
+}
+/* v58: prekė kiekviename atsiliepime - „Pirko“ / „Atsiliepimas apie“ ir pavadinimas */
+.revProd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  color: #000;
+  text-decoration: none;
+}
+.revProdTxt {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.revProdTxt small {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+}
+.revProdTxt b {
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.revProd > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink3);
+}
+.revProd:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.revProd .art.revProdArt {
+  background: #fff;
+}
+.art.revProdArt {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  aspect-ratio: auto;
+  border-radius: var(--r-photo);
+}
+.revMore {
+  width: 100%;
+  margin-top: 18px;
+}
+/* „Atsiliepimai“ puslapis - kortelės tinklelyje (.revGrid - 11-account.css) */
+.revPage .revTop {
+  margin-bottom: 22px;
+}
+.revPage .revItem {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #fff;
+}
+/* Forma */
+.revFormProd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+}
+.revFormProd .art.revProdArt {
+  width: 56px;
+  height: 56px;
+  background: #fff;
+}
+.revFormProd b {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: #000;
+}
+.revFormProd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--ink3);
+}
+.rateBox {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.rateBox legend {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 17px;
+  letter-spacing: 0.03em;
+  color: var(--ink2);
+}
+.reviewForm .rateRow {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+}
+.reviewForm .rateRow button {
+  display: grid;
+  line-height: 1;
+  transition: color 0.15s ease;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  font-size: 40px;
+  color: var(--star-off);
+}
+.reviewForm .rateRow button.on {
+  color: var(--star);
+}
+.reviewForm .rateRow button.pop {
+  animation: revPop 0.32s var(--spring);
+}
+@keyframes revPop {
+  50% {
+    transform: scale(1.22);
+  }
+}
+.rateWord {
+  min-height: 22px;
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--ink3);
+}
+.rateWord.set {
+  font-weight: 600;
+  color: #000;
+}
+.revCount {
+  display: block;
+  margin: 6px 4px 0;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink3);
+}
+.reviewForm .field small:not(.revCount) {
+  display: block;
+  margin: 6px 4px 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink3);
+}
+.revHp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.revRules {
+  margin: 14px 4px 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--ink3);
+}
+.revDone {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 26px;
+  text-align: center;
+}
+.revDoneIco {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  animation: revPop 0.5s var(--spring);
+}
+.revDoneIco svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 2.4;
+}
+.revDone h3 {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.revDone p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.revDone .btn {
+  margin-top: 14px;
+}
+@media (min-width: 700px) {
+  .revTop:not(.revNone) {
+    grid-template-columns: auto minmax(0, 1fr) minmax(240px, 300px);
+    align-items: center;
+    gap: 24px 44px;
+    padding: 30px 0 32px;
+  }
+  .revAvg {
+    font-size: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reviewForm .rateRow button.pop,
+  .revDoneIco {
+    animation: none;
+  }
+}
+
+/* ── v58: atsiliepimų nuotraukos - miniatiūros atsiliepime, „Pirkėjų nuotraukos“ eilė, pasirinkimas formoje, peržiūra ── */
+.revPics {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.revPics::-webkit-scrollbar,
+.revStripRow::-webkit-scrollbar {
+  display: none;
+}
+.revPic {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--rev-pic);
+  height: var(--rev-pic);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.revPic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s var(--spring);
+}
+.revPic:hover img {
+  transform: scale(1.05);
+}
+.revPic:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+.review .revPics {
+  justify-content: center;
+  margin: 12px 18px 0;
+}
+.revStrip {
+  padding: 22px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.revStripT {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #000;
+}
+.revStripT small {
+  margin-left: 4px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink3);
+}
+.revStripRow {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.revStripRow .revPic {
+  scroll-snap-align: start;
+  width: 92px;
+  height: 92px;
+}
+/* Forma: pasirinktos nuotraukos ir „Pridėti“ */
+.revPhotoField > span em {
+  font-size: 15px;
+  font-style: normal;
+  color: var(--ink3);
+}
+.revPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.revThumb {
+  position: relative;
+  width: var(--rev-pic);
+  height: var(--rev-pic);
+  border-radius: var(--r-sm);
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.revThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.revThumb.busy {
+  animation: revBusy 1s ease-in-out infinite alternate;
+}
+@keyframes revBusy {
+  to {
+    opacity: 0.45;
+  }
+}
+.revThumbX {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+}
+.revThumbX svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.revAdd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--rev-pic);
+  height: var(--rev-pic);
+  border: 1.5px dashed var(--line2);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.revAdd:hover {
+  border-color: #000;
+  background: var(--bg-soft);
+}
+.revAdd svg {
+  width: 24px;
+  height: 24px;
+}
+.revPick > .revAdd:first-child {
+  flex-direction: row;
+  gap: 10px;
+  width: 100%;
+  height: 60px;
+  font-size: 16px;
+}
+/* Peržiūra per visą ekraną (#pvWrap, langas „photo“) */
+.pvWrap {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: var(--pv-bg);
+  animation: vdFade 0.22s ease both;
+}
+.pvWrap.closing {
+  animation: vdFadeOut 0.22s ease both;
+}
+.pv {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  outline: none;
+}
+.pvTop {
+  position: absolute;
+  top: calc(var(--safeT) + 10px);
+  right: 12px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pvCount {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.pvWrap.one .pvCount {
+  visibility: hidden;
+}
+.pvClose,
+.pvNav {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pv-btn);
+  color: #fff;
+}
+.pvClose svg,
+.pvNav svg {
+  width: 22px;
+  height: 22px;
+}
+.pvTrack {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.pvTrack::-webkit-scrollbar {
+  display: none;
+}
+.pvSlide {
+  display: grid;
+  place-items: center;
+  flex: 0 0 100%;
+  margin: 0;
+  padding: calc(var(--safeT) + 68px) 10px calc(var(--safeB) + 64px);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.pvSlide img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.pvNav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  background: #fff;
+  color: #000;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.pvNav:hover {
+  transform: scale(1.06);
+}
+.pvNav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.pvPrev {
+  left: 20px;
+}
+.pvNext {
+  right: 20px;
+}
+.pvCap {
+  position: absolute;
+  right: 20px;
+  bottom: calc(var(--safeB) + 20px);
+  left: 20px;
+  z-index: 2;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.86);
+}
+@media (hover: none) {
+  .pvNav {
+    display: none;
+  }
+}
+@media (min-width: 700px) {
+  .revPic {
+    width: var(--rev-pic-lg);
+    height: var(--rev-pic-lg);
+  }
+  .revStripRow {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .revStripRow .revPic {
+    width: 104px;
+    height: 104px;
+  }
+  .pvSlide {
+    padding: 76px 96px 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pvWrap,
+  .pvWrap.closing,
+  .revThumb.busy {
+    animation: none;
   }
 }

@@ -142,12 +142,12 @@ function setStageHTML(s, { all = false, eager = false, link = true } = {}) {
 
 // ── Rinkinio kortelė (sąrašas, pradžia, kiti rinkiniai) ──
 function setCardHTML(s) {
-  const { brand, name } = splitInspired(s.inspired);
+  const lead = s.items.find(x => x.inspiredImage) || s.items[0];
   const pr = setPrice(s.items);
   const max = maxSetPct(s);
   const n = s.items.filter(inStock).length;
   return `<a class="setCard" href="rinkiniai/${esc(s.id)}" data-nav data-gender="${esc(s.gender)}">${setStageHTML(s, { all: true, link: false })}<span class="setCardTxt">${
-    brand || name ? `<small class="setCardInsp">${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</small>` : ""
+    inspiredOf(lead) ? `<span class="setCardInsp">${inspiredHTML(lead, "card")}</span>` : ""
   }<b class="setCardName">${esc(s.name)}</b><span class="setCardMeta">${esc(tn("dc.forms", n))}${max ? `<i aria-hidden="true">·</i><span class="setCardSave">${esc(t("set.upTo", { pct: max }))}</span>` : ""}</span><span class="setCardPrice">${
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
   }<b class="money">${eur(pr.total)}</b></span></span></a>`;
@@ -218,12 +218,13 @@ function applySetsGender() {
 }
 
 // ── Vienas rinkinys ──
+// v54: virš nuotraukos - kvapo PAVADINIMAS, po juo mažas „Kvapo rinkinys“ ir originalas (kapsulė, kaip prekės puslapyje);
+// natos - tas pats blokas kaip prekės puslapyje (Viršutinės · Širdies · Bazinės, notesBlockHTML - 28-story.js)
 function setPageHTML(s) {
-  const { brand, name } = splitInspired(s.inspired);
   const picked = picksOf(s);
-  const notes = [...new Set([...(s.notes?.top || []), ...(s.notes?.heart || []), ...(s.notes?.base || [])])];
-  const withImg = notes.filter(n => noteImg(n));
-  const ingr = [...withImg, ...notes.filter(n => !noteImg(n))].slice(0, 6);
+  const lead = s.items.find(x => x.inspiredImage) || s.items[0];
+  const np = s.items.find(x => x.notes?.top?.length || x.notes?.heart?.length) || lead;
+  const notesBlock = notesBlockHTML(np, pdpOf(typeOf(np)));
   const more = [...SCENT_SETS().values()]
     .filter(x => x.id !== s.id)
     .sort((a, b) => (b.family === s.family) - (a.family === s.family) || (b.gender === s.gender) - (a.gender === s.gender) || a.rank - b.rank)
@@ -246,13 +247,11 @@ function setPageHTML(s) {
   const tiers = p0 ? p0.rule.tiers.filter(x => x.n <= n) : [];
   return `<article class="setPage" data-set="${esc(s.id)}">
 <nav class="setCrumbs" aria-label="${t("dc.crumbs")}"><a href="rinkiniai" data-nav>${glyph("chev-left")}<span>${t("dc.sets.name")}</span></a></nav>
+<header class="setHead pdHead"><h1 class="pdH1 setTitle">${esc(s.name)}</h1><p class="setEyebrow">${esc(t("dc.sets.single"))}</p>${
+    inspiredOf(lead) ? `<p class="pdInsp">${inspiredHTML(lead, "pd")}</p>` : ""
+  }</header>
 <div class="setHero">${setStageHTML(s, { eager: true })}</div>
 <div class="setPanel">
-<header class="setHead"><p class="setEyebrow">${esc(t("dc.sets.single"))}</p><h1 class="setTitle">${esc(s.name)}</h1>${
-    s.inspired
-      ? `<p class="setInsp">${s.image ? `<img ${imgAttrs(s.image, "36px")} alt="" width="36" height="36" decoding="async" />` : ""}<span>${esc(t("set.inspired", { name: [brand, name].filter(Boolean).join(" ") }))}</span></p>`
-      : ""
-  }${s.tagline ? `<p class="setLead">${esc(s.tagline)}</p>` : ""}</header>
 ${
   tiers.length
     ? `<div class="setTiers"><ol class="setLadder" aria-label="${esc(t("set.tiers"))}">${tiers
@@ -265,7 +264,7 @@ ${
 <div class="setBar" data-set-bar><div class="setSum"><small data-set-count></small><span class="setTotal"><s class="money" data-set-full></s><b class="money" data-set-total></b></span><span class="setSave" data-set-save></span></div><button class="btn primary setAdd" type="button" data-set-add>${glyph("bag")}<span>${t(
     "dc.sets.add"
   )}</span></button></div>
-${ingr.length ? `<section class="setIngr"><h2 class="setH2">${t("set.ingredients")}</h2>${noteGridHTML(ingr)}</section>` : ""}
+${notesBlock ? `<div class="setNotes">${notesBlock}</div>` : ""}
 </div>
 </article>
 ${more.length ? `<section class="hsec setMore">${bandHTML(t("dc.sets.more"), t("dc.sets.moreLine"), "rinkiniai")}<div class="wrap"><div class="setRail">${more.map(setCardHTML).join("")}</div></div></section>` : ""}`;

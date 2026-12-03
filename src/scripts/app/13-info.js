@@ -79,30 +79,14 @@ function infoAboutHTML() {
 </div></section>
 <section class="sec"><div class="secHead"><h2>${t("about.company")}</h2></div><p class="infoTxt">${companyParts().map(esc).join("<br />")}<br /><a href="mailto:${esc(SET.company.email)}">${esc(SET.company.email)}</a></p></section>`;
 }
-// Atsiliepimai: tik tikri (rašo pirkę, skelbiami po peržiūros) - vidurkis, kiekis ir visi atsiliepimai
+// Atsiliepimai (v57): tikri - rašyti gali visi, skelbiami po peržiūros. Suvestinė (vidurkis, pasiskirstymas), „Rašyti
+// atsiliepimą“ (prekė pasirenkama formoje), visi atsiliepimai su preke - kaip prekės puslapyje
 function infoReviewsHTML() {
   const all = reviewsOf(PRODUCTS).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-  const rated = all.filter(r => r.rating);
-  const avg = rated.length ? rated.reduce((n, r) => n + r.rating, 0) / rated.length : 0;
-  const head = `<header class="pageHead revHead"><h1>${t("pd.reviewsTitle")}</h1>${
-    rated.length
-      ? `<p class="revSum">${starsHTML(avg)}<b>${avg.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b><span>${t("reviews.outOf5")} · ${tn("reviews.ratings", rated.length)}</span></p>`
-      : ""
-  }<p class="pageSub">${t("reviews.sub")}</p></header>`;
-  if (!all.length)
-    return `${head}<div class="empty"><h3>${t("reviews.none")}</h3><p>${t("reviews.noneText")}</p><a class="btn primary" href="${shopHome()}" data-nav>${shopHomeName()}</a></div>`;
-  return `${head}<div class="revGrid">${all
-    .map(
-      r =>
-        `<figure class="review"><a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(
-          r.text
-        )}</blockquote><figcaption>${esc(r.name)} · <a href="${productUrl(r.p)}" data-nav>${esc(L(r.p, "name"))}</a>${r.verified ? ` · <span class="verified">${t("reviews.verified")}</span>` : ""}${
-          (r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""
-        }${
-          r.date ? ` · <time datetime="${esc(r.date)}">${esc(fmtDate(r.date))}</time>` : ""
-        }</figcaption></figure>`
-    )
-    .join("")}</div>`;
+  const head = `<header class="pageHead revHead"><h1>${t("pd.reviewsTitle")}</h1><p class="pageSub">${t("reviews.sub")}</p></header>`;
+  return `${head}<div class="revWrap revPage">${revSummaryHTML(revStats(all), { lead: t("rev.leadAll") })}${revStripHTML(all)}${
+    all.length ? `<div class="revList revGrid">${all.map(r => revItemHTML(r)).join("")}</div>` : ""
+  }</div>`;
 }
 // Verslui: dovanos darbuotojams ir klientams, didesni kiekiai, renginiai. Kaina - individuali (pasiūlymas laišku)
 function infoBusinessHTML() {

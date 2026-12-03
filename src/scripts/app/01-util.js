@@ -103,6 +103,16 @@ const regionNames = (() => {
   }
 })();
 const regionName = c => regionNames?.of(c) || c;
+// Kita kalba (paieškai: „Estonia“ randa „Estija“)
+const regionNamesIn = {};
+const regionNameIn = (c, lang) => {
+  try {
+    regionNamesIn[lang] ||= new Intl.DisplayNames([lang], { type: "region" });
+    return regionNamesIn[lang].of(c) || "";
+  } catch {
+    return "";
+  }
+};
 const fmtDate = v => (v ? dateFmt.format(new Date(v)) : "");
 const fmtDateTime = v => (v ? dateTimeFmt.format(new Date(v)) : "");
 const slugify = s =>

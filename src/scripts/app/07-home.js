@@ -338,6 +338,41 @@ const companyLine = () => `© ${new Date().getFullYear()} ${companyParts().map(e
 function reviewsOf(list) {
   return list.flatMap(p => (p.reviews || []).filter(r => r?.text && r?.name).map(r => ({ ...r, p })));
 }
+// v56: skyriaus paantraštė telefone - visada vienoje eilutėje, kaip kitų skyrių: ilga - šriftas sumažinamas tiek, kiek
+// reikia (ne mažiau 15 px). Pirma visi matavimai, tada keitimai (be persiskaičiavimų cikle)
+const BAND_MIN_FS = 15;
+function fitBandLines(root = document) {
+  const els = $$(".bandLine", root).filter(el => el.offsetParent);
+  if (!els.length) return;
+  const wide = matchMedia("(min-width: 700px)").matches;
+  els.forEach(el => {
+    el.style.fontSize = "";
+    el.style.whiteSpace = wide ? "" : "nowrap";
+  });
+  if (wide) return;
+  const m = els.map(el => {
+    const par = el.parentElement;
+    const cs = getComputedStyle(par);
+    return [el, par.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)];
+  });
+  m.forEach(([el, avail, need, fs]) => {
+    if (!(avail > 0) || need <= avail) return;
+    const to = Math.floor(((fs * avail) / need) * 10) / 10;
+    el.style.fontSize = `${Math.max(BAND_MIN_FS, to)}px`;
+    if (to < BAND_MIN_FS) el.style.whiteSpace = "";
+  });
+}
+let bandFitRaf = 0;
+addEventListener("resize", () => {
+  cancelAnimationFrame(bandFitRaf);
+  bandFitRaf = requestAnimationFrame(() => fitBandLines($(".view.active") || document));
+});
+document.fonts?.ready?.then(() => fitBandLines($(".view.active") || document));
+// Grįžus atgal iš naršyklės talpyklos (bfcache) - brūkšnio animacija iš naujo
+addEventListener("pageshow", e => {
+  const v = e.persisted && $(".view.active");
+  if (v) v.dataset.sweep = v.dataset.sweep === "a" ? "b" : "a";
+});
 function starsHTML(n) {
   const r = Math.max(0, Math.min(5, Math.round(n)));
   return `<span class="stars" role="img" aria-label="${t("reviews.stars", { r })}">${"★".repeat(r)}<i>${"★".repeat(5 - r)}</i></span>`;
@@ -354,9 +389,11 @@ function renderReviews(el, list, { title = t("reviews.title"), showProduct = tru
     .slice(0, 9)
     .map(
       r =>
-        `<figure class="review">${showProduct ? `<a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>` : ""}${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}${
+        `<figure class="review">${showProduct ? `<a class="art revArt" href="${productUrl(r.p)}" data-nav tabindex="-1" aria-hidden="true" style="--tint:${r.p.look.tint}">${artImg(r.p, { sizes: "(min-width: 1024px) 300px, 80vw" })}</a>` : ""}${r.rating ? starsHTML(r.rating) : ""}<blockquote>${esc(r.text)}</blockquote>${
+          r.photos?.length ? `<div class="revPics" data-pv-set>${r.photos.slice(0, 5).map((u, i, a) => revPicHTML(u, revCap(r), i, a.length)).join("")}</div>` : ""
+        }<figcaption>${esc(shortName(r.name))}${
           showProduct ? ` · <a href="${productUrl(r.p)}" data-nav>${esc(r.p.name)}</a>` : ""
-        }${r.verified ? ` · <span class="verified">${t("reviews.verified")}</span>` : ""}${(r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""}</figcaption></figure>`
+        }${r.verified ? ` · ${verifiedHTML()}` : ""}${(r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""}</figcaption></figure>`
     )
     .join("")}</div>${band ? "</div>" : ""}`;
 }

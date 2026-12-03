@@ -257,17 +257,33 @@ function splitInspired(s) {
   const m = String(s || "").match(/^(.+?)\s+[\u2013\u2014-]\s+(.+)$/) || String(s || "").match(/^(.+?)\s*[\u2013\u2014]\s*(.+)$/);
   return m ? { brand: m[1].trim(), name: m[2].trim() } : { brand: "", name: String(s || "").trim() };
 }
+// v54c: originalo buteliukas - vienodo aukščio ir per vidurį, nepriklausomai nuo tuščių nuotraukos kraštų: pagal buteliuko
+// ribas (imgBox - images.json, surinkimo metu) langelis tokio pločio kaip buteliukas, nuotrauka padidinama ir pastumiama,
+// kad buteliukas užpildytų aukštį (96 %) ir būtų centre - tada pavadinimas visada per buteliuko vidurį ir arti jo.
+// Ribų nėra (ką tik įkelta) - kvadratinis langelis, kaip anksčiau.
+const INSP_FILL = 0.96;
+function inspPhHTML(src, img) {
+  const box = imgBox(src);
+  if (!box || box.b - box.t <= 0 || box.r - box.l <= 0) return `<span class="inspPh">${img}</span>`;
+  const ch = box.b - box.t;
+  const cw = (box.r - box.l) * box.a;
+  const ar = Math.min(1.3, Math.max(0.42, cw / ch));
+  const s = Math.min(1 / ch, ar / cw) * INSP_FILL;
+  const pct = v => `${(v * 100).toFixed(2)}%`;
+  const cy = (box.t + box.b) / 2;
+  const cx = (box.l + box.r) / 2;
+  return `<span class="inspPh fit" style="--ar:${ar.toFixed(3)};--ih:${pct(s)};--iw:${pct((s * box.a) / ar)};--it:${pct(0.5 - cy * s)};--il:${pct(0.5 - (cx * s * box.a) / ar)}">${img}</span>`;
+}
 function inspiredHTML(p, size = "card") {
   const insp = inspiredOf(p);
   if (!insp) return "";
   const { brand, name } = splitInspired(insp);
   const px = { card: 40, pd: 52, sm: 30 }[size] || 40;
   const photo = SET.inspired?.photo !== false;
-  const img = p.inspiredImage
-    ? `<img ${imgAttrs(p.inspiredImage, `${px}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />`
-    : `<span class="inspL" aria-hidden="true">${esc((brand || name).charAt(0).toUpperCase())}</span>`;
+  // v54: visur vienodai - originalo buteliukas be fono ir rėmelio; be nuotraukos - tik pavadinimas (be raidės)
+  const img = p.inspiredImage ? `<img ${imgAttrs(p.inspiredImage, `${px * 2}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />` : "";
   const label = esc(brand);
-  return `<span class="insp insp-${size}" title="${t("insp.title", { name: esc(insp) })}">${photo ? `<span class="inspPh">${img}</span>` : ""}<span class="inspTxt">${
+  return `<span class="insp insp-${size}" title="${t("insp.title", { name: esc(insp) })}">${photo && img ? inspPhHTML(p.inspiredImage, img) : ""}<span class="inspTxt">${
     label ? `<span class="inspBrand">${label}</span>` : ""
   }<span class="inspName">${esc(name)}</span></span></span>`;
 }

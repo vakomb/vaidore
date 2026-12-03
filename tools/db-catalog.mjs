@@ -42,7 +42,7 @@ export async function dbCatalog(sb, fallback) {
       get("categories?select=*&order=sort.asc"),
       get("product_categories?select=product_id,category_id"),
       get("settings?select=data&id=eq.1"),
-      get("reviews?select=product_id,name,text,rating,created_at,verified&status=eq.approved&order=created_at.desc"),
+      get("reviews?select=product_id,name,text,rating,created_at,verified,lang,photos&status=eq.approved&order=created_at.desc"),
       optional("scents?select=*"),
       optional("note_media?select=name,image"),
       // v40: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
@@ -53,7 +53,7 @@ export async function dbCatalog(sb, fallback) {
     for (const l of links) catsOf.set(l.product_id, [...(catsOf.get(l.product_id) || []), l.category_id]);
     const revOf = new Map();
     for (const r of reviews)
-      revOf.set(r.product_id, [...(revOf.get(r.product_id) || []), { name: r.name, text: r.text, rating: r.rating, date: String(r.created_at).slice(0, 10), verified: r.verified }]);
+      revOf.set(r.product_id, [...(revOf.get(r.product_id) || []), { name: r.name, text: r.text, rating: r.rating, date: String(r.created_at).slice(0, 10), verified: r.verified, ...(r.lang && r.lang !== "lt" ? { lang: r.lang } : {}), ...(r.photos?.length ? { photos: r.photos.slice(0, 5) } : {}) }]);
     return {
       settings: { ...fallback.settings, ...(settings?.[0]?.data || {}) },
       families: families.map(f => ({ id: f.id, name: f.name, hint: f.hint, sort: f.sort, visible: f.visible, ...dbI18n(f.i18n) })),

@@ -37,6 +37,12 @@ function matchRoute(path) {
 function showView(name) {
   $$(".view").forEach(v => v.classList.toggle("active", v.dataset.view === name));
   ui.view = name;
+  const v = $(`.view[data-view="${name}"]`);
+  if (!v) return;
+  // v56: „Peržiūrėti viską“ brūkšnys - iš naujo kiekvieną kartą atidarius puslapį (iOS Safari po paslėpto rodinio
+  // animacijos nepaleisdavo - brūkšnys stovėdavo kairėje); keičiamas animacijos vardas - naršyklė ją paleidžia iš naujo
+  v.dataset.sweep = v.dataset.sweep === "a" ? "b" : "a";
+  requestAnimationFrame(() => fitBandLines(v));
 }
 const TITLES = { home: null, cart: t("cart.title"), fav: t("fav.title"), account: t("acc.title"), admin: "Administravimas", 404: t("nf.title") };
 function route({ restoreY = null } = {}) {

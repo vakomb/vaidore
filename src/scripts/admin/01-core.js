@@ -422,12 +422,13 @@ function rowActions(box, getActs, onAct) {
       e.preventDefault();
       return menu(more.closest(".axCell"));
     }
-    const b = t?.closest("[data-sw]");
-    if (b) {
+    // tik braukimo mygtukai šiame sąraše (ne bet koks [data-sw] aukščiau - pvz. puslapio atributas)
+    const b = t?.closest(".axSwAct[data-sw]");
+    const bCell = b && box.contains(b) ? b.closest(".axCell") : null;
+    if (bCell) {
       e.preventDefault();
-      const cell = b.closest(".axCell");
       close();
-      return onAct(cell, b.dataset.sw);
+      return onAct(bCell, b.dataset.sw);
     }
     if (box._swiped) {
       e.preventDefault();

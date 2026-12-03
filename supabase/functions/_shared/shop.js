@@ -79,6 +79,16 @@ export const TXT = {
     stripe_error: "Stripe klaida",
     stripe_unreachable: "Stripe nepasiekiamas",
     code_invalid: "Tokio nuolaidos kodo nėra arba jis nebegalioja",
+    review_product: "Prekė nerasta - atnaujinkite puslapį",
+    review_rating: "Pasirinkite įvertinimą žvaigždutėmis",
+    review_name: "Įrašykite vardą",
+    review_short: "Parašykite bent kelis žodžius (ne mažiau 10 ženklų)",
+    review_email: "Patikrinkite el. pašto adresą",
+    review_links: "Atsiliepime negali būti nuorodų",
+    review_wait: "Per greitai - palaukite akimirką ir bandykite dar kartą",
+    review_limit: "Per daug atsiliepimų per trumpą laiką - pabandykite vėliau",
+    review_photos_max: "Daugiausia 5 nuotraukos",
+    review_photo_bad: "Nuotraukos nepavyko priimti - tinka JPG, PNG ar WebP iki 1,5 MB",
     gift_invalid: "Dovana krepšelyje nebegalioja - atnaujinkite krepšelį",
     giftItem: "Dovana",
     wasPrice: "Buvo {sum}",
@@ -155,6 +165,16 @@ export const TXT = {
     stripe_error: "Payment error",
     stripe_unreachable: "Payment service unavailable",
     code_invalid: "This discount code doesn't exist or has expired",
+    review_product: "Product not found - please refresh the page",
+    review_rating: "Please choose a star rating",
+    review_name: "Please enter your name",
+    review_short: "Please write a few words (at least 10 characters)",
+    review_email: "Please check your email address",
+    review_links: "Reviews can't contain links",
+    review_wait: "Too fast - please wait a moment and try again",
+    review_limit: "Too many reviews in a short time - please try again later",
+    review_photos_max: "Up to 5 photos",
+    review_photo_bad: "We couldn't accept a photo - use JPG, PNG or WebP up to 1.5 MB",
     gift_invalid: "The gift in your bag is no longer valid - please refresh your bag",
     giftItem: "Gift",
     wasPrice: "Was {sum}",
@@ -1041,6 +1061,22 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
       }
       return json(200, { ok: true, sent, total: list.length, mail: !!env.RESEND_API_KEY });
     }
+    // v58: atsiliepimo nuotraukos šalinimas ir atsiliepimo ištrynimas kartu su nuotraukomis (Storage - tik serveris)
+    if (body.action === "review-photo-delete" || body.action === "review-delete") {
+      const r = (await db(`reviews?id=eq.${encodeURIComponent(String(body.review_id || ""))}&select=id,photos`))?.[0];
+      if (!r) return json(404, { error: "Atsiliepimas nerastas" });
+      if (body.action === "review-delete") {
+        await removeReviewFiles(r.photos);
+        await db(`reviews?id=eq.${r.id}`, { method: "DELETE" });
+        return json(200, { ok: true });
+      }
+      const url = String(body.url || "");
+      const photos = (r.photos || []).filter(u => u !== url);
+      if (photos.length === (r.photos || []).length) return json(404, { error: "Nuotrauka nerasta" });
+      await removeReviewFiles([url]);
+      await db(`reviews?id=eq.${r.id}`, { method: "PATCH", body: { photos } });
+      return json(200, { ok: true, photos });
+    }
     if (body.action === "newsletter-send") return sendNewsletter(S, { ...body, to: user.email });
     if (body.action === "rebuild") {
       const done = [];
@@ -1137,6 +1173,142 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     return json(200, { ok: true, sent, total: list.length });
   }
 
+  // ── v57: atsiliepimai - rašyti gali visi (svečiai ir prisijungę), skelbiama tik po peržiūros administravime ──
+  // Apsauga nuo šlamšto: paslėptas laukas (hp), per greitas pateikimas (ms), nuorodos tekste, riba pagal IP (maiša, ne
+  // pats adresas) - 5 per valandą, 20 per parą; tas pats tekstas tai pačiai prekei - neįrašomas antrą kartą.
+  // „Patvirtintas pirkėjas“ - automatiškai, jei rastas apmokėtas užsakymas su šia preke (prisijungusio paskyra / el. paštas
+  // arba svečio nurodytas el. paštas); administratorius gali pakeisti. Svečiui atsakyme to nesakome (kad per formą nebūtų
+  // galima sužinoti, ką pirko kitas žmogus). El. paštas ir IP maiša - atskiroje lentelėje review_private (mato tik administratorius).
+  const REVIEW_PAID = "(paid,packed,shipped,delivered)";
+  const ilikeExact = v => encodeURIComponent(String(v).replace(/[\\%_]/g, m => `\\${m}`));
+  async function ipHash(req) {
+    const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+    if (!ip) return null;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`vd-review:${SECRET.slice(-16)}:${ip}`));
+    return [...new Uint8Array(buf)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  // v58: nuotraukos - data:image/(webp|jpeg|png);base64, iki 1,5 MB, formatas tikrinamas pagal pirmuosius baitus
+  const REVIEW_PHOTOS = 5;
+  const PHOTO_MAX = 1.5 * 1024 * 1024;
+  const PHOTO_MAGIC = {
+    webp: b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
+    jpeg: b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+    png: b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
+  };
+  function decodePhoto(v) {
+    const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(v || ""));
+    if (!m || m[2].length > Math.ceil((PHOTO_MAX * 4) / 3) + 4) return null;
+    let bin;
+    try {
+      bin = atob(m[2]);
+    } catch {
+      return null;
+    }
+    if (bin.length < 64 || bin.length > PHOTO_MAX) return null;
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return PHOTO_MAGIC[m[1]](bytes) ? { type: `image/${m[1]}`, ext: m[1] === "jpeg" ? "jpg" : m[1], bytes } : null;
+  }
+  const REVIEW_PUB = () => `${SB_URL}/storage/v1/object/public/reviews/`;
+  async function removeReviewFiles(urls) {
+    const paths = (urls || []).filter(u => String(u).startsWith(REVIEW_PUB())).map(u => String(u).slice(REVIEW_PUB().length));
+    if (!paths.length) return;
+    const r = await fetch(`${SB_URL}/storage/v1/object/reviews`, { method: "DELETE", headers: svcHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ prefixes: paths }) }).catch(() => null);
+    if (!r?.ok) console.error("review files delete", r?.status);
+  }
+  async function review(req) {
+    const body = (await req.json().catch(() => null)) || {};
+    const lang = langOf(body.lang);
+    if (String(body.hp || "").trim()) return json(200, { ok: true }); // robotas - tyliai, nieko neįrašome
+    const ms = Number(body.ms);
+    if (Number.isFinite(ms) && ms >= 0 && ms < 2500) return fail(429, lang, "review_wait");
+    const { S, BY_ID } = await loadShop();
+    const pid = String(body.product_id || "");
+    const p = BY_ID.get(pid);
+    if (!p) return fail(404, lang, "review_product");
+    const rating = Math.round(Number(body.rating));
+    if (!(rating >= 1 && rating <= 5)) return fail(400, lang, "review_rating");
+    const name = plain(clean(body.name, 60));
+    if (!name) return fail(400, lang, "review_name");
+    const text = plain(
+      String(body.text ?? "")
+        .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim()
+    ).slice(0, 1200);
+    if (text.length < 10) return fail(400, lang, "review_short");
+    if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|xyz|top|info|biz|io|link)\b)/i.test(`${name} ${text}`)) return fail(400, lang, "review_links");
+    const email = clean(body.email, 254).toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(400, lang, "review_email");
+    const rawPhotos = Array.isArray(body.photos) ? body.photos : [];
+    if (rawPhotos.length > REVIEW_PHOTOS) return fail(400, lang, "review_photos_max");
+    const photos = rawPhotos.map(decodePhoto);
+    if (photos.some(x => !x)) return fail(400, lang, "review_photo_bad");
+    const user = await userFrom(req);
+    const ip = await ipHash(req);
+    if (ip) {
+      const since = h => new Date(Date.now() - h * 3600e3).toISOString();
+      const [hour, day] = await Promise.all([
+        db(`review_private?select=review_id&ip_hash=eq.${ip}&created_at=gte.${encodeURIComponent(since(1))}`).catch(() => []),
+        db(`review_private?select=review_id&ip_hash=eq.${ip}&created_at=gte.${encodeURIComponent(since(24))}`).catch(() => [])
+      ]);
+      if ((hour?.length || 0) >= 5 || (day?.length || 0) >= 20) return fail(429, lang, "review_limit");
+    }
+    // Tas pats tekstas tai pačiai prekei (dvigubas paspaudimas, pakartotinis siuntimas) - jau yra
+    const dup = await db(`reviews?select=id&product_id=eq.${encodeURIComponent(pid)}&text=eq.${encodeURIComponent(text)}&limit=1`).catch(() => []);
+    if (dup?.length) return json(200, { ok: true, duplicate: true });
+    // Apmokėtas užsakymas su šia preke → „Patvirtintas pirkėjas“
+    const mail = user?.email_confirmed_at || user?.confirmed_at ? String(user.email || "").toLowerCase() : "";
+    const who = [user ? `user_id.eq.${user.id}` : "", mail ? `email.ilike.${ilikeExact(mail)}` : "", email && email !== mail ? `email.ilike.${ilikeExact(email)}` : ""].filter(Boolean);
+    let order = null;
+    if (who.length)
+      order =
+        (
+          await db(`orders?select=id&status=in.${REVIEW_PAID}&product_ids=cs.${encodeURIComponent(`{"${pid}"}`)}&or=(${who.join(",")})&order=created_at.desc&limit=1`).catch(() => [])
+        )?.[0] || null;
+    // Nuotraukos - į viešą aplanką „reviews“ (atsitiktinis aplanko vardas); nepavykusi - praleidžiama
+    const folder = crypto.randomUUID();
+    const urls = [];
+    for (const [i, ph] of photos.entries()) {
+      const path = `${folder}/${i + 1}.${ph.ext}`;
+      const up = await fetch(`${SB_URL}/storage/v1/object/reviews/${path}`, {
+        method: "POST",
+        headers: svcHeaders({ "Content-Type": ph.type, "Cache-Control": "max-age=31536000" }),
+        body: ph.bytes
+      }).catch(() => null);
+      if (up?.ok) urls.push(`${REVIEW_PUB()}${path}`);
+      else console.error("review photo", up?.status, await up?.text().catch(() => ""));
+    }
+    const row = (
+      await db("reviews", {
+        method: "POST",
+        body: { product_id: pid, user_id: user?.id || null, name, text, rating, status: "pending", verified: !!order, order_id: order?.id || null, lang, ...(urls.length ? { photos: urls } : {}) },
+        prefer: "return=representation"
+      })
+    )?.[0];
+    if (!row) throw new Error("review insert");
+    await db("review_private", { method: "POST", body: { review_id: row.id, email: email || (user?.email ? String(user.email).toLowerCase() : null), ip_hash: ip } }).catch(err =>
+      console.error("review_private", err.message)
+    );
+    // Laiškas savininkui - naujas atsiliepimas laukia peržiūros
+    const to = env.ORDER_EMAIL_TO || S.company?.email;
+    if (to)
+      await sendMail({
+        to,
+        subject: `Naujas atsiliepimas ${"★".repeat(rating)}${"☆".repeat(5 - rating)} - ${plain(p.name)}`,
+        html: wrapMail(`<h2 style="margin:0 0 8px">Naujas atsiliepimas laukia peržiūros</h2>
+<p><b>${escHtml(p.name)}</b> · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}${order ? " · patvirtintas pirkėjas (rastas užsakymas)" : ""}</p>
+<blockquote style="margin:12px 0;padding:12px 16px;border-left:3px solid #000;background:#f6f6f6">${escHtml(text).replace(/\n/g, "<br />")}</blockquote>
+${urls.length ? `<p>${urls.map(u => `<img src="${escHtml(u)}" alt="" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:8px;margin:0 6px 6px 0" />`).join("")}</p>` : ""}
+<p>${escHtml(name)}${email || user?.email ? ` · ${escHtml(email || user.email)}` : ""}${lang === "en" ? " · parašyta angliškai" : ""}</p>
+${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
+        idem: `vd-review-${row.id}`,
+        replyTo: email || user?.email || undefined
+      }).catch(() => false);
+    return json(200, { ok: true, photos: urls.length, ...(user ? { verified: !!order } : {}) });
+  }
+
   // ── Paskyra: ištrynimas (BDAR) ─────────────────────────
   // ── v40: nuolaidos kodas (krepšelyje) - grąžina nuolaidą, jei kodas galioja (kodų sąrašas viešai nematomas) ──
   async function promo(req) {
@@ -1161,7 +1333,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     return json(200, { ok: true });
   }
 
-  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, ensureCredit, recordOrder };
+  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, review, ensureCredit, recordOrder };
 }
 
 // Stripe-Signature „t=…,v1=…“: HMAC-SHA256(secret, `${t}.${neapdorotas tekstas}`), ±5 min. Web Crypto - veikia Deno ir Node.

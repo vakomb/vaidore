@@ -129,8 +129,9 @@ a.setShot:hover img {
   text-align: center;
 }
 .setCardInsp {
-  font-size: 15px;
-  color: var(--ink3);
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
 }
 .setCardName {
   font-size: 24px;
@@ -243,39 +244,16 @@ a.setShot:hover img {
   gap: 24px;
   padding-top: 24px;
 }
+/* v54: antraštė virš nuotraukos - kaip prekės puslapyje (.pdHead, .pdH1, .pdInsp - 06-detail.css): kvapo pavadinimas,
+   po juo mažas „Kvapo rinkinys“, tada originalo kapsulė */
 .setHead {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
+  padding-top: 4px;
 }
 .setHead .setEyebrow {
-  margin: 0;
-}
-.setTitle {
-  font-size: 36px;
+  margin: -6px 0 0;
+  font-size: 13.5px;
   font-weight: 500;
-  letter-spacing: 0.1em;
-}
-.setInsp {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 17px;
-  color: var(--ink2);
-}
-.setInsp img {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  object-fit: cover;
-}
-.setLead {
-  max-width: 46ch;
-  margin-top: 4px;
-  font-size: 18px;
-  line-height: 1.5;
-  color: var(--ink2);
+  letter-spacing: 0.16em;
 }
 .setTiers {
   display: grid;
@@ -471,25 +449,27 @@ input:disabled + .setBox {
   min-height: 52px;
   padding: 0 22px;
 }
-.setIngr {
-  padding-top: 8px;
+/* Natos - tas pats blokas kaip prekės puslapyje; dešiniajame stulpelyje - antraštė virš turinio */
+.setNotes .pdBlock {
+  display: block;
+  margin-top: 16px;
 }
-.setIngr .setH2 {
-  margin-bottom: 16px;
+.setNotes .pbBody {
+  margin-top: 14px;
 }
-/* v50: rinkinio ingredientai - pastovaus pločio langeliai (siaurame stulpelyje pavadinimai nebelūžta per žodžio vidurį) */
-.setIngr .ntGrid,
-.setIngr .ntGrid[data-n] {
+/* v50: rinkinio natos - pastovaus pločio langeliai (siaurame stulpelyje pavadinimai nebelūžta per žodžio vidurį) */
+.setNotes .ntGrid,
+.setNotes .ntGrid[data-n] {
   gap: 18px 6px;
   justify-content: center;
 }
-.setIngr .nt {
+.setNotes .nt {
   flex: 0 0 108px;
 }
-.setIngr .ntArt {
+.setNotes .ntArt {
   max-width: 84px;
 }
-.setIngr .nt b {
+.setNotes .nt b {
   font-size: 15px;
 }
 .setMore {
@@ -877,6 +857,17 @@ input:disabled + .setBox {
     aspect-ratio: 16 / 10;
     border-radius: var(--r-set);
   }
+  /* Planšetėje - vienas stulpelis, antraštė centre virš nuotraukos (09-desktop.css .pdHead - prekės puslapio tinklelis) */
+  .setPage > .setHead {
+    grid-area: auto;
+    justify-items: center;
+    gap: 12px;
+    padding: 8px 0 22px;
+    text-align: center;
+  }
+  .setPage > .setHead .pdInsp {
+    justify-content: center;
+  }
   .setsHead h1 {
     font-size: 40px;
   }
@@ -889,13 +880,25 @@ input:disabled + .setBox {
   }
   .setPage {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "crumbs crumbs" "hero head" "hero panel";
     column-gap: 56px;
     align-items: start;
   }
   .setCrumbs {
-    grid-column: 1 / -1;
+    grid-area: crumbs;
+  }
+  .setPage > .setHead {
+    grid-area: head;
+    justify-items: start;
+    padding: 8px 0 0;
+    text-align: left;
+  }
+  .setPage > .setHead .pdInsp {
+    justify-content: flex-start;
   }
   .setHero {
+    grid-area: hero;
     position: sticky;
     top: calc(var(--hdrAll, 0px) + 20px);
   }
@@ -903,11 +906,10 @@ input:disabled + .setBox {
     aspect-ratio: 3 / 2;
   }
   .setPanel {
-    padding-top: 8px;
+    grid-area: panel;
+    padding-top: 24px;
   }
-  .setTitle {
-    font-size: 44px;
-  }
+
   .setBar {
     position: static;
   }

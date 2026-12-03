@@ -66,6 +66,7 @@ export function dbFromCatalog(cat) {
     promotions: (cat.promos || []).map((r, i) => ({ on: true, code: null, min_total: 0, starts_at: null, ends_at: null, usage_limit: null, used: 0, stack: false, sort: i + 1, rule: {}, i18n: {}, created_at: "2026-11-01T10:00:00Z", ...structuredClone(r) })),
     restock_requests: [],
     newsletter: [],
+    review_private: [],
     orders: [],
     profiles: [
       { id: ADMIN.id, email: ADMIN.email, name: "Vaida", phone: "", address: null, locker: null, favorites: [], stripe_customer: null },
@@ -75,8 +76,8 @@ export function dbFromCatalog(cat) {
   };
 }
 
-const ADMIN_ONLY_WRITE = new Set(["products", "families", "categories", "product_categories", "settings", "orders", "audit_log", "scents", "note_media", "promotions"]);
-const ADMIN_ONLY_READ = new Set(["restock_requests", "audit_log", "newsletter"]);
+const ADMIN_ONLY_WRITE = new Set(["products", "families", "categories", "product_categories", "settings", "orders", "audit_log", "scents", "note_media", "promotions", "review_private"]);
+const ADMIN_ONLY_READ = new Set(["restock_requests", "audit_log", "newsletter", "review_private"]);
 
 export function mockSupabase({ url, catalog, fail = {} }) {
   const opt = { checkoutUi: null, express: false };
@@ -184,6 +185,24 @@ export function mockSupabase({ url, catalog, fail = {} }) {
         return route.fulfill(json(200, { promo: pub }));
       }
       if (name === "account") return route.fulfill(user ? json(200, { ok: true }) : json(401, { error: "Prisijunkite" }));
+      // v57: atsiliepimas - kaip serveris (shop.review): rašyti gali visi, laukia peržiūros; patvirtintas - jei yra užsakymas
+      if (name === "review") {
+        if (String(b?.hp || "").trim()) return route.fulfill(json(200, { ok: true }));
+        const pr = db.products.find(x => x.id === b?.product_id && x.visible !== false);
+        if (!pr) return route.fulfill(json(404, { error: "Prekė nerasta - atnaujinkite puslapį" }));
+        if (!(b.rating >= 1 && b.rating <= 5)) return route.fulfill(json(400, { error: "Pasirinkite įvertinimą žvaigždutėmis" }));
+        if (String(b.text || "").trim().length < 10) return route.fulfill(json(400, { error: "Parašykite bent kelis žodžius (ne mažiau 10 ženklų)" }));
+        const email = String(b.email || user?.email || "").toLowerCase();
+        const order = db.orders.find(o => ["paid", "packed", "shipped", "delivered"].includes(o.status) && (o.product_ids || []).includes(pr.id) && ((user && o.user_id === user.id) || (email && String(o.email).toLowerCase() === email)));
+        const id = `00000000-0000-4000-8000-${String(seq++).padStart(12, "0")}`;
+        const shots = Array.isArray(b.photos) ? b.photos : [];
+        if (shots.length > 5) return route.fulfill(json(400, { error: "Daugiausia 5 nuotraukos" }));
+        if (shots.some(x => !/^data:image\/(webp|jpeg|png);base64,/.test(String(x)))) return route.fulfill(json(400, { error: "Nuotraukos nepavyko priimti" }));
+        const photos = shots.map((x, i) => `${u.origin}/storage/v1/object/public/reviews/${id}/${i + 1}.${/webp/.test(x) ? "webp" : /png/.test(x) ? "png" : "jpg"}`);
+        db.reviews.push({ id, product_id: pr.id, user_id: user?.id || null, name: String(b.name).trim(), text: String(b.text).trim(), rating: b.rating, status: "pending", verified: !!order, order_id: order?.id || null, lang: b.lang === "en" ? "en" : "lt", photos, created_at: new Date().toISOString() });
+        db.review_private.push({ review_id: id, email: email || null, ip_hash: "mock", created_at: new Date().toISOString() });
+        return route.fulfill(json(200, { ok: true, ...(user ? { verified: !!order } : {}) }));
+      }
       if (name === "newsletter") {
         if (b.action === "welcome") {
           const r = db.newsletter.find(x => x.email === String(b.email || "").toLowerCase());
@@ -199,6 +218,17 @@ export function mockSupabase({ url, catalog, fail = {} }) {
       }
       if (name === "admin") {
         if (!isAdmin(user)) return route.fulfill(json(403, { error: "Tik administratoriui" }));
+        // v58: atsiliepimo nuotraukos pašalinimas, atsiliepimo ištrynimas su nuotraukomis
+        if (b.action === "review-photo-delete" || b.action === "review-delete") {
+          const rv = db.reviews.find(x => x.id === b.review_id);
+          if (!rv) return route.fulfill(json(404, { error: "Atsiliepimas nerastas" }));
+          if (b.action === "review-delete") {
+            db.reviews = db.reviews.filter(x => x !== rv);
+            return route.fulfill(json(200, { ok: true }));
+          }
+          rv.photos = (rv.photos || []).filter(x => x !== b.url);
+          return route.fulfill(json(200, { ok: true, photos: rv.photos }));
+        }
         const o = db.orders.find(x => x.id === b.order_id);
         if (b.action === "ship") {
           if (!o) return route.fulfill(json(404, { error: "Užsakymas nerastas" }));
@@ -264,13 +294,12 @@ export function mockSupabase({ url, catalog, fail = {} }) {
       isAdmin(user) ||
       (table === "restock_requests" && method === "POST") ||
       (table === "newsletter" && method === "POST") ||
-      (table === "reviews" && method === "POST" && !!user) ||
       (table === "profiles" && method === "PATCH" && !!user);
     if (!writeOk || (ADMIN_ONLY_WRITE.has(table) && !isAdmin(user))) return route.fulfill(json(403, { code: "42501", message: `new row violates row-level security policy for table "${table}"` }));
     if (method === "POST") {
       const b = body();
       const rows = (Array.isArray(b) ? b : [b]).map(r => ({
-        ...(table === "reviews" ? { status: "pending", verified: true } : {}),
+        ...(table === "reviews" ? { status: "pending", verified: false, lang: "lt", order_id: null } : {}),
         ...(table === "restock_requests" ? { notified: false } : {}),
         ...(table === "newsletter" ? { token: `00000000-0000-4000-9000-${String(seq).padStart(12, "0")}`, welcomed_at: null, unsubscribed_at: null } : {}),
         ...(["reviews", "restock_requests", "orders", "newsletter"].includes(table) ? { id: `00000000-0000-4000-8000-${String(seq++).padStart(12, "0")}`, created_at: new Date().toISOString() } : {}),

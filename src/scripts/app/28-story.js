@@ -274,7 +274,8 @@ function selectSeg(seg, i, focus = false) {
   tabs.forEach((tx, k) => {
     tx.setAttribute("aria-selected", String(k === i));
     tx.tabIndex = k === i ? 0 : -1;
-    const panel = document.getElementById(tx.getAttribute("aria-controls"));
+    // v54: skydelis ieškomas to paties bloko viduje (rinkinio puslapyje DOM'e gali likti ir prekės puslapis su tais pačiais id)
+    const panel = (seg.closest(".pbBody") || document).querySelector(`#${CSS.escape(tx.getAttribute("aria-controls"))}`);
     panel?.classList.toggle("on", k === i);
     if (k === i) panel?.removeAttribute("aria-hidden");
     else panel?.setAttribute("aria-hidden", "true");
@@ -283,6 +284,9 @@ function selectSeg(seg, i, focus = false) {
 }
 document.addEventListener("click", e => {
   const tx = e.target instanceof Element ? e.target : null;
+  // v54: natų segmentai veikia visur (prekės ir kvapo rinkinio puslapiuose)
+  const seg = tx?.closest(".ntSeg [role=tab]");
+  if (seg) return selectSeg(seg.closest(".ntSeg"), Number(seg.dataset.seg));
   if (!tx?.closest("#productRoot")) return;
   const tab = tx.closest(".ntSeg [role=tab]");
   if (tab) return selectSeg(tab.closest(".ntSeg"), Number(tab.dataset.seg));
