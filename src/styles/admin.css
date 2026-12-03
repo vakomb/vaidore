@@ -33,23 +33,30 @@
 }
 .axMain {
   min-width: 0;
-  padding-bottom: calc(64px + var(--safeB));
+  padding-bottom: calc(var(--ax-tabbar-h) + 28px + var(--safeB));
 }
 .axSide {
   display: none;
 }
-/* Skirtukų juosta (telefonas) */
+/* Skirtukų juosta telefone (v61): plaukiojanti „stiklo“ kapsulė apačioje, 5 skirtukai, spalvotos ikonos (kiekvieno skyriaus
+   spalva - --tab), pasirinktas - šviesus apvalus fonas ir juodas paryškintas užrašas. Mygtukai dideli (64 px). */
 .axTabs {
   position: fixed;
   z-index: 50;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, var(--safeB));
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  padding: 0 env(safe-area-inset-right) var(--safeB) env(safe-area-inset-left);
-  background: var(--ax-bar);
-  box-shadow: 0 -1px 0 var(--ax-sep);
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  height: var(--ax-tabbar-h);
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--ax-tabbar);
+  box-shadow: var(--ax-tabbar-shadow);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  transition: transform 0.3s var(--spring), opacity 0.2s ease;
 }
 .axTab {
   position: relative;
@@ -58,59 +65,83 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  height: 54px;
-  color: var(--ink3);
-  font-size: 10.5px;
+  min-width: 0;
+  border-radius: 999px;
+  color: var(--ink2);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.01em;
-  transition: color 0.15s ease;
+  letter-spacing: 0;
+  transition: background-color 0.2s ease, color 0.15s ease;
+}
+.axTabIco {
+  display: grid;
+  place-items: center;
+  color: var(--tab);
 }
 .axTab svg {
-  width: 25px;
-  height: 25px;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.9;
+  transition: transform 0.25s var(--spring);
+}
+.axTabTxt {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .axTab[aria-current="page"] {
+  background: var(--ax-tab-on);
   color: var(--ink);
+  font-weight: 600;
 }
 .axTab[aria-current="page"] svg {
-  stroke-width: 2;
+  stroke-width: 2.3;
 }
 .axTab .axBadge {
   position: absolute;
-  top: 4px;
-  left: calc(50% + 5px);
+  top: 2px;
+  left: calc(50% + 6px);
+  box-shadow: 0 0 0 2px var(--ax-card);
 }
 .axTab:active svg {
-  transform: scale(0.92);
+  transform: scale(0.88);
 }
 
 /* Planšetė ir telefonas gulsčiai: ikonų juosta kairėje */
 @media (min-width: 700px) {
   .ax {
-    padding-left: calc(76px + env(safe-area-inset-left));
+    padding-left: calc(84px + env(safe-area-inset-left));
   }
   .axMain {
     padding-bottom: 24px;
   }
   .axTabs {
     top: 0;
+    left: 0;
     right: auto;
-    width: calc(76px + env(safe-area-inset-left));
+    bottom: 0;
+    width: calc(84px + env(safe-area-inset-left));
+    height: auto;
     grid-template-columns: 1fr;
-    grid-auto-rows: 62px;
+    grid-auto-rows: 70px;
     align-content: start;
-    padding: calc(var(--safeT) + 10px) 0 var(--safeB) env(safe-area-inset-left);
+    gap: 6px;
+    padding: calc(var(--safeT) + 12px) 8px var(--safeB) calc(8px + env(safe-area-inset-left));
+    border-radius: 0;
     box-shadow: 1px 0 0 var(--ax-sep);
     background: var(--ax-side);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .axTab {
-    height: 62px;
+    border-radius: 16px;
   }
 }
-/* Kompiuteris: šoninis meniu */
+/* Kompiuteris: šoninis meniu - grupės su antraštėmis, spalvotos ikonos (kaip macOS „Nustatymai“) */
 @media (min-width: 1024px) {
   .ax {
-    padding-left: 264px;
+    padding-left: 272px;
   }
   .axTabs {
     display: none;
@@ -121,11 +152,12 @@
     top: 0;
     bottom: 0;
     left: 0;
-    width: 264px;
+    width: 272px;
     display: flex;
     flex-direction: column;
-    padding: 20px 12px 16px;
+    padding: 18px 12px 14px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--ax-side);
     box-shadow: 1px 0 0 var(--ax-sep);
   }
@@ -133,7 +165,8 @@
 .axBrand {
   display: grid;
   gap: 3px;
-  padding: 4px 12px 20px;
+  padding: 4px 12px 16px;
+  color: var(--ink);
 }
 .axBrand [data-logo] svg {
   display: block;
@@ -141,51 +174,95 @@
   height: 19px;
 }
 .axBrand small {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--gold-ink);
+}
+.axFindBtn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  margin: 0 2px 10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--ax-fill);
   color: var(--ink3);
+  font-size: 15px;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+.axFindBtn:hover {
+  background: rgba(118, 118, 128, 0.18);
+}
+.axFindBtn svg {
+  width: 18px;
+  height: 18px;
+}
+.axFindBtn > span {
+  flex: 1;
+}
+.axFindBtn kbd,
+.axFindBar kbd,
+.axFindKeys kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ax-card);
+  box-shadow: 0 0 0 1px var(--ax-sep);
+  color: var(--ink3);
+  font: 500 12.5px/1.5 var(--font-system, system-ui);
 }
 .axNav {
   display: grid;
-  gap: 2px;
+  gap: 12px;
+}
+.axNavSec {
+  display: grid;
+  gap: 1px;
+}
+.axNavHead {
+  padding: 2px 10px 4px;
+  color: var(--ink3);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .axNavItem {
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 40px;
-  padding: 0 10px;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 8px;
   border-radius: 10px;
   color: var(--ink);
   font-size: 15.5px;
   font-weight: 500;
   transition: background-color 0.15s ease;
 }
-.axNavItem svg {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  color: var(--ink2);
-}
-.axNavItem span {
+.axNavItem > span:not(.axIco) {
   flex: 1;
+}
+.axNavItem[aria-current="page"] .axIco[data-tone="black"] {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 .axNavItem:hover {
   background: var(--ax-hover);
 }
 .axNavItem[aria-current="page"] {
-  background: var(--brand);
+  background: var(--ax-side-on);
+  box-shadow: inset 3px 0 0 var(--ax-side-line);
   color: #fff;
 }
-.axNavItem[aria-current="page"] svg {
-  color: #fff;
+.axNavItem[aria-expanded="true"] {
+  font-weight: 600;
 }
 .axNavSub {
   display: grid;
   gap: 1px;
-  padding: 2px 0 8px 31px;
+  padding: 2px 0 6px 38px;
 }
 .axNavSub a {
   display: flex;
@@ -202,7 +279,7 @@
   background: var(--ax-hover);
 }
 .axNavSub a[aria-current="page"] {
-  background: var(--brand);
+  background: var(--ax-side-on);
   color: #fff;
   font-weight: 500;
 }
@@ -210,23 +287,19 @@
   display: grid;
   gap: 1px;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 12px;
   box-shadow: 0 -1px 0 var(--ax-sep);
 }
 .axSideLink {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-height: 38px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 10px;
   color: var(--ink2);
   font-size: 14.5px;
   text-align: left;
-}
-.axSideLink svg {
-  width: 19px;
-  height: 19px;
 }
 .axSideLink:hover {
   background: var(--ax-hover);
@@ -451,6 +524,7 @@
   transition: background-color 0.15s ease;
 }
 .axRow:has(> .axIco),
+.axFindRow:has(> .axIco),
 .axRow:has(> .admThumb),
 .axRow:has(> .scDot),
 .axRow:has(> .admFam),
@@ -545,7 +619,7 @@ button.axRow:active {
 .axValCol .pill {
   height: 22px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .axChev {
   flex: 0 0 auto;
@@ -557,19 +631,81 @@ button.axRow:active {
   height: 17px;
   stroke-width: 2.2;
 }
+/* Spalvota ikona (v61): baltas ženklas ant skyriaus spalvos, viršuje - šviesesnis atspalvis (kaip iOS „Nustatymai“) */
 .axIco {
+  --t: var(--ax-ic-gray);
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--ink2);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, var(--ax-ic-hi), rgba(255, 255, 255, 0) 62%), var(--t);
+  box-shadow: var(--ax-ic-ring);
   color: #fff;
 }
 .axIco svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
+}
+.axIco.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.axIco.sm svg {
+  width: 16px;
+  height: 16px;
+}
+.axIco.lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.axIco.lg svg {
+  width: 26px;
+  height: 26px;
+}
+.axIco[data-tone="black"] {
+  --t: var(--ax-ic-black);
+  color: var(--gold-soft);
+}
+.axIco[data-tone="gold"] {
+  --t: var(--ax-ic-gold);
+}
+.axIco[data-tone="red"] {
+  --t: var(--ax-ic-red);
+}
+.axIco[data-tone="orange"] {
+  --t: var(--ax-ic-orange);
+}
+.axIco[data-tone="yellow"] {
+  --t: var(--ax-ic-yellow);
+}
+.axIco[data-tone="green"] {
+  --t: var(--ax-ic-green);
+}
+.axIco[data-tone="teal"] {
+  --t: var(--ax-ic-teal);
+}
+.axIco[data-tone="blue"] {
+  --t: var(--ax-ic-blue);
+}
+.axIco[data-tone="indigo"] {
+  --t: var(--ax-ic-indigo);
+}
+.axIco[data-tone="purple"] {
+  --t: var(--ax-ic-purple);
+}
+.axIco[data-tone="pink"] {
+  --t: var(--ax-ic-pink);
+}
+.axIco[data-tone="brown"] {
+  --t: var(--ax-ic-brown);
+}
+.axIco[data-tone="gray"] {
+  --t: var(--ax-ic-gray);
 }
 .axBadge {
   min-width: 20px;
@@ -678,7 +814,7 @@ button.axRow:active {
   width: 78px;
   background: var(--ax-gray);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
 .axSwAct svg {
@@ -820,7 +956,7 @@ button.axRow:active {
 }
 .axSeg small {
   color: var(--ink3);
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .axSearch {
@@ -1410,17 +1546,17 @@ button.axRow:active {
 /* Pranešimai - apačioje, virš skirtukų juostos */
 .isAdmin .toastWrap {
   top: auto;
-  bottom: calc(70px + var(--safeB));
+  bottom: calc(var(--ax-tabbar-h) + 20px + var(--safeB));
 }
 @media (min-width: 700px) {
   .isAdmin .toastWrap {
     bottom: 24px;
-    padding-left: 76px;
+    padding-left: 84px;
   }
 }
 @media (min-width: 1024px) {
   .isAdmin .toastWrap {
-    padding-left: 264px;
+    padding-left: 272px;
   }
 }
 
@@ -1809,7 +1945,7 @@ button.axRow:active {
 }
 .admLogHead .pill {
   height: 22px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .admLogHead b {
   font-weight: 600 !important;
@@ -1818,7 +1954,7 @@ button.axRow:active {
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--ax-fill);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .admLogCh {
   display: grid;
@@ -1922,7 +2058,7 @@ button.axRow:active {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.66);
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 .admImgRm {
@@ -2006,7 +2142,7 @@ button.axRow:active {
 .admSize .field > span {
   margin: 0;
   color: var(--ink3);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
 .admSize .field input {
@@ -2150,7 +2286,7 @@ button.axRow:active {
   border-radius: 999px;
   background: var(--ax-fill);
   color: var(--ink2);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: none;
@@ -2413,7 +2549,7 @@ button.axRow:active {
 }
 .heZoneLab small {
   color: var(--ink3);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .heDrop {
   display: grid;
@@ -2434,7 +2570,7 @@ button.axRow:active {
 }
 .heDrop small {
   color: var(--ink3);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 400;
 }
 .heFocus {
@@ -2530,7 +2666,7 @@ button.axRow:active {
   white-space: nowrap;
 }
 .tbDesign small {
-  font-size: 11px;
+  font-size: 13px;
   opacity: 0.85;
 }
 .tbDesign[aria-pressed="true"] {
@@ -2664,14 +2800,16 @@ button.axRow:active {
 }
 .axValCol .money small {
   color: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 400;
   opacity: 0.75;
 }
 /* Telefone, kai rašoma, skirtukų juosta paslepiama - klaviatūra ir juosta neuždengia lauko */
 @media (max-width: 699.98px) {
   .ax:has(.axMain input:not([type="checkbox"]):not([type="color"]):focus, .axMain textarea:focus) .axTabs {
-    display: none;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(100% + 24px));
   }
 }
 
@@ -2966,14 +3104,6 @@ button.axRow:active {
   color: var(--ink3);
   -webkit-line-clamp: 1;
 }
-.prIco {
-  background: var(--ax-fill);
-  color: var(--ink3);
-}
-.prIco.on {
-  background: var(--brand);
-  color: #fff;
-}
 .axRow[aria-current="page"] .prMeta {
   color: rgba(255, 255, 255, 0.72);
 }
@@ -3136,13 +3266,541 @@ button.axRow:active {
 .prRow .axRowTxt b {
   white-space: normal;
 }
-.axRow[aria-current="page"] .prIco {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
 .prPick + .igFoot {
   margin-top: 6px;
 }
 .prShipNote {
   margin: 0 0 18px;
+}
+
+/* ── v61: paieška, greiti veiksmai, pardavimų grafikas, užsakymo eiga, kontaktai, paskyra, „traukti atnaujinti“ ── */
+/* Paieškos juosta ekranuose (telefone ir planšetėje; kompiuteryje - šoniniame meniu) */
+.axFindBar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 44px;
+  margin: 0 0 16px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--ax-fill);
+  color: var(--ink3);
+  font-size: 17px;
+  text-align: left;
+}
+.axFindBar svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+.axFindBar span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.axFindBar kbd {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .axFindBar {
+    display: none;
+  }
+}
+
+/* Greiti veiksmai - plytelės (telefone 4 eilėje, kompiuteryje 6) */
+.admQuicks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+}
+.admQuick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px 4px 12px;
+  border-radius: var(--ax-r);
+  background: var(--ax-card);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  transition: transform 0.2s var(--spring), background-color 0.15s ease;
+}
+.admQuick > span:not(.axIco) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.admQuick:active {
+  transform: scale(0.95);
+}
+.admQuick .axBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.admQuick[data-wide] {
+  display: none;
+}
+@media (hover: hover) {
+  .admQuick:hover {
+    background: var(--ax-hover);
+    box-shadow: inset 0 0 0 100vmax var(--ax-card), var(--ax-shadow);
+  }
+}
+@media (min-width: 1024px) {
+  .admQuicks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .admQuick[data-wide] {
+    display: grid;
+  }
+}
+
+/* Pardavimai per 14 dienų - stulpeliai (viena spalva, šiandien - auksinė, pasirinktas - pilnas) */
+.admChart {
+  margin: 0 0 22px;
+  padding: 14px 16px 12px;
+  border-radius: var(--ax-r);
+  background: var(--ax-card);
+}
+.admChartTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.admChartTop b {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.admChartTop span {
+  color: var(--ink3);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.admBars {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+  height: 120px;
+  box-shadow: 0 1px 0 var(--ax-sep);
+}
+.admBar {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0 2px;
+}
+.admBar i {
+  display: block;
+  width: 100%;
+  height: var(--h);
+  border-radius: 4px 4px 0 0;
+  background: var(--ax-chart-soft);
+  transition: background-color 0.15s ease, height 0.4s var(--spring);
+}
+.admBar.today i {
+  background: var(--ax-chart-today);
+}
+.admBar[aria-pressed="true"] i {
+  background: var(--ax-chart);
+}
+.admBar.today[aria-pressed="true"] i {
+  background: var(--ax-chart-today);
+}
+.admBar.zero i {
+  border-radius: 2px;
+}
+.admBarAxis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  color: var(--ink3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Užsakymo eiga: Apmokėta → Supakuota → Išsiųsta → Pristatyta */
+.admSteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 18px;
+  padding: 14px 6px 12px;
+  border-radius: var(--ax-r);
+  background: var(--ax-card);
+  list-style: none;
+}
+.admSteps li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink3);
+  font-size: 13.5px;
+  text-align: center;
+}
+.admSteps li + li::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: calc(50% + 20px);
+  left: calc(-50% + 20px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ax-sep);
+}
+.admSteps li.done::before,
+.admSteps li.now::before {
+  background: var(--ax-ic-green);
+}
+.admStepDot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ax-fill);
+  color: var(--ink3);
+}
+.admStepDot svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
+}
+.admSteps .done .admStepDot {
+  background: var(--ax-ic-green);
+  color: #fff;
+}
+.admSteps .now .admStepDot {
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--ax-sel);
+}
+.admSteps b {
+  font-weight: 500;
+}
+.admSteps .now b,
+.admSteps .done b {
+  color: var(--ink);
+}
+.admSteps small {
+  color: var(--ink3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Greiti kontaktai užsakyme */
+.admContacts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 10px;
+  margin: 0 0 22px;
+}
+.admContact {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border-radius: var(--ax-r);
+  background: var(--ax-card);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 0.2s var(--spring);
+}
+.admContact .axIco.lg {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.admContact .axIco.lg svg {
+  width: 21px;
+  height: 21px;
+}
+.admContact:active {
+  transform: scale(0.95);
+}
+
+/* Paskyros kortelė „Daugiau“ ekrane (kaip iOS „Nustatymai“) */
+.axMe {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 22px;
+  padding: 14px 16px;
+  border-radius: var(--ax-r);
+  background: var(--ax-card);
+  color: var(--ink);
+}
+.axMeAva {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #2a2a2c, #0c0c0d);
+  box-shadow: inset 0 0 0 1.5px var(--ax-side-line);
+  color: var(--gold-soft);
+  font-size: 25px;
+  font-weight: 600;
+}
+.axMe .axRowTxt b {
+  font-size: 20px;
+  font-weight: 600;
+}
+.axMe .axRowTxt small {
+  font-size: 14.5px;
+}
+
+/* Paieška visame skydelyje (⌘K) */
+.axFind {
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+}
+.axFindScrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ax-scrim);
+  animation: axFade 0.18s ease both;
+}
+.axFindPanel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safeT);
+  background: var(--ax-bg);
+  animation: axFindIn 0.26s var(--spring) both;
+}
+.axFindTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+}
+.axFindIn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--ax-fill);
+  color: var(--ink3);
+}
+.axFindIn svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+.axFindIn input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  outline: none;
+}
+.axFindIn input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.axFindCancel {
+  height: 44px;
+  padding: 0 4px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 500;
+}
+.axFindList {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 max(14px, env(safe-area-inset-right)) calc(20px + var(--safeB)) max(14px, env(safe-area-inset-left));
+}
+.axFindGroup {
+  margin: 14px 6px 6px;
+  color: var(--ink3);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.axFindRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--ax-card);
+  color: var(--ink);
+  font-size: 17px;
+  text-align: left;
+}
+.axFindRow + .axFindRow {
+  margin-top: 4px;
+}
+.axFindRow[aria-selected="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.axFindRow .axRowTxt b {
+  font-weight: 500;
+}
+.axFindRow .axVal {
+  max-width: 40%;
+}
+.axFindEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  color: var(--ink2);
+  font-size: 17px;
+  text-align: center;
+}
+.axFindEmpty small {
+  max-width: 340px;
+  color: var(--ink3);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.axFindKeys {
+  display: none;
+}
+@media (hover: none) {
+  .axFindRow[aria-selected="true"] {
+    box-shadow: none;
+  }
+}
+@media (min-width: 700px) {
+  .axFindPanel {
+    inset: 10vh auto auto 50%;
+    width: min(640px, calc(100vw - 40px));
+    max-height: min(620px, 78vh);
+    padding-top: 0;
+    border-radius: 18px;
+    box-shadow: var(--elev-3);
+    transform: translateX(-50%);
+    animation-name: axFindPop;
+    overflow: hidden;
+  }
+  .axFindTop {
+    padding: 12px 12px 8px;
+  }
+  .axFindCancel {
+    display: none;
+  }
+  .axFindList {
+    padding: 0 12px 12px;
+  }
+  .axFindRow {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .axFindKeys {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    padding: 10px;
+    box-shadow: 0 -1px 0 var(--ax-sep);
+    color: var(--ink3);
+    font-size: 13px;
+  }
+  .axFindKeys kbd {
+    margin-right: 3px;
+  }
+}
+@keyframes axFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes axFindIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes axFindPop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.97);
+  }
+}
+
+/* „Patraukite žemyn, kad atnaujintumėte“ (telefone) */
+.axPtr {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--safeT) + 6px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-radius: 50%;
+  background: var(--ax-card);
+  box-shadow: var(--ax-shadow);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(calc(var(--ptr, 0px) - 52px));
+  pointer-events: none;
+  transition: transform 0.3s var(--spring), opacity 0.2s ease;
+}
+.axPtr.on {
+  opacity: var(--ptrK, 0);
+  transition: none;
+}
+.axPtr.ready,
+.axPtr.spinning {
+  opacity: 1;
+  color: var(--gold-ink);
+}
+.axPtr span {
+  display: grid;
+  transform: rotate(calc(var(--ptrK, 0) * 270deg));
+}
+.axPtr svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+.axPtr.spinning {
+  transition: transform 0.3s var(--spring);
+}
+.axPtr.spinning span {
+  animation: axSpin 0.7s linear infinite;
+}
+@keyframes axSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .axFindPanel,
+  .axFindScrim {
+    animation: none;
+  }
 }

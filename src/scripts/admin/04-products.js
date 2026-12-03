@@ -399,7 +399,7 @@ async function renderProductEdit(main, id, seq) {
 ${isNew && "type" in p ? typePickHTML(p.type || "kvepalai") : ""}
 ${
   isNew
-    ? `<div class="ig axAfEntry">${navRow({ button: true, attrs: 'data-push="af"', ico: "spark", icoBg: "var(--brand)", title: "Užpildyti iš aprašymo", sub: "Įklijuokite aprašymą arba pasirinkite kvapą" })}</div><div class="afOut" id="afOut" hidden></div>`
+    ? `<div class="ig axAfEntry">${navRow({ button: true, attrs: 'data-push="af"', ico: "spark", tone: "gold", title: "Užpildyti iš aprašymo", sub: "Įklijuokite aprašymą arba pasirinkite kvapą" })}</div><div class="afOut" id="afOut" hidden></div>`
     : ""
 }
 <div class="admImgs" id="imgsBox"></div>
@@ -603,7 +603,7 @@ function paintProdInsp(ed, form) {
   box.innerHTML = sid
     ? navRow({
         href: `admin/kvapu-sarasas/${sid}`,
-        lead: ed.inspImg ? `<span class="scOrig"><img src="${esc(ed.inspImg)}" alt="" /></span>` : `<span class="axIco" style="background:var(--ink3)">${glyph("upload")}</span>`,
+        lead: ed.inspImg ? `<span class="scOrig"><img src="${esc(ed.inspImg)}" alt="" /></span>` : `<span class="axIco" data-tone="blue">${glyph("upload")}</span>`,
         title: "Originalo nuotrauka",
         sub: ed.inspImg ? "Keičiama kvape" : "Įkelkite kvape"
       })
