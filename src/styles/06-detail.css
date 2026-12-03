@@ -191,26 +191,32 @@
   align-items: center;
   gap: 8px;
 }
-/* v56: įvertinimas kainos eilutėje, dešinėje - žvaigždutės ir „(N)“ */
+/* v56: įvertinimas kainos eilutėje, dešinėje - žvaigždutės ir „(N)“; v56b - tokio pat dydžio kaip buvo virš nuotraukos
+   (22 px), sulygiuotos su kainos skaičių viduriu */
 .pdPriceRow .pdRate {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   align-self: center;
   margin-left: auto;
-  padding: 4px 0;
+  padding: 6px 0;
   border: 0;
   background: none;
   cursor: pointer;
   font: inherit;
+  line-height: 1;
   color: inherit;
 }
 .pdRate .stars {
-  font-size: 16px;
-  letter-spacing: 2px;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 3px;
 }
 .pdRateN {
-  margin-left: 4px;
-  font-size: 15px;
+  font-size: 17px;
+  line-height: 1;
   letter-spacing: 0.02em;
-  color: var(--ink3);
+  color: var(--ink2);
 }
 /* Originalas (v48; v54 - be kapsulės ir fono) - po pavadinimu, centre: originalo buteliukas ir „Prekės ženklas Kvapas“ */
 .pdInsp {
