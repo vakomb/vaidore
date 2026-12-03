@@ -137,6 +137,7 @@ const A = {
   sec: "",
   param: "",
   path: "",
+  href: "", // adresas su ?parametrais - „iš kur atėjome“ (v66)
   counts: {},
   seq: 0,
   last: {}, // paskutinis adresas kiekviename skirtuke (kaip iOS)
@@ -315,40 +316,68 @@ function markCurrent(listEl, href) {
 }
 
 // ── Vidiniai ekranai (formose): [data-pane="main"] + [data-pane="<vardas>"]; eilutė [data-push="<vardas>"] ──
+// v66: perėjimas be mirktelėjimo - ekranai sukeičiami, slinkimas ir juostos būsena („scrolled“) nustatomi tame pačiame kadre,
+// juostos perėjimai tam kadrui išjungiami (.axSnap), judinama tik transform / opacity (Web Animations, kompozitoriuje),
+// naujas ekranas niekada neprasideda nuo visiškai permatomo (nebūna tuščio kadro).
+const PANE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)"; // iOS navigacijos kreivė
+const PANE_IN = [
+  { transform: "translate3d(44px, 0, 0)", opacity: 0.55 },
+  { transform: "translate3d(0, 0, 0)", opacity: 1 }
+];
+const PANE_BACK = [
+  { transform: "translate3d(-28px, 0, 0)", opacity: 0.6 },
+  { transform: "translate3d(0, 0, 0)", opacity: 1 }
+];
+function paneScroller(page) {
+  return page.closest(".axCol") || document.scrollingElement;
+}
+function slidePane(els, frames) {
+  if (reduceMotion()) return;
+  if (!frames) return;
+  for (const el of els) {
+    if (!el?.animate) continue;
+    el.getAnimations?.().forEach(a => a.id === "axPane" && a.cancel());
+    const a = el.animate(frames, { duration: 320, easing: PANE_EASE });
+    a.id = "axPane";
+  }
+}
+// Juostos perėjimai išjungiami iki kito kadro, kad pasikeitus pavadinimui ir slinkimui juosta nemirksėtų
+function snapBar(page) {
+  page.classList.add("axSnap");
+  requestAnimationFrame(() => requestAnimationFrame(() => page.classList.remove("axSnap")));
+}
+function swapPane(page, from, to, { y, scrolled, title, back, frames }) {
+  snapBar(page);
+  from.hidden = true;
+  to.hidden = false;
+  setPageTitle(page, title, back);
+  page.classList.toggle("scrolled", scrolled);
+  paneScroller(page).scrollTop = y;
+  slidePane([to, $(".axHead", page)], frames);
+}
 function pushPane(page, name) {
   const target = $(`[data-pane="${CSS.escape(name)}"]`, page);
   if (!target || !target.hidden) return target;
   const stack = (page._panes ||= []);
   const cur = $("[data-pane]:not([hidden])", page);
-  const scroller = page.closest(".axCol") || document.scrollingElement;
-  stack.push({ pane: cur, y: scroller.scrollTop, title: $(".axLarge", page).textContent });
-  cur.hidden = true;
-  target.hidden = false;
-  if (!reduceMotion()) target.classList.add("axIn");
-  setTimeout(() => target.classList.remove("axIn"), 360);
-  setPageTitle(page, target.dataset.title || "", stack.at(-1).title);
-  scroller.scrollTop = 0;
+  stack.push({ pane: cur, y: paneScroller(page).scrollTop, title: $(".axLarge", page).textContent, scrolled: page.classList.contains("scrolled") });
+  swapPane(page, cur, target, { y: 0, scrolled: false, title: target.dataset.title || "", back: stack.at(-1).title, frames: PANE_IN });
   const f = $("input:not([type=hidden]):not([type=checkbox]):not([type=file]), textarea", target);
   if (f && target.dataset.focus !== "no" && window.matchMedia("(pointer: fine)").matches) f.focus({ preventScroll: true });
   return target;
 }
-function popPane(page) {
+function popPane(page, { animate = true } = {}) {
   const stack = page?._panes;
   if (!stack?.length) return false;
   const cur = $("[data-pane]:not([hidden])", page);
   const prev = stack.pop();
-  cur.hidden = true;
-  prev.pane.hidden = false;
-  if (!reduceMotion()) prev.pane.classList.add("axBackIn");
-  setTimeout(() => prev.pane.classList.remove("axBackIn"), 360);
-  setPageTitle(page, prev.title, stack.length ? stack.at(-1).title : null);
-  const scroller = page.closest(".axCol") || document.scrollingElement;
-  scroller.scrollTop = prev.y;
+  swapPane(page, cur, prev.pane, { y: prev.y, scrolled: prev.scrolled, title: prev.title, back: stack.length ? stack.at(-1).title : null, frames: animate ? PANE_BACK : null });
   page.dispatchEvent(new CustomEvent("axpop", { detail: { pane: cur.dataset.pane } }));
   return true;
 }
 function popAll(page) {
-  while (page?._panes?.length) popPane(page);
+  // keli ekranai iš karto - be tarpinių animacijų, judesys tik paskutiniam
+  while (page?._panes?.length) popPane(page, { animate: page._panes.length === 1 });
 }
 function setPageTitle(page, title, backLabel) {
   $(".axLarge", page).textContent = title;
@@ -800,6 +829,7 @@ function render(sub = "") {
   const secId = SECTIONS[parts[0] || ""] ? parts[0] || "" : "";
   const sec = SECTIONS[secId];
   const prevSec = A.sec;
+  const prevHref = A.href;
   // Žymėjimas (v62) lieka tik produktų sąraše ir masiniame redagavime; kitur - baigiamas
   if (prodState.selecting && secId !== "kvapai" && secId !== "masinis") {
     prodState.selecting = false;
@@ -808,6 +838,12 @@ function render(sub = "") {
   A.sec = secId;
   A.param = parts.slice(1).join("/");
   A.path = ["admin", ...parts].join("/");
+  A.href = A.path + location.search;
+  // v66: istorijos įraše įsimenama, iš kur atėjome - „‹ Atgal“ tada grįžta per istoriją į tą pačią slinkimo vietą
+  const hs = history.state || {};
+  if (prevHref && prevHref !== A.href && hs.axFrom == null) history.replaceState({ ...hs, axFrom: prevHref }, "");
+  const wantY = hs.y || 0;
+  const seq = A.seq + 1;
   A.seq++;
   A.dirty = false;
   A.last[sec.tab] = A.path + location.search;
@@ -828,15 +864,39 @@ function render(sub = "") {
   $(".ax", root).classList.toggle("isFill", !!(sec.fill && isSplit()));
   $(".ax", root).classList.toggle("axSelecting", secId === "kvapai" && prodState.selecting);
   document.title = `${sec.name} | Administravimas`;
+  syncTyping();
   try {
     const p = sec.render(main, A.param, A.seq);
-    if (p?.then) p.then(() => watchTitle(main)).catch(err => fail(main, err));
+    if (p?.then)
+      p.then(() => {
+        watchTitle(main);
+        if (seq === A.seq) restoreY(main, wantY);
+      }).catch(err => fail(main, err));
     else watchTitle(main);
   } catch (err) {
     fail(main, err);
   }
   watchTitle(main);
+  // grįžus atgal - slinkimas atkuriamas iki kadro (maršrutizatorius jau nuslinko, jei turinys buvo paruoštas), juosta - iškart teisinga
+  if (wantY) requestAnimationFrame(() => seq === A.seq && restoreY(main, wantY));
   loadCounts();
+}
+function restoreY(main, y) {
+  if (!y || isSplit()) return;
+  if (window.scrollY < y - 2) window.scrollTo(0, y);
+  settleTitle(main);
+}
+// Juostos būsena („scrolled“) pagal tikrą didelės antraštės vietą - be perėjimo (po slinkimo atkūrimo)
+function settleTitle(scope) {
+  for (const page of $$(".axPage", scope)) {
+    const h = $(".axLarge", page);
+    const bar = $(".axBar", page);
+    if (!h || !bar || !h.offsetParent) continue;
+    const on = h.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom;
+    if (on === page.classList.contains("scrolled")) continue;
+    snapBar(page);
+    page.classList.toggle("scrolled", on);
+  }
 }
 function fail(main, err) {
   VD.logError("admin", err);
@@ -868,6 +928,20 @@ document.addEventListener(
       e.preventDefault();
       e.stopImmediatePropagation();
     } else A.dirty = false;
+  },
+  true
+);
+// v66: „‹ Atgal“ į ekraną, iš kurio atėjome - history.back(): sąrašas atsidaro toje pačioje vietoje (kaip iOS), ne viršuje
+document.addEventListener(
+  "click",
+  e => {
+    const a = e.target instanceof Element && e.target.closest("a.axBack[data-nav]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const from = history.state?.axFrom;
+    if (!from || from.split("?")[0] !== (a.getAttribute("href") || "").split("?")[0]) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    history.back();
   },
   true
 );
@@ -946,15 +1020,43 @@ function prefetch(e) {
 }
 document.addEventListener("pointerover", prefetch, { passive: true });
 document.addEventListener("touchstart", prefetch, { passive: true });
-// Telefone klaviatūra neuždengia aktyvaus lauko: skirtukų juosta slepiama (CSS), laukas parodomas virš klaviatūros
-document.addEventListener("focusin", e => {
-  const t = e.target;
-  if (!(t instanceof Element) || !t.matches("input:not([type=checkbox]):not([type=color]), textarea") || !t.closest(".ax") || window.innerWidth >= 700) return;
-  setTimeout(() => {
-    const vv = window.visualViewport;
+// Telefone rašant (v66): skirtukų juosta slepiama klase .axTyping (ne :has(:focus) - pereinant tarp laukų juosta nešokinėja),
+// laukas parodomas tik jei atsidariusi klaviatūra jį tikrai uždengia (visualViewport su poslinkiu) - vieną kartą, be dvigubo šuolio
+const TYPE_SEL = "input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=range]), textarea";
+const isTyping = el => el instanceof Element && el.matches(TYPE_SEL) && !!el.closest(".axMain");
+let typingOff = 0;
+function syncTyping() {
+  $(".ax")?.classList.toggle("axTyping", isTyping(document.activeElement));
+}
+function revealOnKeyboard(t) {
+  const vv = window.visualViewport;
+  let done = false;
+  const check = () => {
+    if (done) return;
+    done = true;
+    vv?.removeEventListener("resize", onResize);
+    if (document.activeElement !== t || t.closest(".axCol")) return;
     const r = t.getBoundingClientRect();
-    if (vv && (r.bottom > vv.height - 16 || r.top < 60)) t.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
-  }, 320);
+    const bar = $$(".axBar", $("#admMain")).find(b => b.offsetParent);
+    const top = Math.max(vv ? vv.offsetTop : 0, bar ? bar.getBoundingClientRect().bottom : 0) + 8;
+    const bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - 12;
+    if (r.top >= top && r.bottom <= bottom) return;
+    const dy = r.height > bottom - top ? r.top - top : (r.top + r.bottom) / 2 - (top + bottom) / 2;
+    window.scrollBy({ top: dy, behavior: reduceMotion() ? "auto" : "smooth" });
+  };
+  const onResize = () => setTimeout(check, 80);
+  vv?.addEventListener("resize", onResize);
+  setTimeout(check, 500);
+}
+document.addEventListener("focusin", e => {
+  if (!isTyping(e.target)) return;
+  clearTimeout(typingOff);
+  syncTyping();
+  if (window.innerWidth < 700 && window.matchMedia("(pointer: coarse)").matches) revealOnKeyboard(e.target);
+});
+document.addEventListener("focusout", () => {
+  clearTimeout(typingOff);
+  typingOff = setTimeout(syncTyping, 120);
 });
 
 window.VDAdmin = { render };
