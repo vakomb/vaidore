@@ -63,9 +63,19 @@
 
 /* Kvapų vitrina: studija, kapsulės, originalas */
 .abShow {
+  position: relative;
   overflow: hidden;
   border-radius: var(--ab-r);
-  background: var(--set-bg);
+  background: #fff;
+}
+.abShow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--set-line);
+  pointer-events: none;
 }
 .abStage {
   position: relative;
@@ -88,6 +98,17 @@
   inset: 0;
   aspect-ratio: auto;
   border-radius: 0;
+}
+/* Vitrinoje - švarus baltas fonas, kortelėje - tas pats kaip kortelės paveikslo fonas (multiply susilieja), be kontūro */
+.abLayer .setStage {
+  background: #fff;
+}
+.abForms .setStage {
+  background: var(--set-bg);
+}
+.abLayer .setStage::after,
+.abForms .setStage::after {
+  display: none;
 }
 .abStill .storyStage {
   position: absolute;
@@ -158,10 +179,8 @@
 .abMeta {
   display: grid;
   gap: 10px;
-  margin: 0 10px 10px;
-  padding: 16px 16px 14px;
-  border-radius: calc(var(--ab-r) - 8px);
-  background: #fff;
+  padding: 16px 20px 16px;
+  box-shadow: inset 0 1px 0 var(--line);
 }
 .abName {
   font-size: 22px;
