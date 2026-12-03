@@ -168,6 +168,8 @@ globalThis.fetch = async (url, init = {}) => {
   }
   // Stripe
   if (u === "https://api.stripe.com/v1/checkout/sessions" && method === "POST") {
+    // v67: ištrintas / kito režimo Stripe pirkėjas - Stripe atmeta sesiją
+    if (body.get("customer") === "cus_gone") return new Response(JSON.stringify({ error: { code: "resource_missing", param: "customer", message: "No such customer: 'cus_gone'" } }), { status: 400 });
     // v41: parduotuvės apmokėjimas (ui_mode elements) - client_secret; stripeElementsFail - imituojama Stripe klaida
     if (body.get("ui_mode") === "elements") {
       if (globalThis.stripeElementsFail) return new Response(JSON.stringify({ error: { message: "bad param" } }), { status: 400 });
@@ -289,6 +291,23 @@ calls.length = 0;
 let rs = await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" } } }));
 cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
 check(rs.status === 200 && cb.get("customer") === "cus_1" && db.profiles[0].stripe_customer === "cus_1" && /cus_test_old/.test(calls.find(c => c.url === "https://api.stripe.com/v1/customers")?.headers["Idempotency-Key"] || ""), "v39b checkout: pasenęs Stripe pirkėjas - sukuriamas naujas ir išsaugomas");
+// v67: greitis - pirkėjas be išsaugoto adreso: įsimintas Stripe klientas naudojamas iškart (be papildomo Stripe užklausimo);
+// pasenęs (Stripe atmeta sesiją) - sukuriamas naujas, išsaugomas ir sesija sukuriama iš naujo
+{
+  const addr = db.profiles[0].address;
+  db.profiles[0].address = null;
+  db.profiles[0].stripe_customer = "cus_1";
+  calls.length = 0;
+  rs = await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
+  const sess = calls.filter(c => c.url.endsWith("/checkout/sessions"));
+  check(rs.status === 200 && sess.length === 1 && sess[0].body.get("customer") === "cus_1" && !calls.some(c => c.url.startsWith("https://api.stripe.com/v1/customers")), "v67 checkout: įsimintas Stripe klientas be adreso - iškart sesija, be papildomų Stripe užklausimų");
+  db.profiles[0].stripe_customer = "cus_gone";
+  calls.length = 0;
+  rs = await shop.checkout(req(`${F}/checkout`, { token: "eyJ.user", body: { items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "omniva", locker: { zip: "55512", name: "Kauno paštomatas" } } } }));
+  const s2 = calls.filter(c => c.url.endsWith("/checkout/sessions"));
+  check(rs.status === 200 && s2.length === 2 && s2[1].body.get("customer") === "cus_1" && db.profiles[0].stripe_customer === "cus_1", "v67 checkout: pasenęs Stripe klientas - sukuriamas naujas, apmokėjimas nelūžta");
+  db.profiles[0].address = addr;
+}
 // v39c: dovanų pakavimas išjungtas administravime (settings.gift.on: false) - eilutės nėra, net jei naršyklė jį siunčia
 {
   const was = S.gift;

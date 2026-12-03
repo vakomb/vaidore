@@ -307,8 +307,9 @@ export function createShop(env) {
     if (!r.ok) throw Object.assign(new Error(d?.message || `DB ${r.status}`), { status: r.status });
     return d;
   }
-  async function loadShop() {
-    const [products, settings] = await Promise.all([db("products?select=*"), db("settings?select=data&id=eq.1")]);
+  // v67: apmokėjimui - tik reikalingi stulpeliai (be aprašymų, nuotraukų ir natų - mažiau duomenų, greičiau)
+  async function loadShop(cols = "*") {
+    const [products, settings] = await Promise.all([db(`products?select=${cols}`), db("settings?select=data&id=eq.1")]);
     const S = settings?.[0]?.data || {};
     return { S, BY_ID: new Map(products.filter(p => p.visible !== false).map(p => [p.id, p])) };
   }
@@ -374,11 +375,63 @@ export function createShop(env) {
   }
 
   // ── Apmokėjimas: krepšelis → Stripe Checkout ──────────
+  // v67: prisijungusio pirkėjo Stripe klientas - ruošiamas lygiagrečiai su katalogu ir nuolaidomis (ne po jų).
+  // Išsaugotas adresas - atnaujinamas Stripe (užpildomas apmokėjimo puslapyje); be adreso įsimintas klientas
+  // naudojamas iškart, be papildomo Stripe užklausimo (pasenęs - pakeičiamas, žr. checkout).
+  async function newCustomer(cu, stale) {
+    const c = await stripe("customers", {
+      method: "POST",
+      idem: `vd-cus-${cu.user.id}${stale ? `-${stale}` : ""}`,
+      params: { email: cu.user.email, name: cu.prof?.name || undefined, phone: cu.prof?.phone || undefined, shipping: cu.shipping, metadata: { user_id: cu.user.id } }
+    });
+    await db(`profiles?id=eq.${cu.user.id}`, { method: "PATCH", body: { stripe_customer: c.id } });
+    cu.cus = c.id;
+    cu.checked = true;
+    return c.id;
+  }
+  async function checkoutCustomer(req) {
+    const user = await userFrom(req).catch(() => null);
+    if (!user) return null;
+    const cu = { user, prof: null, shipping: undefined, cus: null, checked: false };
+    try {
+      const [prof] = (await db(`profiles?id=eq.${user.id}&select=*`)) || [];
+      cu.prof = prof || null;
+      const a = prof?.address;
+      cu.shipping =
+        a?.line1 && a?.city
+          ? { name: a.name || prof.name || user.email, phone: prof.phone || undefined, address: { line1: a.line1, line2: a.line2 || undefined, city: a.city, postal_code: a.postal || undefined, country: a.country || "LT" } }
+          : undefined;
+      // v39b: įsimintas pirkėjas gali būti iš kitos Stripe paskyros / režimo (test → live) - tada kuriamas naujas
+      let cus = prof?.stripe_customer || null;
+      const stale = cus;
+      if (cus && cu.shipping) {
+        try {
+          const c = await stripe(`customers/${cus}`, { method: "POST", params: { shipping: cu.shipping } });
+          if (c?.deleted) cus = null;
+          else cu.checked = true;
+        } catch (err) {
+          if (err.status === 404 || err.stripe?.code === "resource_missing") cus = null;
+          else throw err;
+        }
+      }
+      cu.cus = cus;
+      if (!cus) await newCustomer(cu, stale);
+    } catch (err) {
+      console.error("customer", err.message);
+      cu.cus = null;
+    }
+    return cu;
+  }
+  const badCustomer = err => err.stripe?.param === "customer" || err.stripe?.code === "resource_missing" || /no such customer/i.test(err.message || "");
+
   async function checkout(req) {
     const body = await req.json().catch(() => null);
     const lang = langOf(body?.lang);
     if (!env.STRIPE_SECRET_KEY) return fail(503, lang, "payments_off");
-    const { S, BY_ID } = await loadShop();
+    // v67: greičiau - katalogas, nuolaidos ir pirkėjas kraunami VIENU METU (anksčiau - vienas po kito)
+    const promosP = loadPromos();
+    const custP = checkoutCustomer(req);
+    const { S, BY_ID } = await loadShop("id,name,i18n,sizes,sample,stock,type,scent_id,visible");
     const DISC = S.discovery || null;
     const currency = S.currency || "eur";
     // v41c: Apple Pay / Google Pay mygtukai prekės puslapyje („product“ - perkama tik ta prekė) ir krepšeliuose („cart“) -
@@ -451,7 +504,7 @@ export function createShop(env) {
     const code = promoCode(body?.code);
     let promoInfo = { applied: [], freeShip: false, discount: 0 };
     {
-      const { promos, cats } = await loadPromos();
+      const { promos, cats } = await promosP;
       for (const m of meta) m.cats = cats.get(m.id) || [];
       if (code && !promos.some(p => p.code === code && promoLive(p, { codes: [code] }))) return fail(400, lang, "code_invalid");
       const pc = priceCart(meta, promos, { codes: code ? [code] : [] });
@@ -604,44 +657,15 @@ export function createShop(env) {
       params.shipping_address_collection = { allowed_countries: [cc] };
     }
     // Prisijungęs pirkėjas: užsakymas susiejamas su paskyra, Stripe įrašo jo el. paštą ir adresą
-    const user = await userFrom(req);
+    const cu = await custP;
+    const user = cu?.user || null;
     if (user) {
       metadata.user_id = user.id;
-      try {
-        const [prof] = (await db(`profiles?id=eq.${user.id}&select=*`)) || [];
-        let cus = prof?.stripe_customer;
-        const a = prof?.address;
-        const shipping =
-          a?.line1 && a?.city
-            ? { name: a.name || prof.name || user.email, phone: prof.phone || undefined, address: { line1: a.line1, line2: a.line2 || undefined, city: a.city, postal_code: a.postal || undefined, country: a.country || "LT" } }
-            : undefined;
-        // v39b: įsimintas pirkėjas gali būti iš kitos Stripe paskyros / režimo (test → live) - tada kuriamas naujas
-        const stale = cus;
-        if (cus) {
-          try {
-            const c = await stripe(`customers/${cus}`, shipping ? { method: "POST", params: { shipping } } : {});
-            if (c?.deleted) cus = null;
-          } catch (err) {
-            if (err.status === 404 || err.stripe?.code === "resource_missing") cus = null;
-            else throw err;
-          }
-        }
-        if (!cus) {
-          const c = await stripe("customers", {
-            method: "POST",
-            idem: `vd-cus-${user.id}${stale ? `-${stale}` : ""}`,
-            params: { email: user.email, name: prof?.name || undefined, phone: prof?.phone || undefined, shipping, metadata: { user_id: user.id } }
-          });
-          cus = c.id;
-          await db(`profiles?id=eq.${user.id}`, { method: "PATCH", body: { stripe_customer: cus } });
-        }
-        params.customer = cus;
+      if (cu.cus) {
+        params.customer = cu.cus;
         // customer_update.shipping - tik kai Stripe klausia pristatymo adreso (paštomatui - ne, kitaip Stripe atmeta sesiją)
         params.customer_update = { name: "auto", address: "auto", ...(params.shipping_address_collection ? { shipping: "auto" } : {}) };
-      } catch (err) {
-        console.error("customer", err.message);
-        params.customer_email = user.email;
-      }
+      } else params.customer_email = user.email;
     }
     // v41: apmokėjimas parduotuvėje (Stripe Elements) - ta pati sesija, tik be Stripe puslapio; nepavyko - Stripe puslapis
     if ((body?.ui === "elements" && P.inShop) || (express && P.express)) {
@@ -666,12 +690,16 @@ export function createShop(env) {
         // v42b: be name_collection (nauja API versija Stripe puslapyje dubliavo „Kontaktinė informacija“) - vardą duoda kortelė / piniginė
         data = await stripe("checkout/sessions", { method: "POST", params });
       } catch (err) {
-        // v39b: Stripe atmetė pirkėją (pvz. ištrintas) - apmokėjimas vis tiek vyksta, tik su el. paštu
-        if (!(params.customer && (err.stripe?.param === "customer" || err.stripe?.code === "resource_missing"))) throw err;
+        // v39b: Stripe atmetė pirkėją (pvz. ištrintas ar iš kito režimo) - sukuriamas naujas; nepavyko - apmokama tik su el. paštu
+        if (!(params.customer && badCustomer(err))) throw err;
         console.error("customer", err.message);
-        delete params.customer;
-        delete params.customer_update;
-        params.customer_email = user.email;
+        const fresh = cu.checked ? null : await newCustomer(cu, params.customer).catch(() => null);
+        if (fresh) params.customer = fresh;
+        else {
+          delete params.customer;
+          delete params.customer_update;
+          params.customer_email = user.email;
+        }
         data = await stripe("checkout/sessions", { method: "POST", params });
       }
       return json(200, { id: data.id, url: data.url });

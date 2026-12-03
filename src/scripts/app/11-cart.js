@@ -298,6 +298,7 @@ ${promoCodeHTML()}
 <div class="payBox"><button class="btn primary" id="payBtn">${glyph("lock")}${t("cart.pay")}</button>${xpSlotHTML("cart")}
 <p class="payNote">${glyph("card")}${t("cart.payNote")}</p></div></aside>`;
   xpCart(); // v41c: Apple Pay / Google Pay - visas krepšelis
+  prepCheckout(); // v67: Stripe sesija ruošiama iš anksto, kai viskas pasirinkta
 }
 // v40: pritaikytos nuolaidos suvestinėje (dovanos - eilutėse, ne čia)
 function discountRowsHTML(pc) {
@@ -361,6 +362,10 @@ function bindCart() {
   });
   $("#cartBtn").addEventListener("click", () => openMiniCart());
   const root = $("#cartRoot");
+  // v67: užvedus pelę ar palietus „Apmokėti saugiai“ - sesija pradedama kurti dar iki paspaudimo
+  const warm = e => e.target instanceof Element && e.target.closest("#payBtn") && prepCheckout(true);
+  root.addEventListener("pointerover", warm);
+  root.addEventListener("pointerdown", warm);
   root.addEventListener("click", e => {
     if (onCartClick(e)) return;
     const tx = e.target instanceof Element ? e.target : null;
@@ -487,6 +492,7 @@ function bindCart() {
     if (e.target.dataset?.lkText !== undefined) $("#lkErr")?.setAttribute("hidden", "");
     if (e.target.id === "shipPhone") {
       if (setShipPhone(e.target.value)) $("#shipPhoneBox")?.classList.remove("need");
+      prepCheckout();
       return;
     }
     if (e.target.id === "giftNote") {

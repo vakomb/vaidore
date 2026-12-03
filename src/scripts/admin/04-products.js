@@ -87,6 +87,10 @@ async function loadProducts(force = false) {
     sbRest("product_categories?select=product_id,category_id").catch(() => []),
     sbRest("categories?select=id,name&order=sort.asc").catch(() => [])
   ]);
+  // v66: sąrašas perpiešiamas tik jei duomenys tikrai pasikeitė (kitaip - nemirksi miniatiūros)
+  const sig = JSON.stringify([rows, links, cats]);
+  prodState.changed = sig !== prodState.sig;
+  prodState.sig = sig;
   prodState.rows = rows || [];
   prodState.cats = cats || [];
   prodState.pcats = new Map();
@@ -111,7 +115,7 @@ async function renderProducts(main, param, seq) {
       if (!cached) await loadProducts(true);
       if (stale(seq)) return;
       mountProductsList(list);
-      if (cached) loadProducts(true).then(() => !stale(seq) && paintProducts());
+      if (cached) loadProducts(true).then(() => !stale(seq) && prodState.changed && paintProducts());
     } else markCurrent(list, param ? `admin/kvapai/${param}` : "");
     if (!param) {
       detail.innerHTML = prodState.selecting ? selInspectorHTML() : detailEmpty("tag", "Pasirinkite produktą arba sukurkite naują");
@@ -125,7 +129,7 @@ async function renderProducts(main, param, seq) {
   hydrateIcons(main);
   if (prodState.rows.length) {
     mountProductsList(main);
-    loadProducts(true).then(() => !stale(seq) && paintProducts());
+    loadProducts(true).then(() => !stale(seq) && prodState.changed && paintProducts());
   } else {
     await loadProducts(true);
     if (stale(seq)) return;
@@ -574,6 +578,7 @@ async function selDo(k) {
     try {
       await runPool(ids, id => sbRest(`products?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }));
       prodState.rows = prodState.rows.filter(p => !ids.includes(p.id));
+      prodState.sig = "";
       setSelecting(false);
       await catalogChanged(`Ištrinta: ${nProducts(ids.length)}`);
     } catch (err) {
@@ -612,6 +617,7 @@ async function patchProduct(id, patch) {
   if (!row) throw new Error("Produktas nerastas arba neturite teisių");
   const i = prodState.rows.findIndex(p => p.id === id);
   if (i >= 0) prodState.rows[i] = row;
+  prodState.sig = "";
   return row;
 }
 // Greiti veiksmai sąraše: likutis (langas), rodyti / slėpti (iškart, su „Atšaukti“), pažymėti, atidaryti parduotuvėje
@@ -1225,6 +1231,7 @@ async function saveProduct(ed, form) {
   const i = prodState.rows.findIndex(x => x.id === saved.id);
   if (i >= 0) prodState.rows[i] = saved;
   else prodState.rows.push(saved);
+  prodState.sig = "";
   paintProducts();
   await catalogChanged(ed.isNew ? "Produktas sukurtas" : "Išsaugota");
   if (wasStock === 0 && saved.stock !== 0) offerRestockNotify(saved);
@@ -1241,6 +1248,7 @@ async function deleteProduct(p) {
     await sbRest(`products?id=eq.${encodeURIComponent(p.id)}`, { method: "DELETE" });
     A.dirty = false;
     prodState.rows = prodState.rows.filter(x => x.id !== p.id);
+    prodState.sig = "";
     paintProducts();
     await catalogChanged("Produktas ištrintas");
     navigate("admin/kvapai", { replace: true });
