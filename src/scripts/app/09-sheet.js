@@ -76,7 +76,9 @@ function sheetHeadHTML(title) {
   return `<header class="sheetHead"><span></span><h2 id="sheetTitle">${esc(title)}</h2><button class="roundBtn" type="button" data-sheet-close aria-label="${t("common.close")}">${glyph("x")}</button></header>`;
 }
 // openSheet({ title?, html, wide?, onClose? }) - html be antraštės, jei title nenurodytas
-function openSheet({ title, html, wide = false, onClose = null }) {
+// tall (v57) - paieškos langai (šalis, paštomatas): pastovaus aukščio, paieška prilipusi viršuje, rezultatai - nuo viršaus
+// žemyn; telefone atidarius klaviatūrą lango apačia pakyla virš jos (--kb), todėl sąrašas matomas visas
+function openSheet({ title, html, wide = false, tall = false, onClose = null }) {
   const old = $("#sheetBody");
   const body = old.cloneNode(false); // naujas mazgas - seni klausytojai nelieka
   old.replaceWith(body);
@@ -85,9 +87,20 @@ function openSheet({ title, html, wide = false, onClose = null }) {
   hydrateIcons(body);
   const sheet = $("#sheet");
   sheet.classList.toggle("wide", wide);
+  sheet.classList.toggle("tall", tall);
   sheet.style.transform = "";
+  syncKb();
   showOverlay("sheet", { onClose });
+  if (tall) requestAnimationFrame(() => sheet.style.setProperty("--shH", `${$(".sheetHead", body)?.offsetHeight || 0}px`));
 }
+// Klaviatūros aukštis telefone (iOS / Android): kiek ekrano apačios uždengta - visualViewport
+const VV = window.visualViewport;
+function syncKb() {
+  const kb = VV ? Math.max(0, Math.round(innerHeight - VV.height - VV.offsetTop)) : 0;
+  $("#sheet")?.style.setProperty("--kb", `${kb > 60 ? kb : 0}px`);
+}
+VV?.addEventListener("resize", syncKb);
+VV?.addEventListener("scroll", syncKb);
 const closeSheet = closeOverlay;
 function sheetOpen() {
   return overlay.kind === "sheet";

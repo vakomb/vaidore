@@ -501,6 +501,39 @@
   -webkit-overflow-scrolling: touch;
   padding-bottom: calc(var(--safeB) + 22px);
 }
+/* v57: paieškos langas (šalis, paštomatas) - pastovaus aukščio, paieška prilipusi po antrašte, rezultatai nuo viršaus;
+   atidarius klaviatūrą lango apačia - virš jos (--kb iš visualViewport, 09-sheet.js), viršus lieka vietoje */
+.sheet.tall {
+  height: calc(100dvh - var(--safeT) - 10px - var(--kb, 0px));
+  margin-bottom: var(--kb, 0px);
+  transition: height 0.18s ease, margin-bottom 0.18s ease;
+}
+.sheet.tall .sheetBody {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.sheet.tall:has(.sheetSearch) .sheetHead {
+  box-shadow: none;
+}
+.sheetSearch {
+  position: sticky;
+  top: var(--shH, 68px);
+  z-index: 1;
+  margin: -16px -20px 0;
+  padding: 12px 20px 12px;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--line);
+}
+.sheet .sheetSearch .search {
+  margin-bottom: 0;
+}
+.sheet .sheetSearch .btn {
+  margin-top: 10px;
+}
+.sheetSearch + .group,
+.sheetSearch + .lkList {
+  margin-top: 12px;
+}
 .sheetHead {
   position: sticky;
   top: 0;

@@ -175,6 +175,10 @@
   .backdrop.closing .sheet {
     animation: vdModalOut 0.2s ease both;
   }
+  .sheet.tall {
+    height: min(720px, calc(100dvh - 48px));
+    margin-bottom: 0;
+  }
   .grabber {
     display: none;
   }

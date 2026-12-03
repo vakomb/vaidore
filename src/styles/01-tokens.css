@@ -134,6 +134,12 @@
   --caps: 0.08em; /* didžiųjų raidžių tarpai (juostos, pavadinimai) */
   --green: #047857;
   --amber: #b45309;
+  /* v57: atsiliepimai - žvaigždutės, pasiskirstymo juostos, avataras */
+  --star: #f2b705;
+  --star-off: #d6d6d6;
+  --rev-bar: #111111;
+  --rev-bar-bg: #ececec;
+  --rev-ava: #111111;
   --red: #be123c;
   --pink: #db2777;
 

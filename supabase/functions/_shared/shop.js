@@ -79,6 +79,14 @@ export const TXT = {
     stripe_error: "Stripe klaida",
     stripe_unreachable: "Stripe nepasiekiamas",
     code_invalid: "Tokio nuolaidos kodo nėra arba jis nebegalioja",
+    review_product: "Prekė nerasta - atnaujinkite puslapį",
+    review_rating: "Pasirinkite įvertinimą žvaigždutėmis",
+    review_name: "Įrašykite vardą",
+    review_short: "Parašykite bent kelis žodžius (ne mažiau 10 ženklų)",
+    review_email: "Patikrinkite el. pašto adresą",
+    review_links: "Atsiliepime negali būti nuorodų",
+    review_wait: "Per greitai - palaukite akimirką ir bandykite dar kartą",
+    review_limit: "Per daug atsiliepimų per trumpą laiką - pabandykite vėliau",
     gift_invalid: "Dovana krepšelyje nebegalioja - atnaujinkite krepšelį",
     giftItem: "Dovana",
     wasPrice: "Buvo {sum}",
@@ -155,6 +163,14 @@ export const TXT = {
     stripe_error: "Payment error",
     stripe_unreachable: "Payment service unavailable",
     code_invalid: "This discount code doesn't exist or has expired",
+    review_product: "Product not found - please refresh the page",
+    review_rating: "Please choose a star rating",
+    review_name: "Please enter your name",
+    review_short: "Please write a few words (at least 10 characters)",
+    review_email: "Please check your email address",
+    review_links: "Reviews can't contain links",
+    review_wait: "Too fast - please wait a moment and try again",
+    review_limit: "Too many reviews in a short time - please try again later",
     gift_invalid: "The gift in your bag is no longer valid - please refresh your bag",
     giftItem: "Gift",
     wasPrice: "Was {sum}",
@@ -1137,6 +1153,95 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     return json(200, { ok: true, sent, total: list.length });
   }
 
+  // ── v57: atsiliepimai - rašyti gali visi (svečiai ir prisijungę), skelbiama tik po peržiūros administravime ──
+  // Apsauga nuo šlamšto: paslėptas laukas (hp), per greitas pateikimas (ms), nuorodos tekste, riba pagal IP (maiša, ne
+  // pats adresas) - 5 per valandą, 20 per parą; tas pats tekstas tai pačiai prekei - neįrašomas antrą kartą.
+  // „Patvirtintas pirkėjas“ - automatiškai, jei rastas apmokėtas užsakymas su šia preke (prisijungusio paskyra / el. paštas
+  // arba svečio nurodytas el. paštas); administratorius gali pakeisti. Svečiui atsakyme to nesakome (kad per formą nebūtų
+  // galima sužinoti, ką pirko kitas žmogus). El. paštas ir IP maiša - atskiroje lentelėje review_private (mato tik administratorius).
+  const REVIEW_PAID = "(paid,packed,shipped,delivered)";
+  const ilikeExact = v => encodeURIComponent(String(v).replace(/[\\%_]/g, m => `\\${m}`));
+  async function ipHash(req) {
+    const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+    if (!ip) return null;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`vd-review:${SECRET.slice(-16)}:${ip}`));
+    return [...new Uint8Array(buf)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function review(req) {
+    const body = (await req.json().catch(() => null)) || {};
+    const lang = langOf(body.lang);
+    if (String(body.hp || "").trim()) return json(200, { ok: true }); // robotas - tyliai, nieko neįrašome
+    const ms = Number(body.ms);
+    if (Number.isFinite(ms) && ms >= 0 && ms < 2500) return fail(429, lang, "review_wait");
+    const { S, BY_ID } = await loadShop();
+    const pid = String(body.product_id || "");
+    const p = BY_ID.get(pid);
+    if (!p) return fail(404, lang, "review_product");
+    const rating = Math.round(Number(body.rating));
+    if (!(rating >= 1 && rating <= 5)) return fail(400, lang, "review_rating");
+    const name = plain(clean(body.name, 60));
+    if (!name) return fail(400, lang, "review_name");
+    const text = plain(
+      String(body.text ?? "")
+        .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim()
+    ).slice(0, 1200);
+    if (text.length < 10) return fail(400, lang, "review_short");
+    if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|xyz|top|info|biz|io|link)\b)/i.test(`${name} ${text}`)) return fail(400, lang, "review_links");
+    const email = clean(body.email, 254).toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail(400, lang, "review_email");
+    const user = await userFrom(req);
+    const ip = await ipHash(req);
+    if (ip) {
+      const since = h => new Date(Date.now() - h * 3600e3).toISOString();
+      const [hour, day] = await Promise.all([
+        db(`review_private?select=review_id&ip_hash=eq.${ip}&created_at=gte.${encodeURIComponent(since(1))}`).catch(() => []),
+        db(`review_private?select=review_id&ip_hash=eq.${ip}&created_at=gte.${encodeURIComponent(since(24))}`).catch(() => [])
+      ]);
+      if ((hour?.length || 0) >= 5 || (day?.length || 0) >= 20) return fail(429, lang, "review_limit");
+    }
+    // Tas pats tekstas tai pačiai prekei (dvigubas paspaudimas, pakartotinis siuntimas) - jau yra
+    const dup = await db(`reviews?select=id&product_id=eq.${encodeURIComponent(pid)}&text=eq.${encodeURIComponent(text)}&limit=1`).catch(() => []);
+    if (dup?.length) return json(200, { ok: true, duplicate: true });
+    // Apmokėtas užsakymas su šia preke → „Patvirtintas pirkėjas“
+    const mail = user?.email_confirmed_at || user?.confirmed_at ? String(user.email || "").toLowerCase() : "";
+    const who = [user ? `user_id.eq.${user.id}` : "", mail ? `email.ilike.${ilikeExact(mail)}` : "", email && email !== mail ? `email.ilike.${ilikeExact(email)}` : ""].filter(Boolean);
+    let order = null;
+    if (who.length)
+      order =
+        (
+          await db(`orders?select=id&status=in.${REVIEW_PAID}&product_ids=cs.${encodeURIComponent(`{"${pid}"}`)}&or=(${who.join(",")})&order=created_at.desc&limit=1`).catch(() => [])
+        )?.[0] || null;
+    const row = (
+      await db("reviews", {
+        method: "POST",
+        body: { product_id: pid, user_id: user?.id || null, name, text, rating, status: "pending", verified: !!order, order_id: order?.id || null, lang },
+        prefer: "return=representation"
+      })
+    )?.[0];
+    if (!row) throw new Error("review insert");
+    await db("review_private", { method: "POST", body: { review_id: row.id, email: email || (user?.email ? String(user.email).toLowerCase() : null), ip_hash: ip } }).catch(err =>
+      console.error("review_private", err.message)
+    );
+    // Laiškas savininkui - naujas atsiliepimas laukia peržiūros
+    const to = env.ORDER_EMAIL_TO || S.company?.email;
+    if (to)
+      await sendMail({
+        to,
+        subject: `Naujas atsiliepimas ${"★".repeat(rating)}${"☆".repeat(5 - rating)} - ${plain(p.name)}`,
+        html: wrapMail(`<h2 style="margin:0 0 8px">Naujas atsiliepimas laukia peržiūros</h2>
+<p><b>${escHtml(p.name)}</b> · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}${order ? " · patvirtintas pirkėjas (rastas užsakymas)" : ""}</p>
+<blockquote style="margin:12px 0;padding:12px 16px;border-left:3px solid #000;background:#f6f6f6">${escHtml(text).replace(/\n/g, "<br />")}</blockquote>
+<p>${escHtml(name)}${email || user?.email ? ` · ${escHtml(email || user.email)}` : ""}${lang === "en" ? " · parašyta angliškai" : ""}</p>
+${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
+        idem: `vd-review-${row.id}`,
+        replyTo: email || user?.email || undefined
+      }).catch(() => false);
+    return json(200, { ok: true, ...(user ? { verified: !!order } : {}) });
+  }
+
   // ── Paskyra: ištrynimas (BDAR) ─────────────────────────
   // ── v40: nuolaidos kodas (krepšelyje) - grąžina nuolaidą, jei kodas galioja (kodų sąrašas viešai nematomas) ──
   async function promo(req) {
@@ -1161,7 +1266,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     return json(200, { ok: true });
   }
 
-  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, ensureCredit, recordOrder };
+  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, review, ensureCredit, recordOrder };
 }
 
 // Stripe-Signature „t=…,v1=…“: HMAC-SHA256(secret, `${t}.${neapdorotas tekstas}`), ±5 min. Web Crypto - veikia Deno ir Node.

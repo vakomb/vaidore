@@ -195,43 +195,6 @@ ${o.credit_code ? `<p class="oMeta">${t("acc.sampleCode")}: <b>${esc(o.credit_co
     )
     .join("")}</div>`;
 }
-function openReviewForm(productId) {
-  const p = BY_ID.get(productId);
-  let rating = 5;
-  openSheet({
-    title: t("review.title"),
-    html: `<form class="sheetPad reviewForm" novalidate><p class="notifyLead">${t("review.lead", { name: `<b>${esc(L(p, "name"))}</b>` })}</p>
-<div class="rateRow" role="radiogroup" aria-label="${t("review.rating")}">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" data-rate="${n}" aria-checked="${n === rating}" aria-label="${t("reviews.stars", { r: n })}">★</button>`).join("")}</div>
-<label class="field"><span>${t("review.name")}</span><input name="name" maxlength="60" required value="${esc((auth.profile?.name || "").split(" ").map((w, i) => (i ? `${w[0] || ""}.` : w)).join(" "))}" /></label>
-<label class="field"><span>${t("review.text")}</span><textarea name="text" minlength="10" maxlength="1200" required placeholder="${t("review.ph")}"></textarea></label>
-<p class="formErr" role="alert" hidden></p><button class="btn primary block" type="submit">${t("common.send")}</button></form>`
-  });
-  const form = $("#sheetBody form");
-  const paint = () => $$("[data-rate]", form).forEach(b => b.setAttribute("aria-checked", String(Number(b.dataset.rate) <= rating)));
-  paint();
-  form.addEventListener("click", e => {
-    const b = e.target instanceof Element && e.target.closest("[data-rate]");
-    if (b) {
-      rating = Number(b.dataset.rate);
-      paint();
-    }
-  });
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
-    const err = $(".formErr", form);
-    const f = Object.fromEntries(new FormData(form));
-    if (!f.name.trim() || f.text.trim().length < 10) return ((err.textContent = t("review.short")), (err.hidden = false));
-    try {
-      await sbRest("reviews", { method: "POST", body: { product_id: p.id, user_id: auth.user.id, name: f.name.trim(), text: f.text.trim(), rating } });
-      closeSheet();
-      toast(t("review.thanks"), { icon: "check", ms: 3600 });
-    } catch (ex) {
-      err.textContent = ex.status === 403 || /row-level/i.test(ex.message) ? t("review.onlyBought") : ex.message;
-      err.hidden = false;
-    }
-  });
-}
-
 // ── Profilis, pristatymas, kodai, nustatymai ───────────
 function accProfile(body) {
   const p = auth.profile || {};

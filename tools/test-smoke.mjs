@@ -1031,6 +1031,28 @@ async function run(viewport) {
     "natos: nuotrauka iš natų bibliotekos (Vanilė)"
   );
   check(await until(async () => (await v.page.locator("[data-pd-reviews]").isVisible()) && (await v.page.locator("[data-pd-reviews]").textContent()).includes("Ona K.")), "kvapo atsiliepimai");
+  // v57: atsiliepimai - suvestinė (vidurkis, pasiskirstymas), rašyti gali visi (svečias), laukia peržiūros
+  check(
+    (await v.page.locator("#pdReviews .revTop .revAvg").count()) === 1 && (await v.page.locator("#pdReviews .revDist li").count()) === 5 && (await v.page.locator("#pdReviews [data-write-review]").count()) === 1,
+    "v57: atsiliepimų suvestinė - vidurkis, pasiskirstymas 5-1, „Rašyti atsiliepimą“"
+  );
+  await v.page.click("#pdReviews [data-write-review]");
+  await v.page.waitForSelector("#sheetBody .reviewForm");
+  await v.page.click("#sheetBody .reviewForm button[type=submit]");
+  check(await until(async () => (await v.page.locator("#sheetBody .formErr").textContent()).length > 3), "v57: be žvaigždučių - klaida, neišsiųsta");
+  await v.page.click('#sheetBody [data-rate="4"]');
+  await v.page.fill("#sheetBody textarea[name=text]", "Labai malonus ir ilgai išliekantis kvapas.");
+  await v.page.fill("#sheetBody input[name=name]", "Testas Testauskas");
+  await v.page.click("#sheetBody .reviewForm button[type=submit]");
+  check(
+    (await until(() => v.sb.db.reviews.some(r => r.product_id === "vanor" && r.rating === 4 && r.status === "pending" && r.verified === false))) &&
+      (await until(() => v.page.locator("#sheetBody .revDone").isVisible())) &&
+      v.sb.db.review_private.some(x => x.email === null),
+    "v57: svečias parašė atsiliepimą - laukia peržiūros, padėka lange"
+  );
+  await v.page.click("#sheetBody .revDone [data-sheet-close]");
+  await v.page.waitForSelector("#backdrop", { state: "hidden" });
+  check((await v.page.locator("#pdReviews .revSent").count()) === 1, "v57: prekės puslapyje - „bus paskelbtas po peržiūros“ vietoj mygtuko");
   check(
     await v.page.evaluate(() => {
       const r = document.querySelector("#productRoot .pdPriceRow .pdRate");
@@ -1045,6 +1067,16 @@ async function run(viewport) {
   check((await v.page.locator('#shopGrid .card:has(a[href="kvepalai/vanor"]) .cardRate .stars').count()) === 1, "kortelė: žvaigždutės iš tikrų atsiliepimų");
   await open(v.page, `${B}kvepalai/safrane`);
   check((await v.page.locator("#productRoot .pdPrice s").count()) === 1, "akcija kvapo puslapyje: sena kaina");
+  check(
+    await v.page.evaluate(() => {
+      const was = document.querySelector("#productRoot .pdPriceRow .pdWas")?.getBoundingClientRect();
+      const now = document.querySelector("#productRoot .pdPriceRow .pdNow")?.getBoundingClientRect();
+      const off = document.querySelector("#productRoot .pdWas .pdOff")?.textContent || "";
+      return !!was && !!now && was.bottom <= now.top + 2 && /^-\d+\u00a0%$/.test(off) && !!document.querySelector("#productRoot .pdNow .pdVat");
+    }),
+    "v57: akcija - sena kaina ir „-N %“ VIRŠ dabartinės, „Su PVM“ šalia kainos"
+  );
+  check((await v.page.locator("#pdReviews .revNone [data-write-review]").count()) === 1, "v57: be atsiliepimų - „Būkite pirmi“ ir „Rašyti atsiliepimą“");
   const txt = v.page.locator("#productRoot [data-pd-text]");
   const txtH = () => txt.evaluate(el => el.getBoundingClientRect().height);
   const t0 = await txtH();
@@ -1224,6 +1256,15 @@ await run({ width: 1440, height: 900 });
     await page.waitForSelector('#sheetBody [data-cc="DE"]');
     await page.fill("#ccQ", "germ");
     const ccVisible = await page.locator("#sheetBody [data-cc]:visible").count();
+    // v57: paieškos langas - pastovaus aukščio, rasta šalis iškart po paieška (nuo viršaus, ne lango apačioje)
+    check(
+      await page.evaluate(() => {
+        const q = document.querySelector("#sheetBody .sheetSearch")?.getBoundingClientRect();
+        const row = [...document.querySelectorAll("#sheetBody [data-cc]")].find(b => !b.hidden)?.getBoundingClientRect();
+        return document.querySelector("#sheet").classList.contains("tall") && !!q && !!row && row.top - q.bottom >= 0 && row.top - q.bottom < 40;
+      }),
+      `EN ${tag}: šalies paieška - rezultatas iškart po paieškos lauku (nuo viršaus)`
+    );
     await page.click('#sheetBody [data-cc="DE"]');
     await page.waitForTimeout(250);
     // v42c: būdas nepasirenkamas pats - pirmiausia „Kurjeris“, tada vežėjai

@@ -220,24 +220,6 @@
 .oActs {
   margin-top: 12px;
 }
-.rateRow {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 14px;
-}
-.rateRow button {
-  font-size: 30px;
-  line-height: 1;
-  color: var(--line2);
-  transition: transform 0.3s var(--spring), color 0.15s ease;
-}
-.rateRow button[aria-checked="true"] {
-  color: var(--amber);
-}
-.rateRow button:active {
-  transform: scale(0.85);
-}
-
 /* Pagalba ir Apie mus */
 .infoGrid {
   display: block;

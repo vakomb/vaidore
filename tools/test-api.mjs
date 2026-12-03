@@ -40,7 +40,9 @@ const db = {
   profiles: [{ id: "u1", email: "ona@example.com", name: "Ona Onaitė", phone: "+37060000000", address: { name: "Ona", line1: "Gedimino pr. 1", city: "Vilnius", postal: "01103", country: "LT" }, stripe_customer: null }],
   orders: [],
   promotions: [],
-  restock: [{ id: "r1", product_id: "arven", email: "laukia@example.com", notified: false }]
+  restock: [{ id: "r1", product_id: "arven", email: "laukia@example.com", notified: false }],
+  reviews: [],
+  review_private: []
 };
 const users = { "eyJ.user": { id: "u1", email: "ona@example.com" }, "eyJ.admin": { id: "a1", email: "vakomb@gmail.com" } };
 const calls = [];
@@ -99,6 +101,38 @@ globalThis.fetch = async (url, init = {}) => {
   if (u === `${SBU}/rest/v1/rpc/vd_refund_order`) {
     db.orders[0].status = "refunded";
     return ok(true);
+  }
+  // v57: atsiliepimai - užsakymo paieška (patvirtintas pirkėjas), įrašai, privatūs duomenys (riba pagal IP)
+  if (u.startsWith(`${SBU}/rest/v1/orders?select=id&status=in.`)) {
+    const q = decodeURIComponent(u);
+    const pid = q.match(/product_ids=cs\.\{"([^"]+)"\}/)?.[1];
+    const conds = (q.match(/or=\((.*)\)/)?.[1] || "").split(",");
+    const hit = o =>
+      conds.some(c => {
+        const [k, , ...v] = c.split(".");
+        const val = v.join(".").replace(/\\(.)/g, "$1");
+        return k === "user_id" ? o.user_id === val : k === "email" ? String(o.email).toLowerCase() === val : false;
+      });
+    return ok(db.orders.filter(o => ["paid", "packed", "shipped", "delivered"].includes(o.status) && (o.product_ids || []).includes(pid) && hit(o)).map(o => ({ id: o.id })));
+  }
+  if (u.startsWith(`${SBU}/rest/v1/reviews`)) {
+    if (method === "POST") {
+      const row = { id: `rv${db.reviews.length + 1}`, created_at: new Date().toISOString(), ...body };
+      db.reviews.push(row);
+      return ok([row]);
+    }
+    const q = decodeURIComponent(u);
+    const text = q.match(/text=eq\.(.*?)&limit/s)?.[1];
+    const pid = q.match(/product_id=eq\.([^&]+)/)?.[1];
+    return ok(db.reviews.filter(r => r.product_id === pid && r.text === text).map(r => ({ id: r.id })));
+  }
+  if (u.startsWith(`${SBU}/rest/v1/review_private`)) {
+    if (method === "POST") {
+      db.review_private.push({ created_at: new Date().toISOString(), ...body });
+      return new Response(null, { status: 201 });
+    }
+    const ip = u.match(/ip_hash=eq\.([^&]+)/)?.[1];
+    return ok(db.review_private.filter(x => x.ip_hash === ip).map(x => ({ review_id: x.review_id })));
   }
   if (u.startsWith(`${SBU}/rest/v1/orders`)) {
     if (method === "PATCH") {
@@ -591,6 +625,56 @@ check(r.status === 400, "admin: importo veiksmo nebėra");
   await shop.orderInfo(req(`${F}/order?s=${session.id}`, { method: "GET" }));
   check(used1.length === 1 && used1[0].body.ids.join() === "kvapo-rinkinys,dovana" && !calls.some(c => c.url.endsWith("/rpc/vd_promo_used")), "užsakymas: nuolaidų panaudojimai pažymimi vieną kartą");
   Object.assign(session, keep);
+}
+
+// ── v57: atsiliepimai - rašyti gali visi; apsauga nuo šlamšto; „Patvirtintas pirkėjas“ pagal užsakymą ──
+{
+  const rv = (body, opt = {}) => shop.review(req(`${F}/review`, { body: { lang: "lt", ms: 9000, ...body }, ...opt }));
+  const base = { product_id: "arven", rating: 5, name: "Ona Onaitė", text: "Labai gražus ir ilgai išliekantis kvapas." };
+  const n0 = db.reviews.length;
+  r = await res(await rv({ ...base, hp: "http://spam" }));
+  check(r.status === 200 && db.reviews.length === n0, "atsiliepimas: paslėptas laukas užpildytas (robotas) - tyliai neįrašomas");
+  r = await res(await rv({ ...base, ms: 600 }));
+  check(r.status === 429 && r.body.code === "review_wait", "atsiliepimas: per greitai pateikta forma - atmetama");
+  r = await res(await rv({ ...base, rating: 0 }));
+  check(r.status === 400 && r.body.code === "review_rating", "atsiliepimas: be įvertinimo - klaida");
+  r = await res(await rv({ ...base, text: "trumpai" }));
+  check(r.status === 400 && r.body.code === "review_short", "atsiliepimas: per trumpas tekstas - klaida");
+  r = await res(await rv({ ...base, text: "Pigiau rasite https://spam.example čia!!" }));
+  check(r.status === 400 && r.body.code === "review_links", "atsiliepimas: nuorodos tekste - atmetama");
+  r = await res(await rv({ ...base, product_id: "nera-tokios" }));
+  check(r.status === 404 && r.body.code === "review_product", "atsiliepimas: nežinoma prekė - 404");
+  r = await res(await rv({ ...base, text: "Very nice and long lasting scent!", lang: "en", rating: 9 }));
+  check(r.status === 400 && /star rating/.test(r.body.error), "atsiliepimas: klaida pirkėjo kalba (EN)");
+  calls.length = 0;
+  r = await res(await rv(base, { headers: { "x-forwarded-for": "10.0.0.1" } }));
+  const g = db.reviews.at(-1);
+  const mail = calls.find(c => c.url.includes("api.resend.com"));
+  check(
+    r.status === 200 && !("verified" in r.body) && g?.status === "pending" && g.verified === false && g.user_id === null && g.order_id === null && g.lang === "lt" && db.review_private.at(-1).ip_hash?.length === 32,
+    "atsiliepimas: svečias be užsakymo - įrašytas, laukia peržiūros, nepatvirtintas; IP - tik maiša"
+  );
+  check(!!mail && /Naujas atsiliepimas/.test(mail.body.subject) && /admin\/atsiliepimai/.test(mail.body.html), "atsiliepimas: laiškas savininkui su nuoroda į administravimą");
+  r = await res(await rv(base, { headers: { "x-forwarded-for": "10.0.0.1" } }));
+  check(r.status === 200 && r.body.duplicate && db.reviews.length === n0 + 1, "atsiliepimas: tas pats tekstas antrą kartą - neįrašomas");
+  // Prisijungęs pirkėjas su apmokėtu užsakymu (ta prekė) - patvirtintas automatiškai
+  db.orders.push({ id: "o-rev", ref: "REV1", status: "delivered", user_id: "u1", email: "Ona@Example.com", product_ids: ["noirelle", "arven"] });
+  r = await res(await rv({ ...base, product_id: "noirelle", text: "Nuostabus kvapas visai dienai, rekomenduoju." }, { token: "eyJ.user" }));
+  const u1 = db.reviews.at(-1);
+  check(r.status === 200 && r.body.verified === true && u1.verified && !!u1.order_id && u1.user_id === "u1", "atsiliepimas: prisijungęs su užsakymu - „Patvirtintas pirkėjas“ automatiškai");
+  // Svečias su el. paštu iš užsakymo - patvirtintas, bet atsakyme to nesakome (kitaip būtų galima sužinoti, ką pirko kitas)
+  r = await res(await rv({ ...base, text: "Puikus, jau perku antrą kartą!", email: "ona@example.com" }));
+  const g2 = db.reviews.at(-1);
+  check(r.status === 200 && !("verified" in r.body) && g2.verified === true && db.review_private.at(-1).email === "ona@example.com", "atsiliepimas: svečias su pirkimo el. paštu - patvirtintas, atsakymas to neatskleidžia");
+  r = await res(await rv({ ...base, text: "Kitas tekstas apie kvapą 1", email: "ne@pastas" }));
+  check(r.status === 400 && r.body.code === "review_email", "atsiliepimas: neteisingas el. paštas - klaida");
+  // Riba pagal IP: 5 per valandą
+  for (let i = 0; i < 4; i++) await rv({ ...base, text: `Dar vienas atsiliepimas numeris ${i}` }, { headers: { "x-forwarded-for": "10.0.0.9" } });
+  r = await res(await rv({ ...base, text: "Penktas atsiliepimas iš to paties IP" }, { headers: { "x-forwarded-for": "10.0.0.9" } }));
+  check(r.status === 200, "atsiliepimas: 5-as per valandą iš to paties IP - priimamas");
+  r = await res(await rv({ ...base, text: "Šeštas atsiliepimas iš to paties IP" }, { headers: { "x-forwarded-for": "10.0.0.9" } }));
+  check(r.status === 429 && r.body.code === "review_limit", "atsiliepimas: 6-as per valandą iš to paties IP - riba");
+  db.orders.pop();
 }
 
 // ── account ──

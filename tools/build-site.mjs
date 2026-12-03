@@ -402,7 +402,7 @@ const TX = {
     sale: "Didžiausios nuolaidos",
     saleNone: () => `Kvepalų nuolaidos ${S.shop}. Nuolaidas skelbiame naujienlaiškyje.`,
     reviews: "Atsiliepimai",
-    reviewsDesc: () => `Tikri ${S.shop} pirkėjų atsiliepimai - rašo tik pirkę.`,
+    reviewsDesc: () => `Tikri ${S.shop} pirkėjų atsiliepimai ir įvertinimai - skelbiami po peržiūros, nieko neredaguojame.`,
     biz: "Verslui - kvepalai įmonių dovanoms",
     bizDesc: "Kvepalai ir mėginukų rinkiniai įmonių dovanoms, renginiams ir partneriams. Pasiūlymas per 1 d. d.",
     news: "Naujienlaiškis",
@@ -445,7 +445,7 @@ const TX = {
     sale: "Best offers",
     saleNone: () => `Perfume offers at ${S.shop}. We announce offers in our newsletter.`,
     reviews: "Reviews",
-    reviewsDesc: () => `Genuine ${S.shop} customer reviews - written only by verified buyers.`,
+    reviewsDesc: () => `Genuine ${S.shop} customer reviews and ratings - published after moderation, never edited.`,
     biz: "Business - perfume for corporate gifts",
     bizDesc: "Perfume and sample sets for corporate gifts, events and partners. A quote within 1 business day.",
     news: "Newsletter",
@@ -626,6 +626,13 @@ const newest = list => list.reduce((m, p) => (p.updated && p.updated > m ? p.upd
 const sizeTxt = s => (s.unit === "vnt" ? "" : `${s.ml} ${s.unit || "ml"}`);
 const priced = p => (p.sizes || []).filter(s => Number(s.price) > 0);
 // Meta aprašymas - iki ~160 ženklų (tiek rodo Google), nukerpama ties žodžiu
+// v57: atsiliepimo autorius - vardas ir pavardės raidė („Julius Pauliukonis“ → „Julius P.“), kaip parduotuvėje
+const shortPerson = n => {
+  const w = String(n || "").trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return w[0] || "";
+  const last = w[w.length - 1];
+  return /^\p{L}\.?$/u.test(last) ? `${w[0]} ${last.replace(/\.?$/, ".")}` : `${w[0]} ${last[0].toUpperCase()}.`;
+};
 const clip = (s, n = 160) => {
   s = String(s || "").replace(/\s+/g, " ").trim();
   if (s.length <= n) return s;
@@ -894,7 +901,7 @@ for (const p0 of products)
     if (reviews.length)
       product.review = reviews.slice(0, 10).map(r => ({
         "@type": "Review",
-        author: { "@type": "Person", name: r.name },
+        author: { "@type": "Person", name: shortPerson(r.name) },
         reviewBody: r.text,
         ...(r.date ? { datePublished: r.date } : {}),
         ...(r.rating ? { reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 } } : {})
@@ -978,7 +985,7 @@ infoPage("atsiliepimai.html", "atsiliepimai", (lang, C, X) => {
     body: all.length
       ? `<ul>${all
           .slice(0, 30)
-          .map(r => `<li><blockquote>${esc(r.text)}</blockquote><p>${esc(r.name)}${r.rating ? ` - ${r.rating}/5` : ""} · <a href="${esc(hrefOf(lang, prodRoute(r.p)))}">${esc(r.p.name)}</a></p></li>`)
+          .map(r => `<li><blockquote>${esc(r.text)}</blockquote><p>${esc(shortPerson(r.name))}${r.rating ? ` - ${r.rating}/5` : ""} · <a href="${esc(hrefOf(lang, prodRoute(r.p)))}">${esc(r.p.name)}</a></p></li>`)
           .join("")}</ul>`
       : ""
   };

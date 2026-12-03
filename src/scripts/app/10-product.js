@@ -70,9 +70,13 @@ function sampleNoteHTML() {
 }
 // Kaina (v49) - iškart po pavadinimu ir originalu (telefone - po nuotrauka), virš aprašymo; akcijos atveju - sena kaina
 // perbraukta šalia naujos
+// v57: su nuolaida - sena kaina perbraukta ir „-N %“ VIRŠ dabartinės (ne šalia), kad dešinėje tilptų įvertinimas;
+// dabartinė kaina ir „Su PVM“ - vienoje eilutėje
 function priceBlockHTML(p, ml) {
   const was = wasOf(p, ml);
-  return `<b class="money${was ? " sale" : ""}" data-buy-price>${eur(priceOf(p, ml))}</b>${was ? `<s class="money" data-buy-was>${eur(was)}</s>` : ""}`;
+  const now = priceOf(p, ml);
+  const pct = was ? Math.round((1 - now / was) * 100) : 0;
+  return `${was ? `<span class="pdWas"><s class="money" data-buy-was aria-label="${esc(t("pd.wasPrice", { price: eur(was) }))}">${eur(was)}</s>${pct > 0 ? `<span class="pdOff">-${pct}\u00a0%</span>` : ""}</span>` : ""}<span class="pdNow"><b class="money${was ? " sale" : ""}" data-buy-price>${eur(now)}</b><span class="pdVat">${t("pd.vat")}</span></span>`;
 }
 // „Jums gali patikti“ (v48): atsitiktinės visų kategorijų prekės (be šios, turimos; su nuotrauka - jei jų užtenka)
 const SIMILAR_N = 24;
@@ -154,7 +158,7 @@ function productPageHTML(p, ml) {
 ${galleryHTML(p)}
 </div>
 <div class="pdInfo">
-${sold ? "" : `<div class="pdPriceRow"><div class="pdPrice">${priceBlockHTML(p, ml)}</div><span class="pdVat">${t("pd.vat")}</span>${rateHTML}</div>`}
+${sold ? "" : `<div class="pdPriceRow${wasOf(p, ml) ? " hasWas" : ""}"><div class="pdPrice">${priceBlockHTML(p, ml)}</div>${rateHTML}</div>`}
 ${descHTML(p)}
 ${device ? "" : `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" role="radiogroup" aria-label="${sizeLab}">${sizes.map(sizeBtn).join("")}</div>`}
 ${
@@ -169,7 +173,7 @@ ${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome
 </article>
 ${storyHTML(p, details)}
 <div class="pdBelow">
-<section class="sec" id="pdReviews" data-pd-reviews hidden></section>
+<section class="hsec pdRevSec" id="pdReviews" data-pd-reviews>${pdReviewsHTML(p)}</section>
 ${
   similar.length
     ? `<section class="hsec pdSimilar">${bandHTML(t("pd.similar"), t("pd.similarAll"), "visos-prekes")}<div class="wrap">${railHTML(similar.map(x => cardHTML(x, { heart: false, top: true })).join(""))}</div></section>`
@@ -210,7 +214,6 @@ function renderProduct(id, params) {
   pdState.qty = 1;
   root.innerHTML = productPageHTML(p, ml);
   document.title = `${p.name} - ${kindName(p)} | ${SET.shop}`;
-  renderReviews($("[data-pd-reviews]", root), [p], { title: t("pd.reviewsTitle"), showProduct: false });
   bindGallery(root);
   bindRails(root);
   bindStory(root);
@@ -243,6 +246,7 @@ function bindProduct() {
         $(".bbNow", root)?.querySelector("[data-bb-was]")?.remove();
         if (was) $(".bbNow", root)?.insertAdjacentHTML("afterbegin", `<s class="money" data-bb-was>${eur(was)}</s>`);
         $(".pdPrice", root).innerHTML = priceBlockHTML(p, pdState.ml);
+        $(".pdPriceRow", root)?.classList.toggle("hasWas", !!was);
         $("#buyBar [data-buy-size]", root).textContent = `${p.name} · ${sizeLabel(pdState.ml, p)}`;
         $("[data-note-slot]", root).innerHTML = pdState.ml === SAMPLE_ML ? sampleNoteHTML() : "";
         xpProduct(400);

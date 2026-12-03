@@ -199,21 +199,39 @@ function focusPoint() {
     if (q?.dataset.lkFind !== undefined) drawLockers();
   });
 }
-// Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška)
+// Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška). v57: pastovaus aukščio langas,
+// paieška prilipusi viršuje, rasti - iškart po ja (nuo viršaus), telefone - virš klaviatūros; pasirinkta šalis - pirma
 function openCountryPicker() {
+  const cur = state.ship.country;
   const list = ALL_COUNTRIES()
     .map(cc => ({ cc, name: regionName(cc) }))
-    .sort((a, b) => a.name.localeCompare(b.name, LOCALE));
+    .sort((a, b) => (b.cc === cur) - (a.cc === cur) || a.name.localeCompare(b.name, LOCALE));
   openSheet({
     title: t("ship.countryTitle"),
-    html: `<div class="sheetPad lockerPick"><label class="search"><span aria-hidden="true">${glyph("search")}</span><input id="ccQ" type="search" placeholder="${t("ship.countryPh")}" autocomplete="off" /></label><div class="group ccList" role="radiogroup">${list
-      .map(x => `<button class="row" role="radio" aria-checked="${x.cc === state.ship.country}" data-cc="${x.cc}" data-ix="${esc(fold(`${x.name} ${x.cc}`))}"><span class="ccFlag" aria-hidden="true">${ccFlag(x.cc)}</span><span class="rowTxt">${esc(x.name)}</span>${x.cc === state.ship.country ? `<span class="tickIco">${glyph("check")}</span>` : ""}</button>`)
-      .join("")}</div></div>`
+    tall: true,
+    html: `<div class="sheetPad lockerPick ccPick"><div class="sheetSearch"><label class="search"><span aria-hidden="true">${glyph("search")}</span><input id="ccQ" type="search" placeholder="${t("ship.countryPh")}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-controls="ccList" /></label></div><div class="group ccList" id="ccList" role="radiogroup" aria-label="${esc(t("ship.countryTitle"))}">${list
+      .map(x => `<button class="row" type="button" role="radio" aria-checked="${x.cc === cur}" data-cc="${x.cc}" data-ix="${esc(fold(`${x.name} ${x.cc} ${regionNameIn(x.cc, "en")}`))}"><span class="ccFlag" aria-hidden="true">${ccFlag(x.cc)}</span><span class="rowTxt">${esc(x.name)}</span>${x.cc === cur ? `<span class="tickIco">${glyph("check")}</span>` : ""}</button>`)
+      .join("")}</div><p class="qzHint ccNone" hidden>${t("ship.countryNone")}</p></div>`
   });
   const root = $("#sheetBody");
-  $("#ccQ", root).addEventListener("input", e => {
-    const q = fold(e.target.value.trim());
-    root.querySelectorAll("[data-cc]").forEach(b => (b.hidden = q && !b.dataset.ix.includes(q)));
+  const q = $("#ccQ", root);
+  q.addEventListener("input", () => {
+    const words = fold(q.value.trim()).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    root.querySelectorAll("[data-cc]").forEach(b => {
+      const ix = b.dataset.ix;
+      // žodžio pradžia („est“ → Estija, „lat“ → Latvija), ne vidurys
+      b.hidden = words.length > 0 && !words.every(w => ` ${ix}`.includes(` ${w}`));
+      if (!b.hidden) shown++;
+    });
+    $(".ccList", root).hidden = !shown;
+    $(".ccNone", root).hidden = !!shown;
+    root.scrollTop = 0; // rezultatai - nuo viršaus, iškart po paieška
+  });
+  q.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const first = root.querySelector("[data-cc]:not([hidden])");
+    if (first) first.click();
   });
   root.addEventListener("click", e => {
     const b = e.target instanceof Element && e.target.closest("[data-cc]");
