@@ -5167,3 +5167,65 @@ button.axRow:active {
     animation: none;
   }
 }
+
+/* ── v65: produkto forma - kategorijų plytelės, likutis su - / +, nuotraukų pradžia ── */
+.typePick.typeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  overflow: visible;
+}
+.typeGrid .typeOpt {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-height: 84px;
+  padding: 10px 6px;
+  border-radius: var(--ax-r);
+  background: var(--ax-card);
+  box-shadow: inset 0 0 0 1px transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  transition: box-shadow 0.15s ease, transform 0.2s var(--spring);
+}
+.typeGrid .typeOpt .axIco {
+  width: 34px;
+  height: 34px;
+}
+.typeGrid .typeOpt[aria-checked="true"] {
+  background: var(--ax-card);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.typeGrid .typeOpt:active {
+  transform: scale(0.97);
+}
+@media (min-width: 700px) {
+  .typePick.typeGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.prodStock input {
+  width: 72px;
+  background: var(--ax-fill);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.prodStock input::placeholder {
+  color: var(--ink3);
+  font-size: 20px;
+}
+.admImgs:has(> .admImgAdd:only-child) .admImgAdd {
+  flex: 1 1 auto;
+  width: auto;
+  height: 132px;
+  font-size: 15px;
+  background: var(--ax-card);
+}
