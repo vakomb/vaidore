@@ -63,7 +63,7 @@ function infoHelpHTML() {
 <p class="infoTxt">${companyParts().map(esc).join(" · ")}</p></section>
 </div></div>`;
 }
-// „Apie mus“ - 40-about.js (v68)
+// „Apie mus“ - 40-about.js (v69)
 // Atsiliepimai (v57): tikri - rašyti gali visi, skelbiami po peržiūros. Suvestinė (vidurkis, pasiskirstymas), „Rašyti
 // atsiliepimą“ (prekė pasirenkama formoje), visi atsiliepimai su preke - kaip prekės puslapyje
 function infoReviewsHTML() {

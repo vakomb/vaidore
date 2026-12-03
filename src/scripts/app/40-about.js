@@ -1,4 +1,4 @@
-// 40 - „Apie Vaidore“ (/apie-mus, v68): vientisas pasakojimas be išgalvotų faktų - viskas iš nustatymų ir katalogo.
+// 40 - „Apie Vaidore“ (/apie-mus, v69): vientisas pasakojimas be išgalvotų faktų - viskas iš nustatymų ir katalogo.
 //   1. Pradžia: „Mūsų istorija“ (settings.story.title), pagrindinė mintis, istorijos tekstas (settings.story.text) ir
 //      gyva kvapų vitrina - tikrų to paties kvapo gaminių studijinė nuotrauka (setStageHTML, 31-discover.js), kvapų kapsulės
 //      (keičiasi pačios kas --ab-dwell, kol vitrina matoma; paspaudus - sustoja), originalas „Įkvėpti …“, „Peržiūrėti rinkinį“.

@@ -1003,7 +1003,7 @@ infoPage("pagalba.html", "pagalba", (lang, C, X) => {
     body: `<h2>${esc(SEO_TX[lang].faq)}</h2><dl>${qa.map(([q, a, v]) => `<dt>${esc(tr(lang, q))}</dt><dd>${esc(tr(lang, a, v))}</dd>`).join("")}</dl><p><a href="${esc(hrefOf(lang, "salygos"))}">${esc(SEO_TX[lang].links.salygos)}</a></p>`
   };
 });
-// v68: „Apie Vaidore“ - tie patys tekstai kaip programėlėje (40-about.js): istorija, trys idėjos, pažadai
+// v69: „Apie Vaidore“ - tie patys tekstai kaip programėlėje (40-about.js): istorija, trys idėjos, pažadai
 infoPage("apie-mus.html", "apie-mus", (lang, C, X) => {
   const story = C.settings.story?.text || C.settings.tagline;
   const ideas = [1, 2, 3].map(i => `<h3>${esc(tr(lang, `ab.i${i}`))}</h3><p>${esc(tr(lang, `ab.i${i}Text`))}</p>`).join("");
