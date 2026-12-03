@@ -76,7 +76,11 @@ function route({ restoreY = null } = {}) {
   if (TITLES[r.view] !== undefined) document.title = TITLES[r.view] ? `${TITLES[r.view]} | ${SET.shop}` : t(PERF ? "meta.homeTitle" : "meta.homeTitleH", { shop: SET.shop });
   updateNavCurrent(path);
   updateLangSwitch();
-  if (restoreY != null) requestAnimationFrame(() => window.scrollTo(0, restoreY));
+  // v66: slinkimas atkuriamas tame pačiame kadre (be tarpinio kadro puslapio viršuje); turinys dar žemesnis - dar kartą kitame kadre
+  if (restoreY != null) {
+    window.scrollTo(0, restoreY);
+    if (window.scrollY < restoreY - 2) requestAnimationFrame(() => window.scrollTo(0, restoreY));
+  }
   if (r.open === "testas") openQuiz();
   if (r.open === "rinkinys") openDiscovery();
 }
