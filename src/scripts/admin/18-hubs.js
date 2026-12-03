@@ -8,7 +8,7 @@ async function renderMarketing(main, _param, seq) {
       sub: "Nuolaidos, vitrina ir naujienlaiškis",
       actions: `${barLink("eye", "Peržiūrėti parduotuvę", "./")}${barLink("plus", "Nauja nuolaida", "admin/nuolaidos/nauja")}`,
       cls: "axNarrow",
-      body: `${promoHubHTML(promos)}${vitrinaGroupsHTML(S)}${groupHTML(navRow({ href: "admin/naujienlaiskis", ico: "mail", title: "Naujienlaiškis", sub: "Prenumeratoriai, laiškas visiems, CSV" }), {
+      body: `${promoHubHTML(promos)}${setHubHTML(promos)}${vitrinaGroupsHTML(S)}${groupHTML(navRow({ href: "admin/naujienlaiskis", ico: "mail", title: "Naujienlaiškis", sub: "Prenumeratoriai, laiškas visiems, CSV" }), {
         head: "Klientams"
       })}`
     });

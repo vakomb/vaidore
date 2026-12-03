@@ -2,7 +2,7 @@
 // (iš duomenų bazės arba src/data/catalog.json), vėliau setCatalog() pakeičia jį šviežiais duomenimis iš Supabase (20-supabase.js).
 // Visi kintamieji - let: po atnaujinimo perskaičiuojami (BY_ID, paieškos indeksas…).
 let CAT, SET, PRODUCTS, ALL_PRODUCTS, BY_ID, FAMILY, CATEGORY, SEARCH_IX, DISC, NOTE_IMG, SCENT_INFO;
-// v68: katalogo parašas - lyginama be laukų, kurių į puslapį įdėtas katalogas neturi arba turi kitaip (prekių „updated“;
+// v69: katalogo parašas - lyginama be laukų, kurių į puslapį įdėtas katalogas neturi arba turi kitaip (prekių „updated“;
 // lietuviškame puslapyje - vertimai „i18n“). CAT_SIG - GAUTŲ (dar nepakeistų) duomenų parašas: setCatalog() prekes
 // papildo (originalo nuotrauka iš to paties kvapo, talpos, vertimai), todėl lyginant su CAT jie skirdavosi visada ir
 // po kiekvieno įkėlimo visas puslapis būdavo perpieštas - nuotraukos kraudavosi iš naujo, karuselės nušokdavo.
