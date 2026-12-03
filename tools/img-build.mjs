@@ -15,7 +15,11 @@ import { createHash } from "node:crypto";
 
 export const WIDTHS = [160, 320, 480, 640, 800, 960, 1280, 1600, 2048, 2560];
 export const Q = 78;
-const IMG_VER = `v63:${WIDTHS.join(",")}:q${Q}`;
+// v64: ir AVIF kiekvienam pločiui (tos pačios kokybės ~20 % mažesnis už WebP - SSIM palyginimas; effort 3 - surinkimas
+// ~4 kartus greitesnis nei numatytas 4, dydis beveik tas pats). Įraše a: 1 - programėlė (36-img.js) ir preload jį naudoja,
+// jei naršyklė rodo AVIF; kitaip - WebP
+export const AQ = 58;
+const IMG_VER = `v64:${WIDTHS.join(",")}:q${Q}:a${AQ}`;
 // Kaip TILE_FRAME (07-home.js) ir optimize-images.py
 const INK = 236;
 const WHITE = 244;
@@ -88,6 +92,9 @@ function edgeColors(d, W, H, ch) {
   return [avg([0, 1, 2]), avg([W - 3, W - 2, W - 1])];
 }
 
+// Kopijos failai vienam pločiui: WebP visada, AVIF - jei įraše a
+const fileNames = (e, x) => (e.a ? [`${e.k}-${x}.webp`, `${e.k}-${x}.avif`] : [`${e.k}-${x}.webp`]);
+
 async function load(src, publicDir) {
   if (!/^https?:/.test(src)) return fs.readFileSync(path.join(publicDir, src));
   for (let k = 0; ; k++) {
@@ -124,15 +131,18 @@ async function makeEntry(sharp, src, raw, key, cacheDir) {
   const img = () => sharp(px, { raw: { width: w, height: h, channels: ch } });
   const widths = [...new Set([...WIDTHS.filter(x => x < w), Math.min(w, WIDTHS[WIDTHS.length - 1])])].sort((a, b) => a - b);
   let bytes = 0;
+  let avif = 0;
   for (const x of widths) {
     const p = img();
-    const out = await (x === w ? p : p.resize(x, Math.max(1, Math.round((h * x) / w)), { kernel: "lanczos3" }))
-      .webp({ quality: Q, alphaQuality: 90, effort: 5, smartSubsample: true })
-      .toBuffer();
+    const sized = x === w ? p : p.resize(x, Math.max(1, Math.round((h * x) / w)), { kernel: "lanczos3" });
+    const out = await sized.clone().webp({ quality: Q, alphaQuality: 90, effort: 5, smartSubsample: true }).toBuffer();
     bytes += out.length;
     fs.writeFileSync(path.join(cacheDir, `${key}-${x}.webp`), out);
+    const av = await sized.avif({ quality: AQ, effort: 3 }).toBuffer();
+    avif += av.length;
+    fs.writeFileSync(path.join(cacheDir, `${key}-${x}.avif`), av);
   }
-  const e = { k: key, w, h, v: widths };
+  const e = { k: key, w, h, v: widths, a: 1 };
   {
     const { data: d, info: i } = await img().resize(100, 100, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
     e.c = edgeColors(d, i.width, i.height, i.channels);
@@ -145,7 +155,7 @@ async function makeEntry(sharp, src, raw, key, cacheDir) {
     if (b) e.b = b;
   }
   fs.writeFileSync(path.join(cacheDir, `${key}.json`), JSON.stringify(e));
-  return { e, bytes };
+  return { e, bytes, avif };
 }
 
 // catalog - surinkimo katalogas; committed - src/data/images.json; outDir - site/img/o. Grąžina { imgs, used, log }:
@@ -165,7 +175,7 @@ export async function buildImages({ catalog, prefix, publicDir, outDir, committe
   const srcs = imageSources(catalog, prefix).filter(s => remote || !/^https?:/.test(s));
   // Tik dabartinio katalogo nuotraukos: sugeneruotos arba (nepavykus) images.json įrašas
   const imgs = {};
-  const stat = { made: 0, cached: 0, failed: 0, bytes: 0, made_bytes: 0 };
+  const stat = { made: 0, cached: 0, failed: 0, bytes: 0, avif: 0, made_bytes: 0 };
   const fails = [];
   let next = 0;
   const one = async src => {
@@ -181,7 +191,7 @@ export async function buildImages({ catalog, prefix, publicDir, outDir, committe
     if (fs.existsSync(cj)) {
       try {
         e = JSON.parse(fs.readFileSync(cj, "utf8"));
-        if (!e.v.every(x => fs.existsSync(path.join(cacheDir, `${key}-${x}.webp`)))) e = null;
+        if (!e.v.every(x => fileNames(e, x).every(f => fs.existsSync(path.join(cacheDir, f))))) e = null;
       } catch {
         e = null;
       }
@@ -194,11 +204,11 @@ export async function buildImages({ catalog, prefix, publicDir, outDir, committe
       stat.made++;
       stat.made_bytes += r.bytes;
     }
-    for (const x of e.v) {
-      const f = `${key}-${x}.webp`;
-      fs.copyFileSync(path.join(cacheDir, f), path.join(outDir, f));
-      stat.bytes += fs.statSync(path.join(outDir, f)).size;
-    }
+    for (const x of e.v)
+      for (const f of fileNames(e, x)) {
+        fs.copyFileSync(path.join(cacheDir, f), path.join(outDir, f));
+        stat[f.endsWith(".avif") ? "avif" : "bytes"] += fs.statSync(path.join(outDir, f)).size;
+      }
     imgs[short(src)] = e;
   };
   const worker = async () => {
@@ -216,8 +226,8 @@ export async function buildImages({ catalog, prefix, publicDir, outDir, committe
   await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
   // Pastovi tvarka - tas pats turinys duoda tą patį assets/data.<maiša>.js (naršyklės talpykla nenusimeta be reikalo)
   const sorted = Object.fromEntries(Object.keys(imgs).sort().map(k => [k, imgs[k]]));
-  const used = new Set(Object.values(sorted).flatMap(e => e.v.map(x => `${e.k}-${x}.webp`)));
-  const log = `nuotraukos: ${srcs.length} (naujai paruošta ${stat.made}, iš talpyklos ${stat.cached}${stat.failed ? `, nepavyko ${stat.failed} - originalas / images.json` : ""}), WebP kopijos ${Math.round(stat.bytes / 1024)} KB`;
+  const used = new Set(Object.values(sorted).flatMap(e => e.v.flatMap(x => fileNames(e, x))));
+  const log = `nuotraukos: ${srcs.length} (naujai paruošta ${stat.made}, iš talpyklos ${stat.cached}${stat.failed ? `, nepavyko ${stat.failed} - originalas / images.json` : ""}), WebP kopijos ${Math.round(stat.bytes / 1024)} KB, AVIF ${Math.round(stat.avif / 1024)} KB`;
   return { imgs: sorted, used, log, fails };
 }
 
@@ -226,7 +236,7 @@ export function pruneImages(outDir, used) {
   if (!used || !fs.existsSync(outDir)) return 0;
   let n = 0;
   for (const f of fs.readdirSync(outDir))
-    if (f.endsWith(".webp") && !used.has(f)) {
+    if (/\.(webp|avif)$/.test(f) && !used.has(f)) {
       fs.rmSync(path.join(outDir, f));
       n++;
     }

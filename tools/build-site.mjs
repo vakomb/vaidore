@@ -52,8 +52,21 @@ const IMG_PRE = `${sb.url}/storage/v1/object/public/products/`;
 function optImg(u) {
   const e = u && IMGS[String(u).startsWith(IMG_PRE) ? `~${String(u).slice(IMG_PRE.length)}` : u];
   if (!e) return null;
-  const at = w => `img/o/${e.k}-${w}.webp`;
-  return { src: at(e.v.find(w => w >= 640) || e.v[e.v.length - 1]), srcset: e.v.map(w => `${at(w)} ${w}w`).join(", ") };
+  const set = f => {
+    const at = w => `img/o/${e.k}-${w}.${f}`;
+    return { src: at(e.v.find(w => w >= 640) || e.v[e.v.length - 1]), srcset: e.v.map(w => `${at(w)} ${w}w`).join(", ") };
+  };
+  return { ...set("webp"), avif: e.a ? set("avif") : null };
+}
+// v64: 3x ekranams - 2x raiškos kopija; TAS PATS kaip capSizes (src/scripts/app/36-img.js), kad preload sutaptų su <img>
+const HI_DPR = "(min-resolution: 2.5dppx)";
+function capSizes(sizes) {
+  const parts = String(sizes).split(",").map(x => x.trim()).filter(Boolean);
+  const hi = parts.map(x => {
+    const m = x.match(/^(.*?)\s*(\d+(?:\.\d+)?)(px|vw)$/);
+    return m && `${HI_DPR}${m[1] ? ` and ${m[1]}` : ""} ${Math.round((m[2] * 200) / 3) / 100}${m[3]}`;
+  });
+  return hi.length && hi.every(Boolean) ? [...hi, ...parts].join(", ") : sizes;
 }
 // <img> šaltinio atributai statiniam turiniui (be JS) - ta pati kopija kaip programėlėje. v63: be srcset - #ssr skirtas
 // robotams be JavaScript (lankytojams paslėptas), todėl užtenka vienos 640 px kopijos, o HTML lengvesnis
@@ -356,9 +369,11 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   const head = [
     // v38 (greitis): didžiausias paveikslas (LCP) pradedamas siųsti iškart, nelaukiant programėlės
     // v50: lengvos kopijos - imagesrcset / imagesizes, kaip <img> programėlėje (naršyklė pasirenka tą patį failą)
+    // v64: yra AVIF - preload tik jo (type="image/avif": naršyklė be AVIF jo nesiunčia, o su AVIF - nesiunčia ir WebP)
     ...preload.map(([href, media, sizes = "100vw"]) => {
       const o = optImg(href);
-      return `<link rel="preload" as="image" href="${esc(o ? o.src : href)}"${o ? ` imagesrcset="${esc(o.srcset)}" imagesizes="${sizes}"` : ""} fetchpriority="high"${media ? ` media="${media}"` : ""} />`;
+      const f = o?.avif || o;
+      return `<link rel="preload" as="image"${o?.avif ? ' type="image/avif"' : ""} href="${esc(f ? f.src : href)}"${f ? ` imagesrcset="${esc(f.srcset)}" imagesizes="${capSizes(sizes)}"` : ""} fetchpriority="high"${media ? ` media="${media}"` : ""} />`;
     }),
     lr != null ? `<link rel="canonical" href="${esc(canonical)}" />` : "",
     lr != null ? `<meta property="og:url" content="${esc(canonical)}" />` : "",

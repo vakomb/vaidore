@@ -60,13 +60,20 @@ const ok = e && e.v.every(x => fs.existsSync(path.join(outDir, `${e.k}-${x}.webp
 check(ok, "visos kopijos - site/img/o/<raktas>-<plotis>.webp");
 const m640 = e && (await sharp(path.join(outDir, `${e.k}-640.webp`)).metadata());
 check(m640?.format === "webp" && m640.width === 640, "kopija - WebP, tikslus plotis");
+// v64: ir AVIF kiekvienam pločiui - mažesnis už WebP, tas pats plotis
+const a640 = e && (await sharp(path.join(outDir, `${e.k}-640.avif`)).metadata());
+const avifAll = e && e.a === 1 && e.v.every(x => fs.existsSync(path.join(outDir, `${e.k}-${x}.avif`)));
+const avKB = e && fs.statSync(path.join(outDir, `${e.k}-640.avif`)).size;
+const wpKB = e && fs.statSync(path.join(outDir, `${e.k}-640.webp`)).size;
+check(avifAll && a640?.format === "heif" && a640.width === 640 && avKB < wpKB, `v64: AVIF kopijos visais pločiais (640 px: AVIF ${Math.round(avKB / 1024)} KB, WebP ${Math.round(wpKB / 1024)} KB)`);
 const smallest = e && fs.statSync(path.join(outDir, `${e.k}-${e.v[0]}.webp`)).size;
 check(smallest < jpg.length / 5, `mažiausia kopija ${Math.round(smallest / 1024)} KB (originalas ${Math.round(jpg.length / 1024)} KB)`);
 check(Array.isArray(e?.c) && /^#[0-9a-f]{6}$/.test(e.c[0]) && Array.isArray(e?.b) && e.b.length === 5, "krašto spalvos (c) ir kompozicijos ribos (b) - kaip optimize-images.py");
 check(!!r1.imgs[`img/purskikliai/${local}`] && r1.imgs[`img/purskikliai/${local}`].k !== e.k, "repozitorijos nuotrauka - sava kopija (raktas pagal turinį)");
 const a = r1.imgs["~a/alpha.png"];
 const am = a && (await sharp(path.join(outDir, `${a.k}-${a.v[a.v.length - 1]}.webp`)).metadata());
-check(!!am?.hasAlpha && a.b && a.b[0] > 0.2 && a.b[1] < 0.9, "permatomas fonas išlieka (WebP su alfa), ribos randamos");
+const aam = a && (await sharp(path.join(outDir, `${a.k}-${a.v[a.v.length - 1]}.avif`)).metadata());
+check(!!am?.hasAlpha && !!aam?.hasAlpha && a.b && a.b[0] > 0.2 && a.b[1] < 0.9, "permatomas fonas išlieka (WebP ir AVIF su alfa), ribos randamos");
 const w = r1.imgs["~pradzia/skaidres/wide.jpg"];
 check(w && w.v.includes(2048) && w.v[w.v.length - 1] === 2400 && !w.v.some(x => x > 2400), "didelė skaidrė - ir 2048 / 2400 px (ryškiai kompiuterio ekrane), ne didesnė už originalą");
 check(r1.imgs["~a/missing.jpg"] === committed["~a/missing.jpg"] && r1.fails.length === 1, "nepasiekiama nuotrauka - lieka images.json įrašas");

@@ -298,10 +298,16 @@ function photoHTML({ image, imageM = "", focus = "50% 50%", focusM = "" }, { eag
   // v50: su lengvomis kopijomis (36-img.js) ribos jau žinomos - drobės nereikia
   const load = `${eager ? 'fetchpriority="high"' : lazy ? 'loading="lazy"' : ""}${cors && !imgEntry(imageM || image) ? ' crossorigin="anonymous"' : ""}`;
   const style = `--fx:${esc(focus)};--fxm:${esc(focusM || focus)}`;
-  const big = imageM ? imgSrcset(image) : null;
+  // v64: AVIF - <source type="image/avif"> (naršyklė pati renkasi, sutampa su preload - build-site.mjs), <img> - WebP;
+  // sizes - capSizes (3x ekranams 2x raiška, 36-img.js)
+  const cs = capSizes(sizes);
+  const desk = 'media="(min-width: 700px), (orientation: landscape) and (max-height: 500px)"';
+  const big = imageM ? imgSrcset(image, "webp") : null;
+  const one = imgSrcset(imageM || image, "webp");
+  const avif = s => (s?.avif ? `<source ${s.media || ""}type="image/avif" srcset="${s.srcset.replace(/\.webp /g, ".avif ")}" sizes="${cs}" />` : "");
   return `<picture class="scenePic${cls ? ` ${cls}` : ""}" style="${style}">${
-    imageM ? `<source media="(min-width: 700px), (orientation: landscape) and (max-height: 500px)" srcset="${big ? `${big.srcset}" sizes="${sizes}` : esc(image)}" />` : ""
-  }<img ${imgAttrs(imageM || image, sizes)} alt=""${attrs} ${load} decoding="async" /></picture>`;
+    imageM ? `${avif(big && { ...big, media: `${desk} ` })}<source ${desk} srcset="${big ? `${big.srcset}" sizes="${cs}` : esc(image)}" />` : ""
+  }${avif(one)}<img ${one ? `src="${one.src}" srcset="${one.srcset}" sizes="${cs}"` : `src="${esc(imageM || image)}"`} alt=""${attrs} ${load} decoding="async" /></picture>`;
 }
 
 // ── Peržiūra administravimo skydelyje ────────────────
