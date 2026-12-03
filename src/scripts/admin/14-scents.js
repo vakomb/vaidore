@@ -86,7 +86,7 @@ function paintScents() {
   box.innerHTML = rows.length
     ? `<div class="ig axList">${rows
         .map(
-          x => ((x = { ...x, inspired_image: x.inspired_image || scentState.thumbs?.get(x.id) || "" }), `<a class="axRow axRow2" href="admin/kvapu-sarasas/${esc(x.id)}" data-nav data-scent-row="${esc(x.id)}"${cur === x.id ? ' aria-current="page"' : ""}>${x.inspired_image ? `<span class="scOrig"><img src="${esc(x.inspired_image)}" alt="" loading="lazy" /></span>` : ""}<span class="scDot"${x.inspired_image ? " hidden" : ""} style="--liquid:${esc(x.look?.liquid || "#E8D9C4")};--tint:${esc(
+          x => ((x = { ...x, inspired_image: x.inspired_image || scentState.thumbs?.get(x.id) || "" }), `<a class="axRow axRow2" href="admin/kvapu-sarasas/${esc(x.id)}" data-nav data-scent-row="${esc(x.id)}"${cur === x.id ? ' aria-current="page"' : ""}>${x.inspired_image ? `<span class="scOrig"><img ${VD.imgAttrs(x.inspired_image, "40px")} alt="" loading="lazy" /></span>` : ""}<span class="scDot"${x.inspired_image ? " hidden" : ""} style="--liquid:${esc(x.look?.liquid || "#E8D9C4")};--tint:${esc(
             x.look?.tint || "#F7F1E8"
           )}" aria-hidden="true"></span><span class="axRowTxt"><b>${esc(x.name)}</b><small>${esc([x.inspired ? `Įkvėpti ${x.inspired}` : "Originalas nenurodytas", fam(x.family)].filter(Boolean).join(" · "))}</small></span><span class="axVal admMuted">${plural(
             scentState.counts.get(x.id) || 0,

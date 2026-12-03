@@ -1073,7 +1073,7 @@ function paintImages(ed, form) {
   const box = $("#imgsBox", form);
   box.innerHTML = `${ed.images
     .map(
-      (src, i) => `<figure class="admImg" data-img-i="${i}"><img src="${esc(src)}" alt="" loading="lazy" draggable="false" data-img="menu" />${i === 0 ? `<span class="admImgMain">Pagrindinė</span>` : ""}<button type="button" class="admImgRm" data-img="rm" aria-label="Pašalinti nuotrauką">${glyph(
+      (src, i) => `<figure class="admImg" data-img-i="${i}"><img ${VD.imgAttrs(src, "160px")} alt="" loading="lazy" draggable="false" data-img="menu" />${i === 0 ? `<span class="admImgMain">Pagrindinė</span>` : ""}<button type="button" class="admImgRm" data-img="rm" aria-label="Pašalinti nuotrauką">${glyph(
         "x"
       )}</button></figure>`
     )

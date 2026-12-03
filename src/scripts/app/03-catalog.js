@@ -2,6 +2,21 @@
 // (iš duomenų bazės arba src/data/catalog.json), vėliau setCatalog() pakeičia jį šviežiais duomenimis iš Supabase (20-supabase.js).
 // Visi kintamieji - let: po atnaujinimo perskaičiuojami (BY_ID, paieškos indeksas…).
 let CAT, SET, PRODUCTS, ALL_PRODUCTS, BY_ID, FAMILY, CATEGORY, SEARCH_IX, DISC, NOTE_IMG, SCENT_INFO;
+// v68: katalogo parašas - lyginama be laukų, kurių į puslapį įdėtas katalogas neturi arba turi kitaip (prekių „updated“;
+// lietuviškame puslapyje - vertimai „i18n“). CAT_SIG - GAUTŲ (dar nepakeistų) duomenų parašas: setCatalog() prekes
+// papildo (originalo nuotrauka iš to paties kvapo, talpos, vertimai), todėl lyginant su CAT jie skirdavosi visada ir
+// po kiekvieno įkėlimo visas puslapis būdavo perpieštas - nuotraukos kraudavosi iš naujo, karuselės nušokdavo.
+// Raktų tvarka nesvarbi (įdėtame kataloge ir iš bazės ji skiriasi) - objektų raktai surikiuojami.
+let CAT_SIG = "";
+function catalogSig(c) {
+  return JSON.stringify(c, (k, v) => {
+    if (k === "updated" || (k === "i18n" && LANG === "lt")) return undefined;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+    const o = {};
+    for (const x of Object.keys(v).sort()) o[x] = v[x];
+    return o;
+  });
+}
 // v36: kvepalai parduotuvėje - tik jei yra bent vienas matomas kvepalų produktas (administravime visus kvepalus paslėpus -
 // dingsta ir visa kvepalų sąsaja: „Kvepalai ▾“, mėginukai, atradimų rinkinys, kvapo testas; meniu - „Kvapai“ pagal lytį)
 let PERF = true;
@@ -147,6 +162,7 @@ function localizeSettings(S) {
   return out;
 }
 function setCatalog(c) {
+  CAT_SIG = catalogSig(c);
   plainDeep(c); // v30: įdėtas, išsaugotas telefone ar iš bazės - be ilgų brūkšnių
   if (LANG !== "lt") c = localizeCatalog(c);
   CAT = c;

@@ -376,7 +376,7 @@ const BULK_FIELDS = [
     val: p => JSON.stringify(p.images || []),
     cell: p =>
       `<div class="bkImgs">${(p.images || [])
-        .map((src, i) => `<button type="button" class="bkImg" data-bk-img="${i}" aria-label="Nuotrauka ${i + 1}${i === 0 ? " (pagrindinė)" : ""}"><img src="${esc(src)}" alt="" loading="lazy" />${i === 0 ? "<i>1</i>" : ""}</button>`)
+        .map((src, i) => `<button type="button" class="bkImg" data-bk-img="${i}" aria-label="Nuotrauka ${i + 1}${i === 0 ? " (pagrindinė)" : ""}"><img ${VD.imgAttrs(src, "64px")} alt="" loading="lazy" />${i === 0 ? "<i>1</i>" : ""}</button>`)
         .join("")}<label class="bkImgAdd" title="Įkelti nuotraukas">${glyph("plus")}<input type="file" accept="image/*" multiple hidden data-bk-img-add /></label></div>`,
     read: () => {},
     mass: {
