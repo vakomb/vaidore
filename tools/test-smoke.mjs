@@ -1205,13 +1205,16 @@ await run({ width: 1440, height: 900 });
       !/<style[\s>]/.test(h) &&
         !!css &&
         fs.readFileSync(path.join(siteP, css[1]), "utf8").includes(".topNote") &&
+        // šriftas - nuo svetainės šaknies (CSS failas aplanke assets/), failas yra
+        /url\("?\.\.\/fonts\/jost-vf\.woff2"?\)/.test(fs.readFileSync(path.join(siteP, css[1]), "utf8")) &&
+        fs.existsSync(path.join(siteP, "fonts/jost-vf.woff2")) &&
         /<script src="assets\/app\.\w+\.js" defer><\/script>/.test(h) &&
         /<script src="assets\/data\.\w+\.js" defer><\/script>/.test(h) &&
         !h.includes("VAIDORE_I18N=") &&
         dataOf(h).includes("VAIDORE_I18N=") &&
         !/<img[^>]+srcset/.test(ssr) &&
         h.length < 60 * 1024,
-      `v63: HTML ${Math.round(h.length / 1024)} KB - stiliai (assets/app.*.css) ir žodynas (data.*.js) atskirai, scenarijai defer, #ssr be srcset`
+      `v63: HTML ${Math.round(h.length / 1024)} KB - stiliai (assets/app.*.css) ir žodynas (data.*.js) atskirai, scenarijai defer, #ssr be srcset, šriftas ../fonts`
     );
   }
   // v33f: SEO ir statiniai puslapiai angliškai

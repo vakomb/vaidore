@@ -98,8 +98,9 @@ function showNote(step = 0) {
   if (!msgs.length) return;
   note.i = (note.i + step + msgs.length) % msgs.length;
   const el = $("#topNoteTxt");
-  // Nauji elementai - animacija (.noteTrack.in > .nv) prasideda iš naujo pati, be „void el.offsetWidth“
+  // Animacija iš naujo be „void el.offsetWidth“: data-nk a / b - ta pati animacija kitu vardu (03-layout.css)
   el.innerHTML = msgs[note.i].map((h, i) => `<span class="nv"${i ? ' aria-hidden="true"' : ""}>${h}</span>`).join("");
+  el.dataset.nk = el.dataset.nk === "a" ? "b" : "a";
   el.classList.toggle("in", ($("#topNote").dataset.anim || "slide") !== "none");
   fitNote();
 }

@@ -59,7 +59,11 @@ export function buildApp(opts = {}) {
   let html = read("index.html");
   if (opts.cssSrc) {
     // Visi stiliai - vienas failas ta pačia tvarka (pirmos žymos vietoje - <link>, kitos pašalinamos)
-    const css = [...html.matchAll(/<!-- @inline <style id="[\w-]+"> ([\w./-]+) -->/g)].map(m => minCss(guard(m[1], read(m[1])))).join("");
+    // Failas - aplanke assets/, todėl santykiniai url() (šriftas fonts/jost-vf.woff2) - nuo svetainės šaknies: ../
+    const css = [...html.matchAll(/<!-- @inline <style id="[\w-]+"> ([\w./-]+) -->/g)]
+      .map(m => minCss(guard(m[1], read(m[1]))))
+      .join("")
+      .replace(/url\((["']?)(?!data:|https?:|\/|#|\.\.\/)([^)"']+)\1\)/g, "url($1../$2$1)");
     let first = true;
     html = html.replace(/\n?\s*<!-- @inline <style id="[\w-]+"> [\w./-]+ -->/g, () => {
       if (!first) return "";

@@ -99,18 +99,37 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.noteTrack.in > .nv {
+/* Juda visa eilutė (jos poslinkis neišeina už juostos); kiekvienai žinutei data-nk a / b - ta pati animacija kitu vardu,
+   todėl ji prasideda iš naujo be „void el.offsetWidth“ (showNote, 21-header.js) */
+.noteTrack.in {
   animation: vdNoteIn 0.45s var(--spring) both;
 }
-.topNote[data-anim="fade"] .noteTrack.in > .nv {
+.noteTrack.in[data-nk="b"] {
+  animation-name: vdNoteInB;
+}
+.topNote[data-anim="fade"] .noteTrack.in {
   animation: vdNoteFade 0.5s ease both;
+}
+.topNote[data-anim="fade"] .noteTrack.in[data-nk="b"] {
+  animation-name: vdNoteFadeB;
 }
 @keyframes vdNoteFade {
   from {
     opacity: 0;
   }
 }
+@keyframes vdNoteFadeB {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes vdNoteIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes vdNoteInB {
   from {
     opacity: 0;
     transform: translateY(6px);
