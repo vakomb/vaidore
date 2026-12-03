@@ -233,7 +233,7 @@
     transform: translateX(194.2%); /* (100 % - 34 %) / 34 % - iki dešinio krašto */
   }
 }
-/* v56: ta pati animacija kitu vardu - atidarius puslapį vardas pakeičiamas (data-sw, showView) ir judesys prasideda iš naujo */
+/* v56: ta pati animacija kitu vardu - atidarius puslapį vardas pakeičiamas (data-sweep, showView) ir judesys prasideda iš naujo */
 @keyframes bandSweepB {
   from {
     transform: none;
@@ -242,7 +242,7 @@
     transform: translateX(194.2%);
   }
 }
-[data-sw="b"] .bandMore span::after {
+[data-sweep="b"] .bandMore span::after {
   animation-name: bandSweepB;
 }
 @media (hover: hover) {

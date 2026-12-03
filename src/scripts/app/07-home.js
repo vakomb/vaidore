@@ -371,7 +371,7 @@ document.fonts?.ready?.then(() => fitBandLines($(".view.active") || document));
 // Grįžus atgal iš naršyklės talpyklos (bfcache) - brūkšnio animacija iš naujo
 addEventListener("pageshow", e => {
   const v = e.persisted && $(".view.active");
-  if (v) v.dataset.sw = v.dataset.sw === "a" ? "b" : "a";
+  if (v) v.dataset.sweep = v.dataset.sweep === "a" ? "b" : "a";
 });
 function starsHTML(n) {
   const r = Math.max(0, Math.min(5, Math.round(n)));
