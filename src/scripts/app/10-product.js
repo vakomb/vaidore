@@ -34,23 +34,25 @@ function deliveryEta() {
 const addBtnHTML = () => `<span class="addMain">${t("cart.add")}</span><span class="addEta"><i class="liveDot" aria-hidden="true"></i>${esc(nb(deliveryEta()))}</span>`;
 // Susietų prekių eilutė (v25, v28): nuotrauka, pavadinimas, antraeilė (forma · talpa / originalas / savybės), kaina,
 // „+“ - iškart į krepšelį. hidden - „Rodyti dar …“ sąrašuose
-function formRowHTML(x, { sub = "", hidden = false } = {}) {
+function formRowHTML(x, { sub = "", hidden = false, form = false } = {}) {
   const ml = defaultMl(x);
   const sold = !inStock(x);
-  const line = sub || `${TYPE.get(typeOf(x)).one} · ${sizeLabel(ml, x)}`;
+  // v72c: to paties kvapo sąraše (antraštėje jau yra kvapas) - kaip rinkinio puslapyje: gaminys („Kvapni žvakė“) ir talpa
+  const line = sub || (form ? sizeLabel(ml, x) : `${TYPE.get(typeOf(x)).one} · ${sizeLabel(ml, x)}`);
+  const name = form ? formName(x) || x.name : x.name;
   return `<div class="formRow"${hidden ? " hidden data-more-row" : ""}><a class="formLink" href="${productUrl(x)}" data-nav><span class="art${x.images?.length ? " hasPhoto" : ""}" style="--tint:${x.look.tint}">${artImg(
     x
-  )}</span><span class="formTxt"><b>${esc(x.name)}</b><small>${esc(line)}</small><span class="formPrice money">${sold ? t("common.soldOut") : eur(priceOf(x, ml))}</span></span></a>${
+  )}</span><span class="formTxt"><b>${esc(name)}</b><small>${esc(line)}</small><span class="formPrice money">${sold ? t("common.soldOut") : eur(priceOf(x, ml))}</span></span></a>${
     sold ? "" : `<button class="formAdd" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}">${glyph("plus")}</button>`
   }</div>`;
 }
 // Susietų prekių blokas: antraštė ir sąrašas; daugiau nei „limit“ - „Rodyti dar N“ (išskleidžia likusias).
 // v60: antraštė - tokia pati kaip turinio blokų („Kvapo natos“, .pbT): visoms kategorijoms vienodai
-function pickListHTML(title, items, { sub = () => "", limit = 0, after = "" } = {}) {
+function pickListHTML(title, items, { sub = () => "", limit = 0, after = "", form = false } = {}) {
   if (!items.length) return "";
   const more = limit && items.length > limit ? items.length - limit : 0;
   return `<section class="pdForms"><h2 class="pdLabel pbT">${esc(title)}</h2><div class="formList">${items
-    .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit }))
+    .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit, form }))
     .join("")}</div>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}${after}</section>`;
 }
 // v72: „Kiti gaminiai su CREEDORE aromatu“ / „More in the CREEDORE scent“ - kvapo pavadinimas iš bendro kvapo (scents)
@@ -180,7 +182,7 @@ ${
 }
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}
-${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : formsTitle(p), forms)}
+${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : formsTitle(p), forms, { form: !isPerfume(p) })}
 </div>
 </article>
 ${isPerfume(p) ? "" : setLinkHTML(p)}
