@@ -1233,3 +1233,10 @@ input:disabled + .setBox {
     transition: none;
   }
 }
+
+/* v72n: rinkinio nuotrauka (prekės puslapio blokas ir rinkinio puslapis) - baltame fone be pilkos „studijos“,
+   aukštis pagal pačią kompoziciją (data-shot-tight, fitRatio - 31-discover.js): be tuščių tarpų viršuje ir apačioje */
+.setStage[data-shot-tight] {
+  border-radius: 0;
+  background: #fff;
+}

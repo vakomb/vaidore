@@ -86,12 +86,16 @@ const SHOT_H = { "automobiliu-kvapai": 2, purskikliai: 5, difuzoriai: 4, "elektr
 const SHOT_W = [0, 0.62, 0.52, 0.46, 0.41, 0.38, 0.35, 0.32];
 const SHOT_STEP = [0, 0, 0.66, 0.6, 0.55, 0.5, 0.48, 0.46];
 // fit (v60, rinkinio pasiūlymas prekės puslapyje): visa kompozicija telpa į plotį - kraštinės formos nenukerpamos
-function shotLayout(items, W, H, fit = false) {
+// v72n: fit scenos aukštis - pagal visų rinkinio gaminių kompoziciją (be tuščių tarpų viršuje ir apačioje); santykis
+// nepriklauso nuo pločio, todėl nustatomas iškart HTML (aspect-ratio) ir nesikeičia nuėmus varnelę
+const shotSpan = k => 2 * ((k - 1) / 2) * (SHOT_STEP[k] || 0.44) + 1 - 0.04 * (k - 1); // kompozicijos plotis dėžutės dalimis
+const fitBox = k => Math.min(1.06 / shotSpan(k), 0.6); // 1,06 - baltos paraštės nuotraukose
+const fitRatio = k => fitBox(Math.max(k, 1)) * 0.96;
+function shotLayout(items, W, H, fit = false, tight = false) {
   const k = items.length;
   if (!k) return new Map();
-  const c0 = (k - 1) / 2;
-  const span = 2 * c0 * (SHOT_STEP[k] || 0.44) + 1 - 0.08 * c0; // kompozicijos plotis dėžutės dalimis
-  const box = fit ? Math.min((W * 1.06) / span, H * 0.92) : Math.min(W * (SHOT_W[k] || 0.3), H * 0.98); // 1,06 - baltos paraštės nuotraukose
+  const span = shotSpan(k);
+  const box = tight ? Math.min(W * fitBox(k), H / 0.96) : fit ? Math.min((W * 1.06) / span, H * 0.92) : Math.min(W * (SHOT_W[k] || 0.3), H * 0.98);
   const step = box * (SHOT_STEP[k] || 0.44);
   const slots = Array.from({ length: k }, (_, j) => j - (k - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || b - a);
   const tall = [...items].sort((a, b) => (SHOT_H[typeOf(b)] || 3) - (SHOT_H[typeOf(a)] || 3) || typeIx(a) - typeIx(b));
@@ -99,7 +103,8 @@ function shotLayout(items, W, H, fit = false) {
   tall.forEach((p, j) => {
     const c = slots[j];
     const size = box * (1 - 0.08 * Math.abs(c));
-    out.set(p.id, { x: W / 2 + c * step - size / 2, y: H * 0.52 - size / 2 - Math.abs(c) * 0.035 * H, size, z: 10 - Math.round(Math.abs(c) * 2) });
+    const y = tight ? H / 2 - size / 2 - Math.abs(c) * 0.03 * box : H * 0.52 - size / 2 - Math.abs(c) * 0.035 * H;
+    out.set(p.id, { x: W / 2 + c * step - size / 2, y, size, z: 10 - Math.round(Math.abs(c) * 2) });
   });
   return out;
 }
@@ -110,7 +115,7 @@ function placeStage(stage, picked, [W, H]) {
   const s = SCENT_SETS().get(stage.dataset.setStage);
   if (!s || !stage.isConnected) return;
   const on = s.items.filter(p => picked.includes(p.id));
-  const pos = shotLayout(on, W, H, stage.hasAttribute("data-shot-fit"));
+  const pos = shotLayout(on, W, H, stage.hasAttribute("data-shot-fit"), stage.hasAttribute("data-shot-tight"));
   $$(".setShot", stage).forEach(el => {
     const p = pos.get(el.dataset.shot);
     el.classList.toggle("off", !p);
@@ -137,14 +142,14 @@ function bindStages(root = document) {
     );
   });
 }
-function setStageHTML(s, { all = false, eager = false, link = true, fit = false } = {}) {
+function setStageHTML(s, { all = false, eager = false, link = true, fit = false, tight = false } = {}) {
   const shot = p => {
     const img = p.images?.[0] ? `<img ${imgAttrs(p.images[0], "(min-width: 1024px) 240px, 33vw")} alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />` : artSVG(p);
     return link
       ? `<a class="setShot" data-shot="${esc(p.id)}" href="${setHref(s, p)}" data-nav tabindex="-1" aria-hidden="true" title="${esc(formName(p))}">${img}</a>`
       : `<span class="setShot" data-shot="${esc(p.id)}" aria-hidden="true">${img}</span>`;
   };
-  return `<div class="setStage" data-set-stage="${esc(s.id)}"${all ? " data-all" : ""}${fit ? " data-shot-fit" : ""} role="img" aria-label="${esc(t("set.stageAlt", { name: s.name, list: s.items.map(formName).join(", ") }))}">${s.items.map(shot).join("")}</div>`;
+  return `<div class="setStage" data-set-stage="${esc(s.id)}"${all ? " data-all" : ""}${tight ? ` data-shot-fit data-shot-tight style="aspect-ratio:1 / ${fitRatio(s.items.length).toFixed(3)}"` : fit ? " data-shot-fit" : ""} role="img" aria-label="${esc(t("set.stageAlt", { name: s.name, list: s.items.map(formName).join(", ") }))}">${s.items.map(shot).join("")}</div>`;
 }
 
 // ── Rinkinio kortelė (sąrašas, pradžia, kiti rinkiniai) ──
@@ -177,7 +182,7 @@ function setLinkHTML(p) {
   return `<section class="pdKit"><h2 class="pdLabel pbT pdKitT">${esc(t("kit.title", { name: s.name }))}</h2><a class="pdKitIn dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(aria)}"><span class="pdKitStage">${setStageHTML(s, {
     all: true,
     link: false,
-    fit: true
+    tight: true
   })}</span><span class="pdKitBody"><span class="pdKitIntro"><span class="pdKitEye">${esc(t("dc.sets.single"))}${pr.save ? `<em>${esc(t("kit.off", { pct: pr.pct }))}</em>` : ""}</span><b class="pdKitName">${esc(s.name)}</b><span class="pdKitLead">${esc(nb(lead))}</span></span><span class="pdKitList">${items
     .map(x => `<span class="pdKitLi">${glyph("check")}<span>${esc(formName(x))}</span><small>${esc(sizeLabel(defaultMl(x), x))}</small></span>`)
     .join("")}</span><span class="pdKitFoot"><span class="pdKitPrice"><small>${esc(count)}</small><span class="pdKitSum">${
@@ -268,7 +273,7 @@ function setPageHTML(s) {
 <header class="setHead pdHead"><h1 class="pdH1 setTitle">${esc(s.name)}</h1><p class="setEyebrow">${esc(t("dc.sets.single"))}</p>${
     inspiredOf(lead) ? `<p class="pdInsp">${inspiredHTML(lead, "pd")}</p>` : ""
   }</header>
-<div class="setHero">${setStageHTML(s, { eager: true })}</div>
+<div class="setHero">${setStageHTML(s, { eager: true, tight: true })}</div>
 <div class="setPanel">
 ${
   tiers.length
