@@ -38,15 +38,15 @@ kalbą, valiutą, kainas, pristatymą, pradžios puslapį, nuolaidas ir teisiniu
 
 ## Ką reikia padaryti, kad veiktų vaidore.lt ir vaidore.co.uk
 
-1. DNS (Hostinger, kur registruoti domenai): Vercel jau pridėti `vaidore.lt`, `www.vaidore.lt`, `vaidore.co.uk`,
-   `www.vaidore.co.uk`. Domeno DNS įrašuose:
-   - `A` įrašas `@` → `76.76.21.21` (vietoj dabartinio; vaidore.lt dabar rodo į 23.227.38.65 - tai Shopify),
-   - `CNAME` įrašas `www` → `cname.vercel-dns.com`.
-   Po kelių minučių Vercel → Settings → Domains rodys "Valid Configuration".
-2. Supabase → Authentication → URL Configuration → Redirect URLs pridėti:
-   `https://vaidore.com/**`, `https://vaidore.lt/**`, `https://vaidore.co.uk/**`
+1. DNS (Hostinger, kur registruoti domenai) - ATLIKTA 2026-12-05: įrašai tokie, kokius rodo Vercel → Settings → Domains
+   (Vercel dabar duoda kiekvienam projektui savą A adresą, pvz. `216.198.79.1`; senas bendras `76.76.21.21` irgi veikia).
+   Vercel: `vaidore.com`, `vaidore.lt`, `vaidore.co.uk` - Production; `www.vaidore.com` → 308 `vaidore.com`;
+   `vaidore.eu` → 308 `vaidore.com`; `vaidore.pl` - nukreipti 308 → `vaidore.com` (lenkų rinkos nėra).
+2. Supabase → Authentication → URL Configuration - ATLIKTA: Site URL `https://vaidore.com`, Redirect URLs
+   `https://vaidore.com/**`, `https://vaidore.lt/**`, `https://vaidore.co.uk/**` ir tie patys su `www.`
    (kitaip patvirtinimo ir slaptažodžio laiškų nuorodos veda į pradžią, ne į paskyrą).
-3. Stripe → Settings → Payment method domains: pridėti `vaidore.lt` ir `vaidore.co.uk` (Apple Pay / Google Pay).
+3. Stripe → Settings → Payment method domains: `vaidore.lt`, `www.vaidore.lt`, `vaidore.co.uk`, `www.vaidore.co.uk` - ne
+   skubu: dabar apmokama Stripe puslapyje (checkout.stripe.com jau įjungtas), reikės tik įjungus apmokėjimą parduotuvėje.
 4. UK rinkai (GBP): Stripe paskyroje turi būti leidžiami mokėjimai svarais (Stripe tai leidžia automatiškai, išmokos
    konvertuojamos į EUR), o Stripe Tax - užregistruota JK, jei ten parduodama daug.
 5. Administravime Rinkos → rinka → Bendra → "Įjungta" → išsaugoti → "Atnaujinti svetainę".
