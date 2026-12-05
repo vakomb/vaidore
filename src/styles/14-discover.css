@@ -1561,3 +1561,18 @@ input:disabled + .setBox {
 .pdFormSet .formMore {
   margin-top: 12px;
 }
+/* v72s: daug pakopų (5-6 gaminių rinkinys) telefone - tekstas centre, „N gaminiai“ prireikus lūžta į dvi eilutes */
+.setLadder li {
+  justify-items: center;
+  text-align: center;
+}
+.setLadder b {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.setLadder:has(li:nth-child(5)) b {
+  font-size: 13px;
+}
+.setLadder:has(li:nth-child(5)) span {
+  font-size: 17px;
+}
