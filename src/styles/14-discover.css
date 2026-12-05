@@ -1509,3 +1509,48 @@ input:disabled + .setBox {
     padding: 0 0 0 56px;
   }
 }
+/* v72p: telefone prilipusi suma ir „Į krepšelį“ telpa į ekraną (anksčiau išlįsdavo už dešinio krašto) */
+.setPanel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.setTotal {
+  flex-wrap: wrap;
+}
+.setTotal b {
+  font-size: clamp(24px, 7vw, 30px);
+}
+.setAdd {
+  padding: 0 18px;
+  font-size: 17px;
+}
+@media (min-width: 700px) {
+  .setAdd {
+    padding: 0 26px;
+    font-size: 18px;
+  }
+}
+@media (min-width: 1024px) {
+  .setTotal b {
+    font-size: 34px;
+  }
+}
+.setLadder {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 440px;
+}
+.setLadder li {
+  min-width: 0;
+  padding: 10px 4px;
+}
+.setSum small {
+  font-size: 15px;
+}
+.setTotal s {
+  font-size: 14px;
+}
+.setSave {
+  font-size: 14px;
+}
