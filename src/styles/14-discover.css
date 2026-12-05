@@ -1554,3 +1554,10 @@ input:disabled + .setBox {
 .setSave {
   font-size: 14px;
 }
+/* v72q: susietų prekių sąrašuose („Rodyti dar N“) paslėptos eilutės */
+.setItem[hidden] {
+  display: none;
+}
+.pdFormSet .formMore {
+  margin-top: 12px;
+}

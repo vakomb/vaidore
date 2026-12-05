@@ -52,7 +52,9 @@ function formRowHTML(x, { sub = "", hidden = false, form = false } = {}) {
 // dešinėje (vietoj rodyklės) - „+“: iškart į krepšelį BE mini krepšelio, eilutėje trumpam „Įdėta į krepšelį“;
 // jau krepšelyje esanti prekė - žalia varnelė (.pfAdd.in, syncFormAdds - pasikeitus krepšeliui)
 const formInCart = id => state.cart.some(l => l.id === id && !l.gift);
-function formItemHTML(x) {
+// v72q: tas pats stilius ir susietoms prekėms (tinkamas elektrinis difuzorius, aliejai, aromalempos, vaškai) -
+// tada pilnas pavadinimas (name) ir sava antraeilė (sub: originalas / savybės); hidden - „Rodyti dar N“
+function formItemHTML(x, { name = "", sub = "", hidden = false } = {}) {
   const ml = defaultMl(x);
   const sold = !inStock(x);
   const was = wasOf(x, ml);
@@ -62,9 +64,10 @@ function formItemHTML(x) {
     : `<button class="pfAdd${inC ? " in" : ""}" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}"><span class="pfIco" aria-hidden="true">${glyph(
         inC ? "check" : "plus"
       )}</span></button>`;
-  return `<li class="setItem pfItem${sold ? " sold" : ""}"><a class="setItemGo" href="${productUrl(x)}" data-nav><span class="setThumb">${artImg(x)}</span><span class="setItemTxt"><b>${esc(
-    formName(x) || x.name
-  )}</b><small data-pf-sub aria-live="polite">${esc(sold ? t("common.soldOut") : sizeLabel(ml, x))}</small></span><span class="setItemPrice">${
+  const line = sold ? t("common.soldOut") : sub || sizeLabel(ml, x);
+  return `<li class="setItem pfItem${sold ? " sold" : ""}"${hidden ? " hidden data-more-row" : ""}><a class="setItemGo" href="${productUrl(x)}" data-nav><span class="setThumb">${artImg(x)}</span><span class="setItemTxt"><b>${esc(
+    name || formName(x) || x.name
+  )}</b><small data-pf-sub data-line="${esc(line)}" aria-live="polite">${esc(line)}</small></span><span class="setItemPrice">${
     sold ? "" : `${was ? `<s class="money">${eur(was)}</s>` : ""}<b class="money${was ? " isSale" : ""}">${eur(priceOf(x, ml))}</b>`
   }</span></a>${add}</li>`;
 }
@@ -77,10 +80,13 @@ function syncFormAdds() {
   });
 }
 onChange(what => what === "cart" && syncFormAdds());
-function pickListHTML(title, items, { sub = () => "", limit = 0, after = "", form = false } = {}) {
+function pickListHTML(title, items, { sub = () => "", limit = 0, after = "", form = false, pair = false } = {}) {
   if (!items.length) return "";
-  if (form) return `<section class="pdForms pdFormSet"><h2 class="pdLabel pbT">${esc(title)}</h2><ul class="setItems">${items.map(formItemHTML).join("")}</ul>${after}</section>`;
   const more = limit && items.length > limit ? items.length - limit : 0;
+  if (form || pair)
+    return `<section class="pdForms pdFormSet"><h2 class="pdLabel pbT">${esc(title)}</h2><ul class="setItems">${items
+      .map((x, i) => formItemHTML(x, pair ? { name: x.name, sub: sub(x), hidden: more && i >= limit } : {}))
+      .join("")}</ul>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}${after}</section>`;
   return `<section class="pdForms"><h2 class="pdLabel pbT">${esc(title)}</h2><div class="formList">${items
     .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit, form }))
     .join("")}</div>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}${after}</section>`;
@@ -157,9 +163,9 @@ function productPageHTML(p, ml) {
   const devices = pair ? byNeed(PRODUCTS.filter(x => typeOf(x) === pair[0])) : [];
   const oils = fill ? byNeed(PRODUCTS.filter(x => typeOf(x) === fill[0])) : [];
   const pairsHTML = devices.length
-    ? pickListHTML(devices.length > 1 ? t(pair[1]) : t(pair[2]), devices, { sub: deviceLine, limit: 5 })
+    ? pickListHTML(devices.length > 1 ? t(pair[1]) : t(pair[2]), devices, { sub: deviceLine, limit: 5, pair: true })
     : oils.length
-      ? pickListHTML(t(fill[1]), oils, { sub: inspLine, limit: 5 })
+      ? pickListHTML(t(fill[1]), oils, { sub: inspLine, limit: 5, pair: true })
       : "";
   const sold = !inStock(p);
   const rate = ratingOf(p);
@@ -330,7 +336,7 @@ function bindProduct() {
         r.classList.add("formIn");
       });
       more.remove();
-      $("[data-more-row] .formLink", sec)?.focus({ preventScroll: true });
+      $("[data-more-row] :is(.formLink, .setItemGo)", sec)?.focus({ preventScroll: true });
       return;
     }
     // „Tas pats kvapas“: „+“ - kita forma (difuzorius, žvakė…) iškart į krepšelį, numatyta talpa
@@ -350,7 +356,7 @@ function bindProduct() {
         clearTimeout(sub._t);
         sub.classList.add("pfDone");
         sub.textContent = t("cart.added");
-        sub._t = setTimeout(() => (sub.classList.remove("pfDone"), (sub.textContent = sizeLabel(ml, x))), 2200);
+        sub._t = setTimeout(() => (sub.classList.remove("pfDone"), (sub.textContent = sub.dataset.line || sizeLabel(ml, x))), 2200);
       }
     }
   });
