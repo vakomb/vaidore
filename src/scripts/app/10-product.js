@@ -96,12 +96,12 @@ const formsTitle = p => {
   const name = p.scent && (L(SCENT_INFO.get(p.scent), "name") || p.scent.toUpperCase());
   return name ? t("pd.formsScent", { name }) : t("pd.forms");
 };
-// Originalas eilutėje („Paco Rabanne One Million · 10 ml“) - renkantis aliejų pagal kvapą
+// Originalas eilutėje („Įkvėpta Paco Rabanne One Million · 10 ml“) - renkantis aliejų pagal kvapą
 const inspLine = x => {
   const insp = inspiredOf(x);
   if (!insp) return "";
   const { brand, name } = splitInspired(insp);
-  return `${[brand, name].filter(Boolean).join(" ")} · ${sizeLabel(defaultMl(x), x)}`;
+  return `${inspText([brand, name].filter(Boolean).join(" "))} · ${sizeLabel(defaultMl(x), x)}`;
 };
 // Elektrinio difuzoriaus savybės eilutėje („300 ml · iki 10 val.“)
 const deviceLine = x =>

@@ -92,6 +92,7 @@
   "level.4": "Strong",
   "level.5": "Very strong",
   "size.sample": "Sample 2 ml",
+  "insp.pre": "Inspired by",
   "insp.title": "Inspired by {name}",
   "insp.lower": "inspired by {name}",
   "fav.add": "Add to favourites",

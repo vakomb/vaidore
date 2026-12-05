@@ -51,7 +51,7 @@ export const GOOGLE_CAT = {
   aromalempos: "Home & Garden > Decor > Home Fragrance Accessories > Candle & Oil Warmers",
   kvepalai: "Health & Beauty > Personal Care > Cosmetics > Perfume & Cologne"
 };
-const BRANDS_TX = { lt: s => `Įkvėpta kvapo ${s}. `, en: s => `Inspired by ${s}. `, pl: s => `Inspirowany zapachem ${s}. ` };
+const BRANDS_TX = { lt: s => `Įkvėpta ${s}. `, en: s => `Inspired by ${s}. `, pl: s => `Inspiracja ${s}. ` };
 // v73: pristatymo kaina srautui (g:shipping) - rinkose iki 3 šalių (pvz. Lenkija): pigiausias įjungtas būdas šaliai
 const feedShipping = (S, cur) => {
   const zones = Array.isArray(S.zones) ? S.zones : [];

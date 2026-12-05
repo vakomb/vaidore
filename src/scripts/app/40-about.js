@@ -13,7 +13,7 @@ const AB_SETS = 8;
 // Pažaduose vidurkis rodomas tik nuo tiek atsiliepimų (vienas ar du - dar ne įrodymas)
 const AB_REV_MIN = 5;
 const abSets = () => [...SCENT_SETS().values()].filter(s => s.items.some(inStock)).slice(0, AB_SETS);
-const abLead = s => s.items.find(x => x.inspiredImage) || s.items[0];
+const abLead = s => s.items.find(x => inspImg(x)) || s.items[0];
 const abState = { i: 0, manual: false };
 
 // Natos: po vieną kiekvieno lygio - pirmiausia su tikra nuotrauka
@@ -97,7 +97,7 @@ function abIdeasHTML(sets) {
             `<a class="abOrig" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(t("ab.origAria", { name: s.name, orig: s.inspired }))}"><span class="abOrigPh"><img ${imgAttrs(
               s.image,
               "160px"
-            )} alt="" loading="lazy" decoding="async" /></span><small>${esc(splitInspired(s.inspired).brand || s.inspired)}</small></a>`
+            )} alt="" loading="lazy" decoding="async" /></span><small>${esc(inspText(splitInspired(s.inspired).brand || s.inspired))}</small></a>`
         )
         .join("")}</div>`
     : "";

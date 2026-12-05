@@ -663,12 +663,18 @@
   letter-spacing: 0.01em;
   color: #000;
 }
+/* v74: priešdėlis „Įkvėpta“ / „Inspired by“ / „Inspiracja“ - prieš prekės ženklą, įprasto storio */
+.inspPre {
+  font-weight: 400;
+  color: var(--ink2);
+}
 .inspBrand {
   margin-right: 0.3em;
   font-weight: 600;
 }
+/* v74: originalo pavadinimas (prekės ženklas ir kvapas) - paryškintas, priešdėlis - ne */
 .inspName {
-  font-weight: 400;
+  font-weight: 600;
 }
 .cardTag {
   display: -webkit-box;
@@ -711,8 +717,18 @@
 @media (max-width: 699.98px) {
   .grid .cardInsp .inspTxt {
     display: grid;
-    gap: 2px;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.3em;
+    row-gap: 2px;
     line-height: 1.2;
+  }
+  /* v74: „Įkvėpta PREKĖS ŽENKLAS“ - pirmoje eilutėje, kvepalo pavadinimas - antroje per visą plotį */
+  .grid .cardInsp .inspPre {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .grid .cardInsp .inspName {
+    grid-column: 1 / -1;
   }
   .grid .cardInsp .inspBrand,
   .grid .cardInsp .inspName {
@@ -728,7 +744,6 @@
   }
   .grid .cardInsp .inspName {
     font-size: 14.5px;
-    color: var(--ink2);
   }
 }
 .cardPrice {
@@ -938,8 +953,9 @@
   --ph: 50px;
 }
 .insp-pd .inspTxt {
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   font-size: 17.5px;
+  text-wrap: balance;
 }
 .rail .cardTag {
   font-size: 15px;

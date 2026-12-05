@@ -211,7 +211,7 @@ ${col(t("nav.discover"), [a("rinkiniai", t("dc.sets.name")), ...cats.map(c => a(
 ${
   sp
     ? `<a class="megaFeat" href="rinkiniai/${set.id}" data-nav style="--tint:${sp.look.tint}"><span class="art" style="--tint:transparent">${artImg(sp, { sizes: "240px" })}</span><span><small>${t("dc.sets.single")}</small><b>${esc(set.name)}</b>${
-        set.inspired ? inspiredHTML(set.items.find(x => x.inspiredImage) || sp, "sm") : `<span>${esc(tn("dc.forms", set.items.length))}</span>`
+        set.inspired ? inspiredHTML(set.items.find(x => inspImg(x)) || sp, "sm") : `<span>${esc(tn("dc.forms", set.items.length))}</span>`
       }</span></a>`
     : ""
 }

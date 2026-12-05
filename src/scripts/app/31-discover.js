@@ -21,13 +21,13 @@ function SCENT_SETS() {
     if (items.length < 2) continue;
     items.sort((a, b) => typeIx(a) - typeIx(b) || a.rank - b.rank);
     const s = SCENT_INFO.get(id) || {};
-    const lead = items.find(x => x.inspiredImage) || items[0];
+    const lead = items.find(x => inspImg(x)) || items[0];
     list.push({
       id,
       items,
       name: L(s, "name") || id.toUpperCase(),
       inspired: inspiredOf(lead) || "",
-      image: lead.inspiredImage || "",
+      image: inspImg(lead),
       gender: lead.gender,
       family: lead.family,
       notes: items.find(x => x.notes?.top?.length || x.notes?.heart?.length)?.notes || lead.notes,
@@ -154,7 +154,7 @@ function setStageHTML(s, { all = false, eager = false, link = true, fit = false,
 
 // ── Rinkinio kortelė (sąrašas, pradžia, kiti rinkiniai) ──
 function setCardHTML(s) {
-  const lead = s.items.find(x => x.inspiredImage) || s.items[0];
+  const lead = s.items.find(x => inspImg(x)) || s.items[0];
   const pr = setPrice(s.items);
   const max = maxSetPct(s);
   const n = s.items.filter(inStock).length;
@@ -248,7 +248,7 @@ function applySetsGender() {
 // natos - tas pats blokas kaip prekės puslapyje (Viršutinės · Širdies · Bazinės, notesBlockHTML - 28-story.js)
 function setPageHTML(s) {
   const picked = picksOf(s);
-  const lead = s.items.find(x => x.inspiredImage) || s.items[0];
+  const lead = s.items.find(x => inspImg(x)) || s.items[0];
   const np = s.items.find(x => x.notes?.top?.length || x.notes?.heart?.length) || lead;
   const notesBlock = notesBlockHTML(np, pdpOf(typeOf(np)));
   const more = [...SCENT_SETS().values()]

@@ -262,7 +262,7 @@ check(
   f0.n === 3 && f0.xml.includes("<g:price>15.99 EUR</g:price><g:sale_price>12.99 EUR</g:sale_price>") && f0.xml.includes("<g:id>b-30</g:id><g:item_group_id>b</g:item_group_id>") && f0.xml.includes("<g:availability>out_of_stock</g:availability>") && !f0.xml.includes("Be nuotraukos"),
   "prekių srautas: kiekviena talpa - prekė, akcija (sale_price), likutis, be nuotraukos - praleidžiama"
 );
-check(!f0.xml.includes("Dior") && fx(true).xml.includes("Įkvėpta kvapo Dior - J&apos;adore"), "prekių srautas: originalų pavadinimai - tik įjungus");
+check(!f0.xml.includes("Dior") && fx(true).xml.includes("Įkvėpta Dior - J&apos;adore"), "prekių srautas: originalų pavadinimai - tik įjungus");
 check(f0.xml.includes("<g:google_product_category>Home &amp; Garden &gt; Decor &gt; Home Fragrances &gt; Candles</g:google_product_category>"), "prekių srautas: Google kategorija pagal tipą");
 
 console.log(failed ? `\n✗ Nepavyko: ${failed}` : "\nAugimo įrankių testai praėjo");

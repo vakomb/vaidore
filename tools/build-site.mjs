@@ -572,7 +572,7 @@ const TX = {
     gender: { moterims: "Kvepalai moterims", vyrams: "Kvepalai vyrams", unisex: "Unisex kvepalai" },
     samplesTitle: "Kvepalų mėginukai 2 ml",
     samplesDesc: n => `Išbandykite kvapą prieš pirkdami: ${n} kvapų mėginukai po 2 ml.`,
-    insp: x => `Įkvėpti ${x}. `,
+    insp: x => `Įkvėpta ${x}. `,
     from: "nuo",
     sample: x => `, mėginukas 2 ml - ${x}`,
     home1: "Pradžia",
@@ -658,7 +658,7 @@ const TX = {
     gender: { moterims: "Perfumy damskie", vyrams: "Perfumy męskie", unisex: "Perfumy unisex" },
     samplesTitle: "Próbki perfum 2 ml",
     samplesDesc: n => `Wypróbuj zapach przed zakupem: ${n} zapachów w próbkach po 2 ml.`,
-    insp: x => `Inspirowany: ${x}. `,
+    insp: x => `Inspiracja ${x}. `,
     from: "od",
     sample: x => `, próbka 2 ml - ${x}`,
     home1: "Strona główna",
@@ -707,7 +707,7 @@ const HOME_TX = {
     bizDesc: "Kvapnios žvakės, difuzoriai ir kvapo rinkiniai įmonių dovanoms, renginiams ir partneriams. Pasiūlymas per 1 d. d.",
     sets: "Aromatų rinkiniai - vienas aromatas visuose namuose",
     setsDesc: n => `${n} aromatų rinkinių: tas pats prabangaus kvepalo įkvėptas aromatas žvakėje, difuzoriuje, aliejuje ir purškiklyje.`,
-    set: (name, insp) => `${name} aromato rinkinys${insp ? ` - įkvėpta ${insp}` : ""}`,
+    set: (name, insp) => `${name} aromato rinkinys${insp ? ` - Įkvėpta ${insp}` : ""}`,
     setDesc: (name, forms) => `${name}: ${forms}. Sudarykite rinkinį - kuo daugiau formų, tuo didesnė nuolaida.`,
     orig: "Pagal mėgstamą kvepalą - originalų kvapai namams",
     origDesc: brands => `Raskite mėgstamo kvepalo kvapą savo namams: ${brands}.`,
@@ -725,7 +725,7 @@ const HOME_TX = {
     bizDesc: "Scented candles, diffusers and scent sets for corporate gifts, events and partners. A quote within 1 business day.",
     sets: "Scent sets - one scent throughout your home",
     setsDesc: n => `${n} scent sets: the same luxury-perfume-inspired scent as a candle, diffuser, oil and room spray.`,
-    set: (name, insp) => `${name} scent set${insp ? ` - inspired by ${insp}` : ""}`,
+    set: (name, insp) => `${name} scent set${insp ? ` - Inspired by ${insp}` : ""}`,
     setDesc: (name, forms) => `${name}: ${forms}. Build your set - the more formats, the bigger the discount.`,
     orig: "By your favourite perfume - original scents for your home",
     origDesc: brands => `Find your favourite perfume's scent for your home: ${brands}.`,
@@ -743,7 +743,7 @@ const HOME_TX = {
     bizDesc: "Świece zapachowe, dyfuzory i zestawy zapachowe na prezenty firmowe, wydarzenia i dla partnerów. Oferta w ciągu 1 dnia roboczego.",
     sets: "Zestawy zapachowe - jeden zapach w całym domu",
     setsDesc: n => `Zestawy zapachowe (${n}): ten sam zapach inspirowany luksusowymi perfumami jako świeca, dyfuzor, olejek i spray do pomieszczeń.`,
-    set: (name, insp) => `Zestaw zapachowy ${name}${insp ? ` - inspirowany: ${insp}` : ""}`,
+    set: (name, insp) => `Zestaw zapachowy ${name}${insp ? ` - Inspiracja ${insp}` : ""}`,
     setDesc: (name, forms) => `${name}: ${forms}. Skomponuj zestaw - im więcej produktów, tym większy rabat.`,
     orig: "Według ulubionych perfum - zapachy oryginałów do domu",
     origDesc: brands => `Znajdź zapach swoich ulubionych perfum do domu: ${brands}.`,
@@ -1313,15 +1313,16 @@ if (!PERF) {
   const by = new Map();
   for (const p of ranked) if (p.scent && typeOf(p) !== "kvepalai") (by.get(p.scent) || by.set(p.scent, []).get(p.scent)).push(p);
   const sets = [...by].filter(([, l]) => l.length > 1);
+  const inspOn = S.inspired?.show !== false; // v74: originalų pavadinimai - kaip parduotuvėje (settings.inspired.show)
   const scentName = id => (catalog.scents || []).find(s => s.id === id)?.name || id.toUpperCase();
   const setLinks = (lang, X) =>
-    `<ul>${sets.map(([id, list]) => `<li><a href="${esc(hrefOf(lang, `rinkiniai/${id}`))}">${esc(X.set(scentName(id), list[0]?.inspired || ""))}</a></li>`).join("")}</ul>`;
+    `<ul>${sets.map(([id, list]) => `<li><a href="${esc(hrefOf(lang, `rinkiniai/${id}`))}">${esc(X.set(scentName(id), inspOn ? list[0]?.inspired || "" : ""))}</a></li>`).join("")}</ul>`;
   infoPage("rinkiniai.html", "rinkiniai", (lang, C, X) => ({ title: X.sets, crumb: SEO_TX[lang].sets, desc: X.setsDesc(sets.length), ldType: "CollectionPage", body: setLinks(lang, X) }));
   for (const [id, list] of sets)
     page(`rinkiniai/${id}.html`, (lang, C, X) => {
       const l = listOf(lang, ids(list));
       const name = scentName(id);
-      const insp = l[0]?.inspired || "";
+      const insp = (inspOn && l[0]?.inspired) || "";
       const route = `rinkiniai/${id}`;
       const desc = clip(X.setDesc(name, l.map(p => p.name).join(", ")));
       return {

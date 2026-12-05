@@ -270,8 +270,15 @@ const sizeLabel = (ml, p) => {
   const u = unitOf(p, ml);
   return u === "vnt" ? `1 ${t("unit.pcs")}` : `${ml} ${u}`;
 };
-// „Įkvėpti Tom Ford - Tobacco Vanille“ - rodoma, jei kvapas turi lauką inspired ir nustatymuose neišjungta
+// „Įkvėpta Tom Ford - Tobacco Vanille“ - rodoma, jei kvapas turi lauką inspired ir nustatymuose neišjungta
 const inspiredOf = p => (SET.inspired?.show !== false && p.inspired) || "";
+// v74: originalų nuotraukos - VIENAS jungiklis visai parduotuvei (administravime Vitrina → Originalai, settings.inspired.photo):
+// išjungus jų nėra niekur (kortelės, karuselės, prekės ir rinkinio puslapiai, rinkiniai, meniu, paieška, „Apie Vaidore“).
+// Originalo nuotrauką rodyti TIK per inspImg(p), ne p.inspiredImage tiesiogiai (check.mjs tai tikrina).
+const inspPhotoOn = () => SET.inspired?.show !== false && SET.inspired?.photo !== false;
+const inspImg = p => (inspPhotoOn() && p?.inspiredImage) || "";
+// v74: originalo pavadinimas visur su priešdėliu - „Įkvėpta X“ / „Inspired by X“ / „Inspiracja X“ (insp.pre žodynuose)
+const inspText = s => (s ? t("insp.title", { name: s }) : "");
 // Originalo blokelis (v18): kairėje - kvadratinė originalo nuotrauka (nėra - prekės ženklo raidė), dešinėje - prekės ženklas
 // ir kvapo pavadinimas. Kortelėje - vietoj natų (size "card"), produkto puslapyje - didesnis, vienoje eilutėje (size "pd"), paieškoje - "sm".
 // „Tom Ford - Tobacco Vanille“ skaidoma per pirmą brūkšnį; be brūkšnio - tik pavadinimas.
@@ -301,12 +308,13 @@ function inspiredHTML(p, size = "card") {
   if (!insp) return "";
   const { brand, name } = splitInspired(insp);
   const px = { card: 40, pd: 52, sm: 30 }[size] || 40;
-  const photo = SET.inspired?.photo !== false;
-  // v54: visur vienodai - originalo buteliukas be fono ir rėmelio; be nuotraukos - tik pavadinimas (be raidės)
-  const img = p.inspiredImage ? `<img ${imgAttrs(p.inspiredImage, `${px * 2}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />` : "";
-  const label = esc(brand);
-  return `<span class="insp insp-${size}" title="${t("insp.title", { name: esc(insp) })}">${photo && img ? inspPhHTML(p.inspiredImage, img) : ""}<span class="inspTxt">${
-    label ? `<span class="inspBrand">${label}</span>` : ""
+  // v54: visur vienodai - originalo buteliukas be fono ir rėmelio; be nuotraukos (ar išjungus nuotraukas, v74) - tik pavadinimas
+  // v74 (Vaido prašymu): kortelėse ir prekės / rinkinio puslapiuose originalo nuotraukos nėra - tik tekstas
+  const src = size === "card" || size === "pd" ? "" : inspImg(p);
+  const img = src ? inspPhHTML(src, `<img ${imgAttrs(src, `${px * 2}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />`) : "";
+  // v74: priešdėlis „Įkvėpta“ / „Inspired by“ / „Inspiracja“ - prieš prekės ženklą (.inspPre)
+  return `<span class="insp insp-${size}${src ? "" : " noPh"}" title="${esc(inspText(insp))}">${img}<span class="inspTxt"><span class="inspPre">${esc(t("insp.pre"))}</span> ${
+    brand ? `<span class="inspBrand">${esc(brand)}</span>` : ""
   }<span class="inspName">${esc(name)}</span></span></span>`;
 }
 const cardSub = p => (isPerfume(p) ? `${familyName(p.family)} · ${p.conc}` : TYPE.get(typeOf(p)).one);

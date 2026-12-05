@@ -51,7 +51,7 @@ for (const pr of catalog.products) if (photo(pr)) svgs[pr.id] = photo(pr);
 for (const pr of catalog.products) {
   const min = Math.min(...pr.sizes.map(s => s.price));
   await p.setContent(
-    page(pr.look.tint, { svg: svgs[pr.id] }, `<h1>${esc(pr.name)}</h1>${S.inspired?.show !== false && pr.inspired ? `<p style="font-size:28px;margin-top:12px">Įkvėpti ${esc(pr.inspired)}</p>` : ""}<p>${esc(pr.tagline)}</p><p style="font-size:26px;margin-top:10px">${esc(FAM[pr.family])} · ${esc(CONC[pr.conc] || pr.conc)}</p><div class="meta">nuo ${money(min)} · mėginukas ${money(pr.sample)}</div>`)
+    page(pr.look.tint, { svg: svgs[pr.id] }, `<h1>${esc(pr.name)}</h1>${S.inspired?.show !== false && pr.inspired ? `<p style="font-size:28px;margin-top:12px">Įkvėpta ${esc(pr.inspired)}</p>` : ""}<p>${esc(pr.tagline)}</p><p style="font-size:26px;margin-top:10px">${esc(FAM[pr.family])} · ${esc(CONC[pr.conc] || pr.conc)}</p><div class="meta">nuo ${money(min)} · mėginukas ${money(pr.sample)}</div>`)
   );
   await p.screenshot({ path: path.join(out, `${pr.id}.jpg`), type: "jpeg", quality: 84 });
 }
