@@ -1,0 +1,53 @@
+<!-- title: Regulamin sklepu -->
+<article class="pgCard pgDoc">
+  <h1>Regulamin sklepu</h1>
+  <!-- Szablon (v73): przed startem warto skonsultować z prawnikiem; dane firmy - Administravimas → Nustatymai → Įmonės rekvizitai -->
+
+  <h2>1. Sprzedawca i kontakt</h2>
+  <p>Sklep internetowy {{domain}} prowadzi {{company.name}}, numer rejestrowy {{company.code}}{{companyVat}}, adres siedziby: {{company.address}}. Kontakt: e-mail {{company.email}}, tel. {{company.phone}}.</p>
+  <p>Regulamin określa zasady sprzedaży produktów za pośrednictwem sklepu konsumentom i innym kupującym. Do złożenia zamówienia wystarczy przeglądarka internetowa z włączoną obsługą JavaScript i plików cookie oraz aktywny adres e-mail. Założenie konta nie jest wymagane.</p>
+
+  <h2>2. Zamówienia i zawarcie umowy</h2>
+  <p>Aby złożyć zamówienie, dodaj produkty do koszyka, wybierz kraj i sposób dostawy (w przypadku automatu paczkowego - punkt odbioru), a następnie przejdź do płatności. Przed zapłatą widzisz łączną cenę produktów, koszt dostawy i kwotę do zapłaty.</p>
+  <p>Umowa sprzedaży zostaje zawarta z chwilą otrzymania płatności. Potwierdzenie zamówienia z jego treścią wysyłamy na podany adres e-mail.</p>
+
+  <h2>3. Ceny i płatności</h2>
+  <p>Ceny w sklepie podane są w {{currencyPl}} i są cenami końcowymi brutto. Koszt dostawy jest podawany osobno, przed złożeniem zamówienia.</p>
+  <p>Płatności obsługuje bezpieczny system Stripe. Dostępne metody (np. karta płatnicza, BLIK, Przelewy24, Apple Pay, Google Pay) wyświetlają się na stronie płatności. Nie przechowujemy danych kart płatniczych.</p>
+  <p>Przy każdej obniżce ceny podajemy również najniższą cenę produktu z 30 dni przed wprowadzeniem obniżki.</p>
+
+  <h2>4. Dostawa</h2>
+  {{shipping}}
+  <p>Zamówienia wysyłamy w ciągu {{dispatch}} od zaksięgowania płatności. Podany czas dostawy liczony jest od dnia wysyłki. Darmowa dostawa przysługuje od wartości produktów podanej powyżej. Po nadaniu paczki otrzymasz e-mail z numerem do śledzenia przesyłki.</p>
+
+  <h2>5. Prawo odstąpienia od umowy</h2>
+  <p>Konsument (a także osoba fizyczna zawierająca umowę bezpośrednio związaną z jej działalnością gospodarczą, gdy umowa nie ma dla niej charakteru zawodowego) może odstąpić od umowy bez podawania przyczyny w terminie 14 dni od dnia otrzymania produktów. Do zachowania terminu wystarczy wysłanie oświadczenia przed jego upływem.</p>
+  <p>Oświadczenie można wysłać e-mailem na adres {{company.email}} - np. korzystając ze wzoru formularza poniżej (nie jest to obowiązkowe). Niezwłocznie potwierdzimy jego otrzymanie.</p>
+  <p>Produkty należy odesłać na adres sprzedawcy: {{company.name}}, {{company.address}}, nie później niż w ciągu 14 dni od dnia odstąpienia od umowy. Bezpośredni koszt odesłania produktów ponosi kupujący.</p>
+  <p>Zwrócimy wszystkie otrzymane płatności, w tym koszt najtańszego oferowanego sposobu dostawy, niezwłocznie, nie później niż w ciągu 14 dni od otrzymania oświadczenia, tą samą metodą płatności, której użyto przy zakupie. Możemy wstrzymać się ze zwrotem do chwili otrzymania produktów lub dowodu ich odesłania. Kupujący odpowiada za zmniejszenie wartości produktu wynikające z korzystania z niego w sposób wykraczający poza konieczny do stwierdzenia jego charakteru, cech i funkcjonowania.</p>
+  <p>Prawo odstąpienia nie przysługuje w odniesieniu do produktów dostarczanych w zapieczętowanym opakowaniu, których po otwarciu nie można zwrócić ze względu na ochronę zdrowia lub ze względów higienicznych, jeżeli opakowanie zostało otwarte po dostarczeniu (np. perfumy z naruszoną folią ochronną).</p>
+
+  <h2>6. Wzór formularza odstąpienia od umowy</h2>
+  <p>(formularz ten należy wypełnić i odesłać tylko w przypadku chęci odstąpienia od umowy)</p>
+  <ul>
+    <li>Adresat: {{company.name}}, {{company.address}}, e-mail {{company.email}}</li>
+    <li>Ja/My(*) niniejszym informuję/informujemy(*) o moim/naszym odstąpieniu od umowy sprzedaży następujących rzeczy(*):</li>
+    <li>Data zawarcia umowy(*)/odbioru(*):</li>
+    <li>Numer zamówienia:</li>
+    <li>Imię i nazwisko konsumenta(-ów):</li>
+    <li>Adres konsumenta(-ów):</li>
+    <li>Podpis konsumenta(-ów) (tylko jeżeli formularz jest przesyłany w wersji papierowej):</li>
+    <li>Data:</li>
+  </ul>
+  <p>(*) Niepotrzebne skreślić.</p>
+
+  <h2>7. Reklamacje (niezgodność produktu z umową)</h2>
+  <p>Odpowiadamy za zgodność produktu z umową na zasadach określonych w przepisach prawa, w tym za brak zgodności istniejący w chwili dostarczenia i ujawniony w ciągu dwóch lat od tej chwili. Jeśli produkt dotarł uszkodzony lub jest niezgodny z zamówieniem, napisz do nas na adres {{company.email}}: podaj numer zamówienia, opisz problem i - jeśli to możliwe - dołącz zdjęcie.</p>
+  <p>Konsument może żądać naprawy lub wymiany produktu, a gdy nie jest to możliwe albo produkt nadal jest niezgodny z umową - obniżenia ceny lub odstąpienia od umowy. Na reklamację odpowiadamy w ciągu 14 dni od jej otrzymania.</p>
+
+  <h2>8. Dane osobowe</h2>
+  <p>Zasady przetwarzania danych osobowych i plików cookie opisuje <a href="{{privacyHref}}">Polityka prywatności</a>.</p>
+
+  <h2>9. Rozwiązywanie sporów</h2>
+  <p>Spory staramy się rozwiązywać polubownie - napisz do nas na adres {{company.email}}. Konsument może również skorzystać z bezpłatnej pomocy Europejskiego Centrum Konsumenckiego w Polsce (konsument.gov.pl) w sprawach transgranicznych albo miejskiego lub powiatowego rzecznika konsumentów. Postanowienia regulaminu nie ograniczają praw konsumenta wynikających z bezwzględnie obowiązujących przepisów prawa.</p>
+</article>

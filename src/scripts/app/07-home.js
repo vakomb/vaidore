@@ -420,7 +420,7 @@ function renderReviews(el, list, { title = t("reviews.title"), showProduct = tru
           r.photos?.length ? `<div class="revPics" data-pv-set>${r.photos.slice(0, 5).map((u, i, a) => revPicHTML(u, revCap(r), i, a.length)).join("")}</div>` : ""
         }<figcaption>${esc(shortName(r.name))}${
           showProduct ? ` · <a href="${productUrl(r.p)}" data-nav>${esc(r.p.name)}</a>` : ""
-        }${r.verified ? ` · ${verifiedHTML()}` : ""}${(r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</span>` : ""}</figcaption></figure>`
+        }${r.verified ? ` · ${verifiedHTML()}` : ""}${(r.lang || "lt") !== LANG ? ` · <span class="revLang">${t(`reviews.lang.${["en", "pl"].includes(r.lang) ? r.lang : "lt"}`)}</span>` : ""}</figcaption></figure>`
     )
     .join("")}</div>${band ? "</div>" : ""}`;
 }

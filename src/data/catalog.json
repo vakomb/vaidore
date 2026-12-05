@@ -191,6 +191,90 @@
             "short": "*14-day* returns"
           }
         }
+      },
+      "pl": {
+        "hero": {
+          "eyebrow": "Kolekcja zimowa",
+          "text": "Tytoń, wanilia i kakao - najcieplejszy zapach sezonu."
+        },
+        "story": {
+          "title": "Nasza historia",
+          "text": "Vaidore powstało z prostej idei: zapach warto poznać, zanim się go kupi. Dlatego każdy zapach jest dostępny także jako próbka 2 ml, a nuty opisujemy tak, by nie potrzebować słownika perfumiarza."
+        },
+        "tagline": "Perfumy Vaidore inspirowane kultowymi luksusowymi zapachami. Najpierw wypróbuj próbkę 2 ml.",
+        "dispatch": "1-2 dni robocze",
+        "inspired": {
+          "note": "Znaki towarowe należą do ich właścicieli. Vaidore nie jest z nimi powiązane - nazwa wskazuje jedynie kierunek zapachu."
+        },
+        "discovery": {
+          "name": "Zestaw próbek",
+          "text": "Dowolne 5 zapachów po 2 ml - wypróbuj je w domu, we własnym tempie."
+        },
+        "shipping": {
+          "omniva": {
+            "name": "Automat paczkowy Omniva",
+            "days": "1-2 dni robocze"
+          },
+          "dpd": {
+            "name": "Kurier DPD pod drzwi",
+            "days": "1-2 dni robocze"
+          }
+        },
+        "rails": {
+          "naujienos": {
+            "title": "Nowości"
+          },
+          "moterims": {
+            "title": "Perfumy",
+            "line": "Inspirowane najsłynniejszymi markami świata"
+          },
+          "q1m9ne": {
+            "title": "Świece zapachowe",
+            "line": "Przytulny wieczór ze świecą zapachową"
+          },
+          "unisex": {
+            "title": "Olejki zapachowe",
+            "line": "Do dyfuzorów elektrycznych"
+          },
+          "vyrams": {
+            "title": "Dyfuzory zapachowe",
+            "line": "Najprostszy sposób na dłużej pachnący dom"
+          },
+          "nuolaidos": {
+            "title": "WYPRZEDAŻ",
+            "line": "Oferty tylko przez ograniczony czas"
+          }
+        },
+        "tiles": {
+          "zvakes": {
+            "title": "Świece"
+          },
+          "elektriniai-difuzoriai": {
+            "title": "Dyfuzory elektryczne"
+          }
+        },
+        "topbar": {
+          "free": {
+            "text": "Darmowa dostawa od *60 €*",
+            "short": "Za darmo od *60 €*"
+          },
+          "samples": {
+            "text": "Każdy zapach jako *próbka 2 ml* od 3,90 €",
+            "short": "*Próbki 2 ml* od 3,90 €"
+          },
+          "dispatch": {
+            "text": "Dostawa w 2 dni",
+            "short": "Wysyłka w *1-2 dni robocze*"
+          },
+          "credit": {
+            "text": "Cena próbki *zwracana* przy zakupie flakonu",
+            "short": "Cena próbki *zwracana*"
+          },
+          "returns": {
+            "text": "Zwrot w ciągu *14 dni* · Bezpieczna płatność",
+            "short": "Zwrot w *14 dni*"
+          }
+        }
       }
     },
     "zones": [
@@ -761,6 +845,10 @@
         "en": {
           "name": "Floral",
           "hint": "Rose, jasmine, peony"
+        },
+        "pl": {
+          "name": "Kwiatowe",
+          "hint": "Róża, jaśmin, piwonia"
         }
       }
     },
@@ -772,6 +860,10 @@
         "en": {
           "name": "Fresh",
           "hint": "Citrus, marine, green notes"
+        },
+        "pl": {
+          "name": "Świeże",
+          "hint": "Cytrusy, nuty morskie, zielone nuty"
         }
       }
     },
@@ -783,6 +875,10 @@
         "en": {
           "name": "Woody",
           "hint": "Cedar, sandalwood, vetiver"
+        },
+        "pl": {
+          "name": "Drzewne",
+          "hint": "Cedr, drzewo sandałowe, wetiwer"
         }
       }
     },
@@ -794,6 +890,10 @@
         "en": {
           "name": "Amber",
           "hint": "Amber, incense, spices"
+        },
+        "pl": {
+          "name": "Ambrowe",
+          "hint": "Ambra, kadzidło, przyprawy"
         }
       }
     },
@@ -805,6 +905,10 @@
         "en": {
           "name": "Gourmand",
           "hint": "Vanilla, honey, cocoa"
+        },
+        "pl": {
+          "name": "Gourmand",
+          "hint": "Wanilia, miód, kakao"
         }
       }
     }
@@ -820,6 +924,10 @@
         "en": {
           "name": "Winter collection",
           "description": "Warm, deep fragrances for cold evenings."
+        },
+        "pl": {
+          "name": "Kolekcja zimowa",
+          "description": "Ciepłe, głębokie zapachy na chłodne wieczory."
         }
       }
     },
@@ -833,6 +941,10 @@
         "en": {
           "name": "Summer freshness",
           "description": "Light, fresh fragrances for warm days."
+        },
+        "pl": {
+          "name": "Letnia świeżość",
+          "description": "Lekkie, świeże zapachy na ciepłe dni."
         }
       }
     },
@@ -846,6 +958,10 @@
         "en": {
           "name": "For the evening",
           "description": "Bolder fragrances for evenings and celebrations."
+        },
+        "pl": {
+          "name": "Na wieczór",
+          "description": "Odważniejsze zapachy na wieczory i uroczystości."
         }
       }
     }
@@ -911,6 +1027,10 @@
         "en": {
           "tagline": "Tobacco, vanilla and cocoa",
           "desc": "A rich, warm and luxurious fragrance. Tobacco leaf and spices open into creamy vanilla, cocoa and tonka bean, while dried fruits and woods leave a long, cosy trail. A fragrance for cold evenings and special occasions."
+        },
+        "pl": {
+          "tagline": "Tytoń, wanilia i kakao",
+          "desc": "Bogaty, ciepły i luksusowy zapach. Liść tytoniu i przyprawy otwierają się na kremową wanilię, kakao i bób tonka, a suszone owoce i drewno zostawiają długi, otulający ślad. Zapach na chłodne wieczory i wyjątkowe okazje."
         }
       }
     },
@@ -972,6 +1092,11 @@
           "tagline": "Saffron, jasmine and amber",
           "badge": "New",
           "desc": "A radiant amber-woody fragrance. Saffron and jasmine blend with amberwood and amber, while fir resin and cedar give it air, light and a distinctive, long-lasting trail. A fragrance others notice."
+        },
+        "pl": {
+          "tagline": "Szafran, jaśmin i ambra",
+          "badge": "Nowość",
+          "desc": "Promienny ambrowo-drzewny zapach. Szafran i jaśmin łączą się z drewnem ambrowym i ambrą, a żywica jodły i cedr dodają mu lekkości, światła i wyrazistego, trwałego śladu. Zapach, który inni zauważają."
         }
       }
     },
@@ -1034,6 +1159,10 @@
         "en": {
           "tagline": "Bergamot, pepper and ambroxan",
           "desc": "A fresh and powerful masculine fragrance. Juicy Calabrian bergamot and pepper open into lavender and Sichuan pepper, while ambroxan and cedar leave a bold, long-lasting trail. Versatile - for work, leisure and evenings."
+        },
+        "pl": {
+          "tagline": "Bergamotka, pieprz i ambroksan",
+          "desc": "Świeży i mocny zapach męski. Soczysta kalabryjska bergamotka i pieprz otwierają się na lawendę i pieprz syczuański, a ambroksan i cedr zostawiają śmiały, trwały ślad. Uniwersalny - do pracy, na odpoczynek i na wieczór."
         }
       }
     },
@@ -1099,6 +1228,10 @@
         "en": {
           "tagline": "Tuberose, coffee and cocoa",
           "desc": "A bold fragrance of contrasts. Almond and coffee meet white flowers - tuberose and jasmine sambac - while tonka bean, cocoa and vanilla add depth and sensuality. A light and a dark side in one bottle."
+        },
+        "pl": {
+          "tagline": "Tuberoza, kawa i kakao",
+          "desc": "Odważny zapach kontrastów. Migdał i kawa spotykają białe kwiaty - tuberozę i jaśmin sambac - a bób tonka, kakao i wanilia dodają głębi i zmysłowości. Jasna i ciemna strona w jednym flakonie."
         }
       }
     },
@@ -1161,6 +1294,10 @@
         "en": {
           "tagline": "Iris, praline and vanilla",
           "desc": "A sweet, radiant fragrance. Blackcurrant and pear open into iris, jasmine and orange blossom, while praline, vanilla, patchouli and tonka bean create a soft, cosy and long-lasting trail. A fragrance for everyday joy."
+        },
+        "pl": {
+          "tagline": "Irys, pralina i wanilia",
+          "desc": "Słodki, promienny zapach. Czarna porzeczka i gruszka otwierają się na irys, jaśmin i kwiat pomarańczy, a pralina, wanilia, paczula i bób tonka tworzą miękki, otulający i trwały ślad. Zapach codziennej radości."
         }
       }
     },
@@ -1226,6 +1363,10 @@
         "en": {
           "tagline": "Pineapple, birch smoke and musk",
           "desc": "A fruity, smoky woody fragrance. Juicy pineapple, bergamot, blackcurrant and apple open into birch, patchouli and jasmine, while musk, oakmoss, amber and vanilla leave a confident, rich trail. The scent of self-confidence."
+        },
+        "pl": {
+          "tagline": "Ananas, brzozowy dym i piżmo",
+          "desc": "Owocowo-dymny zapach drzewny. Soczysty ananas, bergamotka, czarna porzeczka i jabłko otwierają się na brzozę, paczulę i jaśmin, a piżmo, mech dębowy, ambra i wanilia zostawiają pewny siebie, bogaty ślad. Zapach pewności siebie."
         }
       }
     },
@@ -1286,6 +1427,10 @@
         "en": {
           "tagline": "Lavender, orange blossom and vanilla",
           "desc": "The scent of freedom. French lavender and mandarin intertwine with orange blossom and jasmine, while Madagascar vanilla, cedar and amber leave a bold, warm and elegant trail. A feminine fragrance with character."
+        },
+        "pl": {
+          "tagline": "Lawenda, kwiat pomarańczy i wanilia",
+          "desc": "Zapach wolności. Francuska lawenda i mandarynka splatają się z kwiatem pomarańczy i jaśminem, a wanilia z Madagaskaru, cedr i ambra zostawiają śmiały, ciepły i elegancki ślad. Kobiecy zapach z charakterem."
         }
       }
     },
@@ -1350,6 +1495,10 @@
         "en": {
           "tagline": "Grapefruit, cinnamon and leather",
           "desc": "A vivid, sweet-spicy fragrance. Grapefruit, mint and blood mandarin bring energy, rose and cinnamon add warmth, while leather, amber and woods leave an expressive, memorable trail. For evenings when you want to be noticed."
+        },
+        "pl": {
+          "tagline": "Grejpfrut, cynamon i skóra",
+          "desc": "Wyrazisty, słodko-korzenny zapach. Grejpfrut, mięta i krwista mandarynka dodają energii, róża i cynamon - ciepła, a skóra, ambra i drewno zostawiają ekspresyjny, zapadający w pamięć ślad. Na wieczory, gdy chcesz zostać zauważony."
         }
       }
     },
@@ -1415,6 +1564,11 @@
           "tagline": "Citrus, incense and cedar",
           "badge": "New",
           "desc": "An elegant, fresh woody fragrance. Grapefruit, lemon and mint open into ginger, nutmeg and jasmine, while incense, cedar and sandalwood add classic, refined depth. For the office, meetings and evenings."
+        },
+        "pl": {
+          "tagline": "Cytrusy, kadzidło i cedr",
+          "badge": "Nowość",
+          "desc": "Elegancki, świeży zapach drzewny. Grejpfrut, cytryna i mięta otwierają się na imbir, gałkę muszkatołową i jaśmin, a kadzidło, cedr i drzewo sandałowe dodają klasycznej, wyrafinowanej głębi. Do biura, na spotkania i na wieczór."
         }
       }
     },
@@ -1476,6 +1630,11 @@
           "tagline": "Orange blossom and white tuberose",
           "badge": "New",
           "desc": "A radiant white-floral fragrance. Bergamot and orange blossom open a bouquet of tuberose and Indian jasmine, wrapped in Madagascar vanilla, white musk and cedar. Elegant, bright and feminine - for every day and special moments."
+        },
+        "pl": {
+          "tagline": "Kwiat pomarańczy i biała tuberoza",
+          "badge": "Nowość",
+          "desc": "Promienny zapach białych kwiatów. Bergamotka i kwiat pomarańczy otwierają bukiet tuberozy i jaśminu indyjskiego, otulony wanilią z Madagaskaru, białym piżmem i cedrem. Elegancki, jasny i kobiecy - na co dzień i na wyjątkowe chwile."
         }
       }
     }

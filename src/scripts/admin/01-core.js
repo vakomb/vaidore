@@ -121,7 +121,8 @@ const SET_GROUPS = [
   ["imone", "Įmonės rekvizitai", "doc", "blue"],
   ["apmokejimas", "Apmokėjimas ir PVM", "card", "indigo"],
   ["matavimas", "Lankytojų matavimas", "chart", "orange"],
-  ["vertimai", "Anglų kalba (EN)", "globe", "teal"]
+  ["vertimai", "Anglų kalba (EN)", "globe", "teal"],
+  ["vertimai-pl", "Lenkų kalba (PL)", "globe", "teal"]
 ];
 // Šoninis meniu kompiuteryje - grupės su antraštėmis, viskas matoma iškart (Vitrina ir Nustatymai išsiskleidžia atidarius)
 const SIDE = [

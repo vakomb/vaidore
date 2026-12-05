@@ -1,4 +1,4 @@
-// 22 - Rinkos (v71): vaidore.lt (LT), vaidore.com (EU), vaidore.co.uk (UK) ir naujos - be programavimo.
+// 22 - Rinkos (v71): vaidore.lt (LT), vaidore.com (EU), vaidore.co.uk (UK), vaidore.pl (PL, v73) ir naujos - be programavimo.
 // Lentelės: markets (rinka: domenas, kalbos, šalys, valiuta, PVM, kainų taisyklė, PASKELBTAS turinys content),
 // market_drafts (JUODRAŠTIS - mato tik administratorius), market_products (prekės matomumas ir kainos rinkai), promotions.markets.
 // Turinys - tie patys nustatymų raktai (MK_CONTENT_KEYS - market.js): pradžia (skaidrės, skyriai, plytelės, juosta, istorija),
@@ -23,15 +23,17 @@ const MK_PAGE_KEYS = new Set([
   "nustatymai:meginukai",
   "nustatymai:imone",
   "nustatymai:apmokejimas",
-  "nustatymai:vertimai"
+  "nustatymai:vertimai",
+  "nustatymai:vertimai-pl"
 ]);
-const MK_LANG = { lt: "Lietuvių", en: "English" };
+const MK_LANG = { lt: "Lietuvių", en: "English", pl: "Polski" };
 const MK_CURRENCIES = [
   ["EUR", "EUR - euras (€)"],
-  ["GBP", "GBP - svaras sterlingų (£)"]
+  ["GBP", "GBP - svaras sterlingų (£)"],
+  ["PLN", "PLN - Lenkijos zlotas (zł)"]
 ];
 const MK_ROUND_NAME = { none: "Neapvalinti", 99: "Iki x,99", 49: "Iki x,49 / x,99", 0: "Iki sveiko skaičiaus" };
-const MK_SIGN = { EUR: "€", GBP: "£" };
+const MK_SIGN = { EUR: "€", GBP: "£", PLN: "zł" };
 const MK_PARTS = [
   ["bendra", "Bendra", "gear", "gray", "Domenas, kalbos, šalys, valiuta, PVM"],
   ["pradzia", "Pradžios puslapis", "home", "orange", "Skaidrės, skyriai, plytelės, juosta"],
@@ -401,7 +403,7 @@ ${groupHTML(
           active: false,
           sort: MKX.list.length + 1,
           default_locale: locale,
-          locales: [locale, ...Object.keys(MK_LANG).filter(l => l !== locale)],
+          locales: [locale, ...["lt", "en"].filter(l => l !== locale)],
           currency: f.currency.value,
           countries: [],
           vat_rate: 21,
@@ -558,7 +560,10 @@ function mkHome(main, m, seq, { title, back }) {
         navRow({ href: `admin/vitrina/plyteles${q}`, ico: "tiles", tone: "teal", title: "Plytelės", sub: `${n(c.tiles, "plytelė", "plytelės", "plytelių")} · rekomenduojamos kategorijos` }),
         navRow({ href: `admin/vitrina/juosta${q}`, ico: "megaphone", tone: "red", title: "Juosta virš header'io", sub: `${n(c.topbar?.items, "žinutė", "žinutės", "žinučių")} · akcijų juosta` }),
         navRow({ href: `admin/vitrina/istorija${q}`, ico: "doc", tone: "brown", title: "Mūsų istorija", sub: c.story?.text ? esc(c.story.title || "Rodoma") : "Nerodoma" }),
-        navRow({ href: `admin/nustatymai/vertimai${q}`, ico: "globe", tone: "teal", title: "Tekstai anglų kalba", sub: "Skaidrių, skyrių ir juostos vertimai šiai rinkai" })
+        (m.locales || []).includes("en") || !(m.locales || []).length
+          ? navRow({ href: `admin/nustatymai/vertimai${q}`, ico: "globe", tone: "teal", title: "Tekstai anglų kalba", sub: "Skaidrių, skyrių ir juostos vertimai šiai rinkai" })
+          : "",
+        (m.locales || []).includes("pl") ? navRow({ href: `admin/nustatymai/vertimai-pl${q}`, ico: "globe", tone: "teal", title: "Tekstai lenkų kalba", sub: "Skaidrių, skyrių ir juostos vertimai šiai rinkai" }) : ""
       ].join(""),
       { foot: "Eilę keiskite tempdami ⋮⋮. Pakeitimai - šios rinkos juodraštyje, kol nepaskelbsite." }
     )}`

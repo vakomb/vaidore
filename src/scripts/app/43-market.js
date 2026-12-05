@@ -13,7 +13,7 @@ const mkPreviewOn = () => !!mkCookie("vaidore_mk_pv") || (() => {
     return false;
   }
 })();
-const MK_SIGN = { EUR: "€", GBP: "£" };
+const MK_SIGN = { EUR: "€", GBP: "£", PLN: "zł" };
 // Rinka šaliai: tiksliausia (mažiausiai šalių) aktyvi rinka, kurioje ši šalis yra; tuščias šalių sąrašas - visos šalys
 function mkForCountry(cc) {
   if (!/^[A-Z]{2}$/.test(cc || "")) return null;

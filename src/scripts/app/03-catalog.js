@@ -256,7 +256,8 @@ function ratingOf(p) {
 const familyName = id => L(FAMILY?.get(id), "name") || "";
 // v33: duomenų bazės tekstai kalba - natos (žodynas src/i18n/notes.en.json, įdedamas tik į EN puslapius), savybių reikšmės
 // (žodyno raktai „val.…“), išsiuntimo laikas (settings.i18n.en.dispatch)
-const NOTE_EN = window.VAIDORE_NOTES_EN || {};
+// v73: natų pavadinimai puslapio kalba (src/i18n/notes.<kalba>.json → window.VAIDORE_NOTES_EN / _PL)
+const NOTE_EN = window[`VAIDORE_NOTES_${LANG.toUpperCase()}`] || {};
 const noteName = n => (LANG === "lt" ? n : NOTE_EN[fold(n).trim()] || n);
 const attrVal = v => (LANG === "lt" || typeof v !== "string" ? v : DICT[`val.${fold(v).trim()}`] || v);
 const dispatchText = () => L(SET, "dispatch") || t("common.dispatchDefault");

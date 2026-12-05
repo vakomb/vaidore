@@ -1,0 +1,408 @@
+{
+  "kvepalai": {
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "traits": {
+      "title": "Charakter"
+    },
+    "where": {
+      "title": "Gdzie aplikować",
+      "text": "Rozpylaj z odległości 15-20 cm i nie rozcieraj - nuty rozwiną się równomiernie.",
+      "items": [
+        {
+          "ico": "wrist",
+          "label": "Nadgarstki"
+        },
+        {
+          "ico": "neck",
+          "label": "Szyja"
+        },
+        {
+          "ico": "ear",
+          "label": "Za uszami"
+        },
+        {
+          "ico": "clothes",
+          "label": "Ubrania"
+        }
+      ]
+    },
+    "note": {
+      "text": "Przechowuj w chłodnym, ciemnym miejscu - zapach dłużej zachowa swój charakter."
+    }
+  },
+  "difuzoriai": {
+    "sub": "Dyfuzor zapachowy z patyczkami",
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "steps": {
+      "title": "Jak używać",
+      "items": [
+        {
+          "ico": "cap",
+          "title": "Otwórz",
+          "text": "Odkręć nakrętkę i wyjmij korek."
+        },
+        {
+          "ico": "reeds",
+          "title": "Włóż patyczki",
+          "text": "Włóż patyczki do butelki i rozłóż je wachlarzem."
+        },
+        {
+          "ico": "flip",
+          "title": "Odwracaj co tydzień",
+          "text": "Odwrócone patyczki znów nasiąkają olejkiem - a zapach staje się intensywniejszy."
+        }
+      ]
+    },
+    "where": {
+      "title": "Gdzie postawić",
+      "text": "Najlepiej sprawdza się w mniejszym pomieszczeniu, z dala od przeciągów i bezpośredniego słońca.",
+      "items": [
+        {
+          "ico": "sofa",
+          "label": "Salon"
+        },
+        {
+          "ico": "bed",
+          "label": "Sypialnia"
+        },
+        {
+          "ico": "bath",
+          "label": "Łazienka"
+        },
+        {
+          "ico": "door",
+          "label": "Przedpokój"
+        },
+        {
+          "ico": "laptop",
+          "label": "Gabinet"
+        },
+        {
+          "ico": "office",
+          "label": "Biuro"
+        }
+      ]
+    },
+    "note": {
+      "text": "Przechowuj w miejscu niedostępnym dla dzieci i zwierząt. Olejek może uszkodzić lakierowane powierzchnie - postaw dyfuzor na podkładce."
+    }
+  },
+  "zvakes": {
+    "sub": "Świeca zapachowa do domu",
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "steps": {
+      "title": "Pierwsze palenie i pielęgnacja",
+      "items": [
+        {
+          "ico": "candle",
+          "title": "Za pierwszym razem dłużej",
+          "text": "Pal, aż stopi się cała powierzchnia - dzięki temu świeca będzie palić się równo."
+        },
+        {
+          "ico": "scissors",
+          "title": "Przycinaj knot",
+          "text": "Przed każdym zapaleniem - do 5 mm. Płomień będzie spokojny i bez dymu."
+        },
+        {
+          "ico": "clock",
+          "title": "Do 4 godzin",
+          "text": "Pal świecę nie dłużej niż 4 godziny jednorazowo i pozwól wosku ostygnąć."
+        }
+      ]
+    },
+    "note": {
+      "text": "Nigdy nie zostawiaj palącej się świecy bez nadzoru. Trzymaj z dala od zasłon, dzieci i zwierząt."
+    }
+  },
+  "aliejai": {
+    "sub": "Olejek zapachowy do dyfuzora",
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "steps": {
+      "title": "Jak używać",
+      "items": [
+        {
+          "ico": "water",
+          "title": "Dodaj wodę",
+          "text": "Napełnij zbiornik dyfuzora do linii."
+        },
+        {
+          "ico": "drops",
+          "title": "Dodaj olejek",
+          "text": "Wystarczy kilka kropli - intensywność regulujesz liczbą kropli."
+        },
+        {
+          "ico": "power",
+          "title": "Włącz",
+          "text": "Delikatna, pachnąca mgiełka wypełni cały pokój."
+        }
+      ]
+    },
+    "note": {
+      "text": "Tylko do dyfuzorów: nie spożywać i nie nakładać na skórę. Przechowywać w miejscu niedostępnym dla dzieci."
+    }
+  },
+  "elektriniai-difuzoriai": {
+    "sub": "Dyfuzor zapachowy do domu",
+    "steps": {
+      "title": "Jak to działa",
+      "items": [
+        {
+          "ico": "water",
+          "title": "Dodaj wodę",
+          "text": "Napełnij zbiornik wodą do linii."
+        },
+        {
+          "ico": "drops",
+          "title": "Dodaj olejek",
+          "text": "Kilka kropli ulubionego olejku zapachowego."
+        },
+        {
+          "ico": "power",
+          "title": "Włącz",
+          "text": "Dyfuzor zamienia wodę i olejek w delikatną, pachnącą mgiełkę."
+        }
+      ]
+    },
+    "where": {
+      "title": "Gdzie używać",
+      "items": [
+        {
+          "ico": "sofa",
+          "label": "Salon"
+        },
+        {
+          "ico": "bed",
+          "label": "Sypialnia"
+        },
+        {
+          "ico": "laptop",
+          "label": "Gabinet"
+        },
+        {
+          "ico": "office",
+          "label": "Biuro"
+        }
+      ]
+    },
+    "note": {
+      "title": "Pielęgnacja",
+      "text": "Co kilka użyć przepłucz zbiornik ciepłą wodą i osusz. Przed czyszczeniem odłącz od zasilania."
+    }
+  },
+  "purskikliai": {
+    "sub": "Spray do pomieszczeń",
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "steps": {
+      "title": "Jak używać",
+      "items": [
+        {
+          "ico": "spray",
+          "title": "Rozpyl w powietrzu",
+          "text": "Wystarczą jedno lub dwa psiknięcia - pokój od razu pachnie."
+        },
+        {
+          "ico": "curtain",
+          "title": "Na tkaniny",
+          "text": "Spryskaj zasłony, pościel i poduszki z odległości ok. 30 cm - zapach utrzyma się dłużej."
+        },
+        {
+          "ico": "clock",
+          "title": "Przed przyjściem gości",
+          "text": "Rozpyl kilka minut wcześniej, aby zapach zdążył się równomiernie rozejść."
+        }
+      ]
+    },
+    "where": {
+      "title": "Gdzie używać",
+      "items": [
+        {
+          "ico": "sofa",
+          "label": "Salon"
+        },
+        {
+          "ico": "bed",
+          "label": "Sypialnia"
+        },
+        {
+          "ico": "bath",
+          "label": "Łazienka"
+        },
+        {
+          "ico": "wardrobe",
+          "label": "Szafa"
+        },
+        {
+          "ico": "car",
+          "label": "Samochód"
+        }
+      ]
+    },
+    "note": {
+      "text": "Nie rozpylać w oczy, na skórę ani w pobliżu otwartego ognia. Nie zaleca się do jedwabiu i skóry - przed spryskaniem tkaniny sprawdź na niewidocznym fragmencie. Przechowywać w miejscu niedostępnym dla dzieci."
+    }
+  },
+  "vaskai": {
+    "sub": "Wosk zapachowy",
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "steps": {
+      "title": "Jak używać",
+      "items": [
+        {
+          "ico": "cube",
+          "title": "Dodaj kostkę",
+          "text": "Odłam 1-2 kostki i włóż do miseczki kominka - woda nie jest potrzebna."
+        },
+        {
+          "ico": "tealight",
+          "title": "Zapal podgrzewacz",
+          "text": "Zapal podgrzewacz tealight pod miseczką - wosk powoli się topi."
+        },
+        {
+          "ico": "melt",
+          "title": "Ciesz się zapachem",
+          "text": "Roztopiony wosk długo uwalnia zapach - sam wosk nigdy się nie pali."
+        },
+        {
+          "ico": "flip",
+          "title": "Wymień",
+          "text": "Gdy zapach osłabnie, pozwól woskowi zastygnąć, wyjmij go i dodaj nową kostkę."
+        }
+      ]
+    },
+    "where": {
+      "title": "Gdzie używać",
+      "items": [
+        {
+          "ico": "sofa",
+          "label": "Salon"
+        },
+        {
+          "ico": "bed",
+          "label": "Sypialnia"
+        },
+        {
+          "ico": "bath",
+          "label": "Łazienka"
+        },
+        {
+          "ico": "door",
+          "label": "Przedpokój"
+        }
+      ]
+    },
+    "note": {
+      "text": "Nigdy nie zostawiaj palącego się podgrzewacza bez nadzoru. Nie przesuwaj kominka, gdy wosk jest płynny. Trzymaj z dala od dzieci i zwierząt."
+    }
+  },
+  "aromalempos": {
+    "sub": "Kominek do wosków i olejków",
+    "steps": {
+      "title": "Jak używać",
+      "items": [
+        {
+          "ico": "cube",
+          "title": "Wosk lub olejek",
+          "text": "Włóż 1-2 kostki wosku do miseczki albo wlej wodę i dodaj 3-5 kropli olejku zapachowego."
+        },
+        {
+          "ico": "tealight",
+          "title": "Zapal podgrzewacz",
+          "text": "Postaw podgrzewacz tealight pod miseczką i zapal go."
+        },
+        {
+          "ico": "melt",
+          "title": "Zapach wypełnia pokój",
+          "text": "Delikatne ciepło powoli topi wosk - pokój wypełnia zapach i ciepłe światło."
+        }
+      ]
+    },
+    "where": {
+      "title": "Gdzie używać",
+      "items": [
+        {
+          "ico": "sofa",
+          "label": "Salon"
+        },
+        {
+          "ico": "bed",
+          "label": "Sypialnia"
+        },
+        {
+          "ico": "bath",
+          "label": "Łazienka"
+        },
+        {
+          "ico": "office",
+          "label": "Biuro"
+        }
+      ]
+    },
+    "note": {
+      "title": "Bezpieczeństwo i pielęgnacja",
+      "text": "Stawiaj na płaskiej, żaroodpornej powierzchni, z dala od zasłon. Nigdy nie zostawiaj palącego się podgrzewacza bez nadzoru. Wymieniaj wosk po ostygnięciu: zastygnięty wosk łatwo się wyjmuje, a miseczkę wystarczy przetrzeć ręcznikiem papierowym."
+    }
+  },
+  "automobiliu-kvapai": {
+    "sub": "Zapach do samochodu",
+    "notes": {
+      "title": "Nuty zapachowe"
+    },
+    "steps": {
+      "title": "Jak używać",
+      "items": [
+        {
+          "ico": "cap",
+          "title": "Otwórz",
+          "text": "Odkręć drewnianą nakrętkę i wyjmij plastikowy korek zabezpieczający."
+        },
+        {
+          "ico": "flip",
+          "title": "Pozwól nasiąknąć",
+          "text": "Nakręć nakrętkę z powrotem i delikatnie odwróć buteleczkę do góry dnem na 2-3 sekundy, aby drewno wchłonęło zapach."
+        },
+        {
+          "ico": "car",
+          "title": "Zawieś",
+          "text": "Zawieś na lusterku wstecznym tak, aby buteleczka nie dotykała szyby ani plastiku."
+        },
+        {
+          "ico": "drops",
+          "title": "Odśwież",
+          "text": "Gdy zechcesz mocniejszego zapachu, po prostu ponownie na chwilę odwróć buteleczkę."
+        }
+      ]
+    },
+    "where": {
+      "title": "Gdzie używać",
+      "items": [
+        {
+          "ico": "car",
+          "label": "Samochód"
+        },
+        {
+          "ico": "wardrobe",
+          "label": "Szafa"
+        },
+        {
+          "ico": "office",
+          "label": "Miejsce pracy"
+        }
+      ]
+    },
+    "note": {
+      "text": "Chroń plastikowe, skórzane i lakierowane powierzchnie samochodu przed płynem zapachowym - może je uszkodzić. Odwracaj buteleczkę tylko podczas postoju i nie zostawiaj jej w upale ani na słońcu. Przechowywać w miejscu niedostępnym dla dzieci."
+    }
+  }
+}

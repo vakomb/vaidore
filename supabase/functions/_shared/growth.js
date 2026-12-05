@@ -47,9 +47,25 @@ export const GROWTH_TX = {
     welcomeCode: "Your {offer} off your first order - enter the code in your bag:",
     optout: "Don't want these emails?",
     optoutLink: "Unsubscribe"
+  },
+  // v73: lenkų kalba (vaidore.pl)
+  pl: {
+    recoverSubject: "Twój koszyk wciąż czeka - {shop}",
+    recoverBody: "Płatność nie została dokończona. Wszystko zapisaliśmy - możesz kontynuować tam, gdzie skończyłeś:",
+    recoverBtn: "Dokończ płatność",
+    recoverNote: "Link jest ważny 30 dni. Ceny i dostępność sprawdzimy ponownie.",
+    reviewSubject: "Jak Ci się podoba? - {shop}",
+    reviewBody: "Dziękujemy za zakupy! Twoja opinia pomoże innym wybrać zapach - zajmie to minutę.",
+    reviewBtn: "Napisz opinię",
+    refillSubject: "Czas uzupełnić ulubiony zapach? - {shop}",
+    refillBody: "Twój zapach pewnie już się kończy. Uzupełnij jednym kliknięciem:",
+    refillBtn: "Uzupełnij",
+    welcomeCode: "Twój rabat {offer} na pierwsze zamówienie - wpisz kod w koszyku:",
+    optout: "Nie chcesz otrzymywać takich wiadomości?",
+    optoutLink: "Wypisz się"
   }
 };
-const gtx = (lang, k, vars) => String(GROWTH_TX[lang === "en" ? "en" : "lt"][k] ?? k).replace(/\{(\w+)\}/g, (m, x) => (vars?.[x] ?? m));
+const gtx = (lang, k, vars) => String((GROWTH_TX[lang] || GROWTH_TX.lt)[k] ?? GROWTH_TX.lt[k] ?? k).replace(/\{(\w+)\}/g, (m, x) => (vars?.[x] ?? m));
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -67,7 +83,9 @@ const isOn = (S, market, id) => growthTool(S, market, id).on === true;
 const marketsOf = S => Object.keys(S?.growth?.markets || {});
 const DAY = 864e5;
 
-export function createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoot, loadShop, siteUrl, productPath, escHtml, eurTxt, langOf, json, secret }) {
+export function createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoot, loadShop, siteUrl, linkOf, productPath, escHtml, eurTxt, langOf, json, secret }) {
+  // v73: nuoroda kalba (lenkiškos - vaidore.pl); be linkOf (senesnis kvietimas) - SITE_URL
+  const link = (lang, rel) => (linkOf ? linkOf(lang, rel) : `${siteUrl()}/${rel}`);
   // ── Apmokėjimas ──────────────────────────────────────
   function checkoutExtras({ S, body, params, metadata }) {
     const market = metadata.market || "eu";
@@ -108,7 +126,7 @@ export function createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoo
           event_time: Math.floor(Date.now() / 1000),
           event_id: s.id,
           action_source: "website",
-          event_source_url: `${siteUrl()}/${order.lang === "en" ? "en/thank-you" : "aciu"}`,
+          event_source_url: link(order.lang, { en: "en/thank-you", pl: "pl/dziekujemy" }[order.lang] || "aciu"),
           user_data: user,
           custom_data: { currency: String(s.currency || S.currency || "eur").toUpperCase(), value: (s.amount_total || 0) / 100, order_id: order.ref, content_type: "product", contents: items, num_items: items.reduce((n, i) => n + (i.quantity || 0), 0) }
         }
@@ -134,7 +152,7 @@ export function createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoo
   const optToken = async email => `m.${b64u(email)}.${await hmac(secret, `optout:${email}`)}`;
   const optUrl = async (email, lang) => {
     const t = encodeURIComponent(await optToken(email));
-    return lang === "en" ? `${siteUrl()}/en/newsletter?unsubscribe=${t}` : `${siteUrl()}/naujienlaiskis?atsisakyti=${t}`;
+    return lang === "en" ? `${siteUrl()}/en/newsletter?unsubscribe=${t}` : lang === "pl" ? link("pl", `newsletter?wypisz=${t}`) : `${siteUrl()}/naujienlaiskis?atsisakyti=${t}`;
   };
   const optFoot = async (email, lang) =>
     `<p style="margin-top:28px;font-size:12px;color:#6b6b6b">${gtx(lang, "optout")} <a href="${await optUrl(email, lang)}" style="color:#6b6b6b">${gtx(lang, "optoutLink")}</a></p>`;
@@ -207,9 +225,9 @@ export function createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoo
     const markets = marketsOf(S);
     const on = id => markets.some(mk => isOn(S, mk, id));
     const marketOf = o => o.market || "eu";
-    const prodLink = (lang, p, q = "") => `${siteUrl()}/${productPath(lang, p)}${q}`;
+    const prodLink = (lang, p, q = "") => `${link(lang, productPath(lang, p))}${q}`;
     const itemRow = (lang, p, label, href) =>
-      `<tr><td style="padding:10px 0;border-bottom:1px solid #eee">${p.images?.[0] ? `<img src="${escHtml(new URL(p.images[0], `${siteUrl()}/`).href)}" alt="" width="56" height="56" style="border-radius:10px;object-fit:cover;vertical-align:middle" />` : ""}</td><td style="padding:10px 12px;border-bottom:1px solid #eee"><b>${escHtml(p.name)}</b></td><td align="right" style="padding:10px 0;border-bottom:1px solid #eee"><a href="${href}" style="color:#000;font-weight:700">${label}</a></td></tr>`;
+      `<tr><td style="padding:10px 0;border-bottom:1px solid #eee">${p.images?.[0] ? `<img src="${escHtml(new URL(p.images[0], `${siteUrl()}/`).href)}" alt="" width="56" height="56" style="border-radius:10px;object-fit:cover;vertical-align:middle" />` : ""}</td><td style="padding:10px 12px;border-bottom:1px solid #eee"><b>${escHtml((lang !== "lt" && p.i18n?.[lang]?.name) || p.name)}</b></td><td align="right" style="padding:10px 0;border-bottom:1px solid #eee"><a href="${href}" style="color:#000;font-weight:700">${label}</a></td></tr>`;
     const mark = (o, col) => db(`orders?id=eq.${o.id}`, { method: "PATCH", body: { [col]: new Date().toISOString() } });
 
     if (on("reviewAsk")) {
@@ -301,7 +319,7 @@ export function createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoo
     const [pr] = (await db(`promotions?id=eq.${encodeURIComponent(w.promo)}&select=code,on,ends_at`).catch(() => [])) || [];
     const code = String(pr?.code || "").trim().toUpperCase();
     if (!code || pr.on === false || (pr.ends_at && new Date(pr.ends_at).getTime() < Date.now())) return "";
-    const offer = Number(w.pct) > 0 ? (lang === "en" ? `${Math.round(w.pct)}%` : `${Math.round(w.pct)} %`) : Number(w.eur) > 0 ? eurTxt(Math.round(w.eur * 100), lang) : "";
+    const offer = Number(w.pct) > 0 ? (lang === "lt" ? `${Math.round(w.pct)} %` : `${Math.round(w.pct)}%`) : Number(w.eur) > 0 ? eurTxt(Math.round(w.eur * 100), lang) : "";
     return `<p>${gtx(lang, "welcomeCode", { offer })}</p><p style="margin:14px 0 20px"><span style="display:inline-block;padding:10px 18px;border:1px dashed #000;border-radius:10px;font-weight:700;letter-spacing:0.08em">${escHtml(code)}</span></p>`;
   }
 

@@ -1576,3 +1576,12 @@ input:disabled + .setBox {
 .setLadder:has(li:nth-child(5)) span {
   font-size: 17px;
 }
+/* v72t: rinkinio puslapyje suma ir „Į krepšelį“ - neprilipę (ir telefone), po sąrašu kaip įprastas blokas */
+.setBar {
+  position: static;
+  padding: 20px 0 0;
+  border-top: var(--pd-sep);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}

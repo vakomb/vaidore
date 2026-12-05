@@ -997,7 +997,7 @@ if (candle) {
 
 // Nustatymai - grupėmis (kaip iOS)
 await go(page, "admin/daugiau");
-check((await page.locator('#admMain a.axRow[href^="admin/nustatymai/"]').count()) === 7 && (await page.locator('#admMain [data-logout]').count()) === 1, "Daugiau: 7 nustatymų grupės (su „Anglų kalba (EN)“ ir „Apmokėjimas ir PVM“), atsijungimas");
+check((await page.locator('#admMain a.axRow[href^="admin/nustatymai/"]').count()) === 8 && (await page.locator('#admMain a.axRow[href="admin/nustatymai/vertimai-pl"]').count()) === 1 && (await page.locator('#admMain [data-logout]').count()) === 1, "Daugiau: 8 nustatymų grupės (su „Anglų kalba (EN)“, „Lenkų kalba (PL)“ ir „Apmokėjimas ir PVM“), atsijungimas");
 // v39: Apmokėjimas ir PVM - settings.payments
 await go(page, "admin/nustatymai/apmokejimas");
 await page.locator("#setForm label", { hasText: "Stripe Tax" }).click();
@@ -1018,6 +1018,17 @@ await page.click('.axSave[form="setForm"]');
 check(
   await until(() => sb.db.settings[0].data.i18n?.en?.hero?.eyebrow === "New season" && sb.db.settings[0].data.i18n.en.dispatch == null && sb.db.settings[0].data.i18n.en.tagline?.startsWith("Vaidore") && sb.db.settings[0].data.freeShippingFrom === 70),
   "anglų kalba: išsaugota (pakeista, išvalyta, kiti tekstai ir nustatymai nepaliesti)"
+);
+// v73: Nustatymai → Lenkų kalba (PL) - tas pats ekranas, saugoma į settings.i18n.pl (EN nepaliečiama)
+await go(page, "admin/nustatymai/vertimai-pl");
+await page.waitForSelector('#setForm [name="pl__tagline"]');
+const plRows = await page.locator('#setForm [name^="pl__"]').count();
+check(plRows === enRows && (await page.locator('#setForm [name="pl__tagline"]').inputValue()).startsWith("Perfumy Vaidore") && (await page.locator('#setForm [name^="en__"]').count()) === 0, `lenkų kalba: ${plRows} laukai, esami vertimai`);
+await page.fill('#setForm [name="pl__hero.eyebrow"]', "Nowy sezon");
+await page.click('.axSave[form="setForm"]');
+check(
+  await until(() => sb.db.settings[0].data.i18n?.pl?.hero?.eyebrow === "Nowy sezon" && sb.db.settings[0].data.i18n.pl.tagline?.startsWith("Perfumy") && sb.db.settings[0].data.i18n.en?.hero?.eyebrow === "New season"),
+  "lenkų kalba: išsaugota į settings.i18n.pl, anglų tekstai nepaliesti"
 );
 await go(page, "admin/nustatymai/imone");
 await page.fill('#setForm input[name="coName"]', "UAB „Vaidore“");

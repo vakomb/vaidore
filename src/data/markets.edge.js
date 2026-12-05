@@ -41,6 +41,20 @@ export default {
       "countries": [
         "GB"
       ]
+    },
+    {
+      "code": "pl",
+      "domain": "vaidore.pl",
+      "aliases": [],
+      "locale": "pl",
+      "locales": [
+        "pl",
+        "en"
+      ],
+      "active": false,
+      "countries": [
+        "PL"
+      ]
     }
   ],
   "seg": {
@@ -113,6 +127,41 @@ export default {
       "wax-burners",
       "wax-melts",
       "women"
+    ],
+    "pl": [
+      "bestsellery",
+      "dla-firm",
+      "dla-kobiet",
+      "dla-mezczyzn",
+      "dyfuzory",
+      "dyfuzory-elektryczne",
+      "dziekujemy",
+      "kolekcje",
+      "kominki-do-woskow",
+      "konto",
+      "koszyk",
+      "newsletter",
+      "o-nas",
+      "olejki-zapachowe",
+      "opinie",
+      "perfumy",
+      "polityka-prywatnosci",
+      "pomoc",
+      "probki",
+      "promocje",
+      "przewodnik-po-pokojach",
+      "quiz-zapachowy",
+      "regulamin",
+      "spraye-do-pomieszczen",
+      "swiece",
+      "ulubione",
+      "unisex",
+      "wedlug-perfum",
+      "woski-zapachowe",
+      "wszystkie-produkty",
+      "zapachy-do-samochodu",
+      "zestaw-probek",
+      "zestawy-zapachowe"
     ]
   }
 };

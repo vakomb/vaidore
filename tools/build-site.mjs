@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { buildApp, buildAdmin, appJs } from "./build.mjs";
 import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
-import { EN_PUBLIC, L10N, routeFor as routeForFile, t as tr } from "./i18n.mjs";
+import { EN_PUBLIC, L10N, LANGS, routeFor as routeForFile, t as tr } from "./i18n.mjs";
 import { mkNorm, mkCatalog, mkTimeOk } from "../supabase/functions/_shared/market.js";
 import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
 import { buildImages, pruneImages } from "./img-build.mjs";
@@ -37,7 +37,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
 const site = process.env.OUT ? path.resolve(process.env.OUT) : path.join(root, "site");
 // Nelaužomi tarpai (kaip programėlėje - 01-util.js)
-const nb = t => plain(t).replace(/(\d) (?=d\.|ml\b|val\.|vnt\.)/g, "$1\u00a0").replace(/d\. d\./g, "d.\u00a0d.").replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2");
+const nb = t => plain(t).replace(/(\d) (?=d\.|ml\b|val\.|vnt\.|dni\b|szt\.|godz\.|zł)/g, "$1\u00a0").replace(/d\. d\./g, "d.\u00a0d.").replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2");
 const fileCatalog = JSON.parse(fs.readFileSync(process.env.CATALOG ? path.resolve(process.env.CATALOG) : path.join(src, "data", "catalog.json"), "utf8"));
 const sb = JSON.parse(fs.readFileSync(path.join(src, "data", "supabase.json"), "utf8"));
 const useDb = !process.env.CATALOG && process.env.NO_DB !== "1";
@@ -82,9 +82,10 @@ const imgSrcAttr = u => {
 // v33f: anglų kalba - src/i18n/pdp.en.json + settings.i18n.en.pdp, natos - src/i18n/notes.en.json
 const PDP_DEF = JSON.parse(fs.readFileSync(path.join(src, "data", "pdp.json"), "utf8"));
 const readI18n = f => (fs.existsSync(path.join(src, "i18n", f)) ? JSON.parse(fs.readFileSync(path.join(src, "i18n", f), "utf8")) : {});
-const PDP_I18N = { en: readI18n("pdp.en.json") };
+// v73: ir lenkų (pdp.pl.json, notes.pl.json) - visos src/i18n/config.json kalbos
+const PDP_I18N = Object.fromEntries(LANGS.filter(l => l !== "lt").map(l => [l, readI18n(`pdp.${l}.json`)]));
 const foldKey = v => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-const NOTES_I18N = { en: Object.fromEntries(Object.entries(readI18n("notes.en.json")).map(([k, v]) => [foldKey(k), v])) };
+const NOTES_I18N = Object.fromEntries(LANGS.filter(l => l !== "lt").map(l => [l, Object.fromEntries(Object.entries(readI18n(`notes.${l}.json`)).map(([k, v]) => [foldKey(k), v]))]));
 const noteName = (lang, n) => (lang === "lt" ? n : NOTES_I18N[lang]?.[foldKey(n)] || n);
 const deepMerge = (a, b) => {
   if (!b || typeof b !== "object" || Array.isArray(b)) return b === undefined ? a : b;
@@ -347,7 +348,11 @@ const RAW_CAT = (() => {
 })();
 const MCAT = Object.fromEntries(MARKETS.map(m => [m.code, plainDeep(mkCatalog(structuredClone(RAW_CAT), mkDataOf(m.code)))]));
 const mkSite = m => (m.code === MAIN && process.env.SITE_URL ? process.env.SITE_URL : `https://${m.domain}`).replace(/\/$/, "");
-const mkLangs = m => m.locales.filter(l => l === "lt" || l === "en");
+const mkLangs = m => m.locales.filter(l => LANGS.includes(l));
+// v73: kalbų lokalės (pinigai, šalių pavadinimai, Open Graph)
+const LOC = { lt: "lt-LT", en: "en-GB", pl: "pl-PL" };
+const LANG_NAME = { lt: "Lietuvių", en: "English", pl: "Polski" };
+const DISPATCH_DEF = { lt: "1-2 d. d.", en: "1-2 business days", pl: "1-2 dni robocze" };
 // hreflang: rinka su šalimi (region) - kalba-šalis (lt-LT, en-GB), kelių šalių rinka - tik kalba (en, lt)
 const mkHreflang = (m, lang) => (m.region ? `${lang}-${m.region}` : lang);
 // Programėlei (window.VAIDORE_MARKET): rinka ir kitų rinkų domenai (pasiūlymo juosta, kalbų / rinkų nuorodos)
@@ -406,7 +411,7 @@ const MK_NOINDEX = NOINDEX || !M.active;
 const routeFor = (lang, route) => L10N.pubRel(route, lang, M.locale);
 const fileFor = (lang, route) => routeForFile(lang, route);
 const EMBED = { ...RAW_CAT, market: mkDataOf(M.code) };
-const MONEY = Object.fromEntries(["lt", "en"].map(l => [l, new Intl.NumberFormat(l === "en" ? "en-GB" : "lt-LT", { style: "currency", currency: M.currency })]));
+const MONEY = Object.fromEntries(LANGS.map(l => [l, new Intl.NumberFormat(LOC[l] || "lt-LT", { style: "currency", currency: M.currency })]));
 const fmtMoney = (lang, n) => MONEY[lang].format(Math.round(Number(n || 0) * 100) / 100).replace(/[\u2012-\u2015\u2212]/g, "-");
 // 2. Matavimas be slapukų (settings.analytics)
 const A = S.analytics || {};
@@ -429,12 +434,12 @@ const categories = (catalog.categories || []).filter(visible);
 const sitemap = [];
 // v33: kiekvienas puslapis - dviem kalbomis: LT (kaip iki šiol) ir EN (en/…, angliški adresai - src/i18n/routes.json).
 // Kol angliška versija neparengta (src/i18n/config.json „enPublic“: false) - EN puslapiai noindex, be hreflang ir sitemap.
-const OG_LOCALE = { lt: "lt_LT", en: "en_GB" };
+const OG_LOCALE = { lt: "lt_LT", en: "en_GB", pl: "pl_PL" };
 const urlOf = route => `${SITE}/${route}`.replace(/\/$/, "");
 // Failas medyje (vidinis išdėstymas: LT - šaknyje, EN - en/…) kalbai lang
 const langFile = (lang, file, route) => {
   if (lang === "lt") return file;
-  const r = fileFor("en", route);
+  const r = fileFor(lang, route);
   return r === route ? null : file.endsWith("index.html") ? `${r}/index.html` : `${r}.html`;
 };
 // v33f: puslapio duomenys kiekvienai kalbai - mk(kalba, katalogas kalba, tekstai) arba vienas objektas abiem kalboms
@@ -493,7 +498,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
   ]
     .filter(Boolean)
     .join("\n    ");
-  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog: EMBED, market: mkPublic(M), base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc, cssSrc, imgs: IMGS });
+  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog: EMBED, market: mkPublic(M), base: BASE, built: BUILT, head, lang, dicts: route == null ? [...new Set(["lt", "en", ...MK_LANGS])] : [lang], appSrc: APP_SRC, dataSrc, cssSrc, imgs: IMGS });
   if (route == null) MK_DATA_SRC[M.code] = html.match(/src="(assets\/data\.[a-f0-9]+\.js)"/)?.[1] || "";
   // v71: SEO pavadinimas ir aprašas rinkai ir kalbai (administravime: Rinkos → SEO)
   if (route === "" && S.seo?.title?.[lang]) title = S.seo.title[lang];
@@ -601,6 +606,49 @@ const TX = {
       aromalempos: { name: "Wax burners", one: "Wax burner", what: "wax burners" }
     },
     money: n => fmtMoney("en", n)
+  },
+  pl: {
+    home: shop => `${shop} - perfumy`,
+    fragrances: "zapachów",
+    andMore: " i inne",
+    listTail: () => `Próbki 2 ml, darmowa dostawa od ${fmtMoney("pl", S.freeShippingFrom)}.`,
+    perfumes: "Perfumy",
+    gender: { moterims: "Perfumy damskie", vyrams: "Perfumy męskie", unisex: "Perfumy unisex" },
+    samplesTitle: "Próbki perfum 2 ml",
+    samplesDesc: n => `Wypróbuj zapach przed zakupem: ${n} zapachów w próbkach po 2 ml.`,
+    insp: x => `Inspirowany: ${x}. `,
+    from: "od",
+    sample: x => `, próbka 2 ml - ${x}`,
+    home1: "Strona główna",
+    help: () => [`Pomoc: dostawa, zwroty, FAQ`, `Wysyłka w ciągu ${CAT.pl.settings.dispatch || DISPATCH_DEF.pl}, darmowa dostawa od ${fmtMoney("pl", S.freeShippingFrom)}, ${S.returnDays || 14} dni na zwrot.`],
+    about: "O nas",
+    all: "Wszystkie produkty - perfumy i zapachy do domu",
+    best: "Bestsellery - najpopularniejsze perfumy",
+    sale: "Najlepsze oferty",
+    saleNone: () => `Promocje na perfumy w ${S.shop}. O promocjach informujemy w newsletterze.`,
+    reviews: "Opinie",
+    reviewsDesc: () => `Prawdziwe opinie i oceny klientów ${S.shop} - publikowane po weryfikacji, nigdy nieedytowane.`,
+    biz: "Dla firm - perfumy na prezenty firmowe",
+    bizDesc: "Perfumy i zestawy próbek na prezenty firmowe, wydarzenia i dla partnerów. Oferta w ciągu 1 dnia roboczego.",
+    news: "Newsletter",
+    misc: { krepselis: "Koszyk", megstami: "Ulubione", paskyra: "Konto", admin: "Administravimas", testas: "Znajdź swój zapach" },
+    discovery: "Zestaw odkrywcy",
+    nf: "Nie znaleziono strony",
+    notes: "Nuty",
+    how: "Jak używać",
+    where: "Gdzie używać",
+    type: {
+      kvepalai: { name: "Perfumy", one: "Perfumy", what: "zapachy" },
+      difuzoriai: { name: "Dyfuzory zapachowe z patyczkami", one: "Dyfuzor zapachowy", what: "dyfuzory" },
+      zvakes: { name: "Świece zapachowe", one: "Świeca zapachowa", what: "świece" },
+      aliejai: { name: "Olejki zapachowe do dyfuzorów", one: "Olejek zapachowy", what: "olejki" },
+      "elektriniai-difuzoriai": { name: "Dyfuzory elektryczne", one: "Dyfuzor elektryczny", what: "dyfuzory" },
+      purskikliai: { name: "Spraye do pomieszczeń", one: "Spray do pomieszczeń", what: "spraye" },
+      "automobiliu-kvapai": { name: "Zapachy do samochodu", one: "Zapach do samochodu", what: "zapachy do samochodu" },
+      vaskai: { name: "Woski zapachowe", one: "Wosk zapachowy", what: "woski" },
+      aromalempos: { name: "Kominki do wosków", one: "Kominek do wosków", what: "kominki" }
+    },
+    money: n => fmtMoney("pl", n)
   }
 };
 // v36: kvepalai parduotuvėje - tik jei yra matomų kvepalų (kaip PERF, 03-catalog.js)
@@ -641,10 +689,28 @@ const HOME_TX = {
     origDesc: brands => `Find your favourite perfume's scent for your home: ${brands}.`,
     rooms: "A scent for every room - room guide",
     roomsDesc: "Which formats and scents work best in the living room, bedroom, bathroom, kitchen, home office and hallway."
+  },
+  pl: {
+    home: shop => `${shop} - zapachy do domu inspirowane luksusowymi perfumami`,
+    listTail: () => `Darmowa dostawa od ${fmtMoney("pl", S.freeShippingFrom)}.`,
+    gender: { moterims: "Zapachy dla kobiet", vyrams: "Zapachy dla mężczyzn", unisex: "Zapachy unisex" },
+    all: "Wszystkie produkty - zapachy do domu inspirowane luksusowymi perfumami",
+    best: "Bestsellery - najpopularniejsze zapachy do domu",
+    saleNone: () => `Promocje na zapachy do domu w ${S.shop}. O promocjach informujemy w newsletterze.`,
+    biz: "Dla firm - zapachy do domu na prezenty firmowe",
+    bizDesc: "Świece zapachowe, dyfuzory i zestawy zapachowe na prezenty firmowe, wydarzenia i dla partnerów. Oferta w ciągu 1 dnia roboczego.",
+    sets: "Zestawy zapachowe - jeden zapach w całym domu",
+    setsDesc: n => `Zestawy zapachowe (${n}): ten sam zapach inspirowany luksusowymi perfumami jako świeca, dyfuzor, olejek i spray do pomieszczeń.`,
+    set: (name, insp) => `Zestaw zapachowy ${name}${insp ? ` - inspirowany: ${insp}` : ""}`,
+    setDesc: (name, forms) => `${name}: ${forms}. Skomponuj zestaw - im więcej produktów, tym większy rabat.`,
+    orig: "Według ulubionych perfum - zapachy oryginałów do domu",
+    origDesc: brands => `Znajdź zapach swoich ulubionych perfum do domu: ${brands}.`,
+    rooms: "Zapach do każdego pokoju - przewodnik",
+    roomsDesc: "Jakie formy i zapachy najlepiej sprawdzą się w salonie, sypialni, łazience, kuchni, gabinecie i przedpokoju."
   }
 };
-if (!PERF) for (const l of ["lt", "en"]) Object.assign(TX[l], HOME_TX[l]);
-const CAT = { lt: catalog, en: localizeCatalog(catalog, "en") };
+if (!PERF) for (const l of LANGS) Object.assign(TX[l], HOME_TX[l]);
+const CAT = Object.fromEntries(LANGS.map(l => [l, localizeCatalog(catalog, l)]));
 const famOf = (lang, id) => CAT[lang].families.find(f => f.id === id)?.name || "";
 const listOf = (lang, ids) => ids.map(id => CAT[lang].products.find(p => p.id === id)).filter(Boolean);
 // v38 (SEO): statinio turinio tekstai, sąrašų pavadinimai ir įžangos (be originalų prekių ženklų - jie tik ten, kur buvo)
@@ -746,6 +812,55 @@ const SEO_TX = {
       vaskai: "Scented soy wax melts for wax burners - as they melt, they fill the room with scent.",
       aromalempos: "Wax burners for scented wax melts and fragrance oils."
     }
+  },
+  pl: {
+    crumbs: "Ścieżka nawigacji",
+    nav: "Sklep",
+    price: "Cena",
+    inStock: "Dostępny",
+    outStock: "Obecnie wyprzedany",
+    sameScent: n => (n ? `Inne produkty o zapachu ${n}` : "Ten sam zapach w innych formach"),
+    more: x => `Więcej: ${x.toLowerCase()}`,
+    faq: "Najczęściej zadawane pytania",
+    sets: "Zestawy zapachowe",
+    collections: "Kolekcje",
+    freeShip: () => `Darmowa dostawa od ${fmtMoney("pl", S.freeShippingFrom)}.`,
+    links: {
+      "visos-prekes": "Wszystkie produkty",
+      bestselleriai: "Bestsellery",
+      nuolaidos: "Promocje",
+      rinkiniai: "Zestawy zapachowe",
+      originalai: "Według ulubionych perfum",
+      "kambariu-gidas": "Przewodnik po pokojach",
+      pagalba: "Pomoc: dostawa i zwroty",
+      "apie-mus": "O nas",
+      atsiliepimai: "Opinie",
+      verslui: "Dla firm",
+      salygos: "Regulamin",
+      privatumas: "Polityka prywatności"
+    },
+    typeTitle: {
+      kvepalai: "Perfumy",
+      difuzoriai: "Dyfuzory zapachowe z patyczkami do domu",
+      zvakes: "Świece zapachowe inspirowane luksusowymi perfumami",
+      aliejai: "Olejki zapachowe do dyfuzorów i nawilżaczy",
+      "elektriniai-difuzoriai": "Dyfuzory elektryczne do olejków zapachowych",
+      purskikliai: "Spraye do pomieszczeń",
+      "automobiliu-kvapai": "Zapachy do samochodu inspirowane luksusowymi perfumami",
+      vaskai: "Woski zapachowe do kominków",
+      aromalempos: "Kominki do wosków zapachowych"
+    },
+    typeIntro: {
+      kvepalai: "Perfumy inspirowane najbardziej znanymi zapachami świata.",
+      difuzoriai: "Dyfuzory zapachowe z patyczkami - cichy, stały zapach w domu bez ognia i prądu.",
+      zvakes: "Świece zapachowe z drewnianym knotem - zapachy inspirowane luksusowymi perfumami na przytulne wieczory w domu.",
+      aliejai: "Olejki zapachowe do dyfuzorów elektrycznych i nawilżaczy powietrza - wystarczy kilka kropli, aby wypełnić pokój zapachem.",
+      "elektriniai-difuzoriai": "Dyfuzory elektryczne do olejków zapachowych - delikatna, pachnąca mgiełka bez ognia.",
+      purskikliai: "Spraye do pomieszczeń - ulubiony zapach w pokoju w mgnieniu oka.",
+      "automobiliu-kvapai": "Zawieszane zapachy do samochodu w flakonach 8 ml z dymionego szkła - ulubiony zapach w każdej podróży nawet przez 30-45 dni.",
+      vaskai: "Woski zapachowe z wosku sojowego do kominków - topiąc się, wypełniają pokój zapachem.",
+      aromalempos: "Kominki do wosków zapachowych i olejków zapachowych."
+    }
   }
 };
 // Prekių tipai (v13, v15 - 5 tipai; tie patys kaip TYPES, 03-catalog.js) - sąrašo puslapis tik tipui, kuriame yra prekių
@@ -813,7 +928,7 @@ const orgLd = C => ({
   ...(real(CO.vat) ? { vatID: CO.vat } : {}),
   ...(real(CO.address) ? { address: CO.address } : {}),
   ...(real(CO.phone) ? { telephone: CO.phone } : {}),
-  ...(real(CO.email) ? { email: CO.email, contactPoint: { "@type": "ContactPoint", contactType: "customer service", email: CO.email, availableLanguage: ["lt", "en"] } } : {}),
+  ...(real(CO.email) ? { email: CO.email, contactPoint: { "@type": "ContactPoint", contactType: "customer service", email: CO.email, availableLanguage: MK_LANGS } } : {}),
   areaServed: S.countries || ["LT"],
   currenciesAccepted: CUR,
   hasMerchantReturnPolicy: RETURN_LD
@@ -897,8 +1012,9 @@ function ssrHTML(lang, route, { h1, intro = "", body = "", crumbs }) {
     crumbs && crumbs.length > 1
       ? `<nav aria-label="${esc(Z.crumbs)}"><ol>${crumbs.map(([n, r], i) => `<li>${i < crumbs.length - 1 ? `<a href="${esc(hrefOf(lang, r))}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join("")}</ol></nav>`
       : "";
-  const other = lang === "lt" ? "en" : "lt";
-  const swap = MK_LANGS.includes(other) && fileFor("en", route) !== route ? `<p><a href="${esc(hrefOf(other, route))}" hreflang="${other}" lang="${other}">${other === "en" ? "English" : "Lietuvių"}</a></p>` : "";
+  // v73: nuorodos į kitas rinkos kalbas (vaidore.pl - English, vaidore.com - Lietuvių)
+  const others = MK_LANGS.filter(l => l !== lang && (l === "lt" || fileFor(l, route) !== route));
+  const swap = others.length ? `<p>${others.map(o => `<a href="${esc(hrefOf(o, route))}" hreflang="${o}" lang="${o}">${LANG_NAME[o]}</a>`).join(" · ")}</p>` : "";
   return `<div class="ssr" id="ssr">${trail}<h1>${esc(h1)}</h1>${intro ? `<p>${esc(intro)}</p>` : ""}${body}${siteNav(lang)}${swap}</div>`;
 }
 // Sąrašo puslapis: pavadinimas, aprašas, H1, įžanga, visos prekės, naršymo kelias, CollectionPage + ItemList
@@ -941,8 +1057,13 @@ const app = page("index.html", (lang, C, X) => ({
   }
 }));
 // „21 kvapas“, „5 kvapai“, „12 kvapų“ (LT skaitvardžio derinimas)
+// v73: lenkiškai - „1 zapach“, „3 zapachy“, „5 zapachów“
 const nFragrances = (lang, n) =>
-  lang === "lt" ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kvapas" : n % 10 >= 2 && (n % 100 < 10 || n % 100 > 20) ? "kvapai" : "kvapų"}` : `${n} ${n === 1 ? "fragrance" : TX[lang].fragrances}`;
+  lang === "lt"
+    ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? "kvapas" : n % 10 >= 2 && (n % 100 < 10 || n % 100 > 20) ? "kvapai" : "kvapų"}`
+    : lang === "pl"
+      ? `${n} ${n === 1 ? "zapach" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "zapachy" : "zapachów"}`
+      : `${n} ${n === 1 ? "fragrance" : TX[lang].fragrances}`;
 const listDesc = (lang, list) =>
   `${nFragrances(lang, list.length)}: ${list
     .slice(0, 5)
@@ -1095,7 +1216,7 @@ infoPage("pagalba.html", "pagalba", (lang, C, X) => {
     [`${k}.lasts.q`, `${k}.lasts.a`],
     [`${k}.choose.q`, `${k}.choose.a`],
     [`${k}.return.q`, `${k}.return.a`, { n: S.returnDays || 14 }],
-    ["faq.ship.q", "faq.ship.a", { d: nb(CAT[lang].settings.dispatch || (lang === "en" ? "1-2 business days" : "1-2 d. d.")) }],
+    ["faq.ship.q", "faq.ship.a", { d: nb(CAT[lang].settings.dispatch || DISPATCH_DEF[lang]) }],
     ["faq.account.q", "faq.account.a"]
   ];
   return {
@@ -1109,7 +1230,7 @@ infoPage("pagalba.html", "pagalba", (lang, C, X) => {
 infoPage("apie-mus.html", "apie-mus", (lang, C, X) => {
   const story = C.settings.story?.text || C.settings.tagline;
   const ideas = [1, 2, 3].map(i => `<h3>${esc(tr(lang, `ab.i${i}`))}</h3><p>${esc(tr(lang, `ab.i${i}Text`))}</p>`).join("");
-  const d = nb(CAT[lang].settings.dispatch || (lang === "en" ? "1-2 business days" : "1-2 d. d."));
+  const d = nb(CAT[lang].settings.dispatch || DISPATCH_DEF[lang]);
   const prom = [
     [tr(lang, "ab.p1", { d }), tr(lang, "ab.p1Sub")],
     [tr(lang, "ab.p3", { n: S.returnDays || 14 }), tr(lang, "ab.p3Sub")],
@@ -1198,7 +1319,8 @@ const filled = v => v && !/^\[.*\]$/.test(String(v).trim());
 // en/thank-you - src/i18n/routes.json); maketas tas pats, tekstai - PAGE_TX
 const PAGE_TX = {
   lt: { code: "įm. k.", vat: "PVM k.", backAria: "Į parduotuvę", backLbl: "Parduotuvė", termsLbl: "Pirkimo sąlygos", privacyLbl: "Privatumas", locale: "lt-LT" },
-  en: { code: "Company no.", vat: "VAT no.", backAria: "Back to the shop", backLbl: "Shop", termsLbl: "Terms of sale", privacyLbl: "Privacy", locale: "en-GB" }
+  en: { code: "Company no.", vat: "VAT no.", backAria: "Back to the shop", backLbl: "Shop", termsLbl: "Terms of sale", privacyLbl: "Privacy", locale: "en-GB" },
+  pl: { code: "Nr rej.", vat: "NIP/VAT", backAria: "Wróć do sklepu", backLbl: "Sklep", termsLbl: "Regulamin", privacyLbl: "Prywatność", locale: "pl-PL" }
 };
 const companyLine = lang =>
   `© ${new Date().getFullYear()} ${[
@@ -1250,11 +1372,13 @@ const fill = (str, lang) => {
     .replace(/\{\{companyLine\}\}/g, () => companyLine(lang))
     // v39: PVM kodas - jei įmonė PVM mokėtoja; kitaip - „ne PVM mokėtojas“ (pirkimo sąlygose)
     .replace(/\{\{companyVat\}\}/g, () =>
-      filled(c.vat) ? esc(lang === "en" ? `, VAT number ${c.vat}` : `, PVM mokėtojo kodas ${c.vat}`) : lang === "en" ? ", not registered for VAT" : ", ne PVM mokėtojas"
+      filled(c.vat)
+        ? esc({ en: `, VAT number ${c.vat}`, pl: `, numer VAT ${c.vat}` }[lang] || `, PVM mokėtojo kodas ${c.vat}`)
+        : { en: ", not registered for VAT", pl: ", niezarejestrowana jako podatnik VAT" }[lang] || ", ne PVM mokėtojas"
     )
     .replace(/\{\{freeShippingFrom\}\}/g, String(S.freeShippingFrom))
     .replace(/\{\{returnDays\}\}/g, String(S.returnDays || 14))
-    .replace(/\{\{dispatch\}\}/g, esc(nb(C.dispatch || (lang === "en" ? "1-2 business days" : "1-2 d. d."))))
+    .replace(/\{\{dispatch\}\}/g, esc(nb(C.dispatch || DISPATCH_DEF[lang])))
     .replace(/\{\{countries\}\}/g, () => esc(countryNames(lang)))
     .replace(/\{\{shipping\}\}/g, () => shippingList(lang))
     .replace(/\{\{supabase\}\}/g, () => JSON.stringify(sb))
@@ -1263,8 +1387,10 @@ const fill = (str, lang) => {
     .replace(/\{\{homeHref\}\}/g, routeFor(lang, "") || "./")
     .replace(/\{\{domain\}\}/g, esc(M.domain))
     .replace(/\{\{currency\}\}/g, M.currency)
-    .replace(/\{\{currencyLt\}\}/g, M.currency === "GBP" ? "svarais sterlingais" : "eurais")
-    .replace(/\{\{currencyEn\}\}/g, M.currency === "GBP" ? "pounds sterling" : "euros")
+    .replace(/\{\{currencySign\}\}/g, { GBP: "£", PLN: "zł" }[M.currency] || "€")
+    .replace(/\{\{currencyLt\}\}/g, { GBP: "svarais sterlingais", PLN: "zlotais" }[M.currency] || "eurais")
+    .replace(/\{\{currencyEn\}\}/g, { GBP: "pounds sterling", PLN: "Polish zloty" }[M.currency] || "euros")
+    .replace(/\{\{currencyPl\}\}/g, { GBP: "funtach szterlingach", PLN: "złotych polskich (PLN)" }[M.currency] || "euro")
     .replace(/\{\{market\}\}/g, () => JSON.stringify(mkPublic(M)).replace(/</g, "\\u003c"))
     .replace(/\{\{termsHref\}\}/g, routeFor(lang, "salygos"))
     .replace(/\{\{privacyHref\}\}/g, routeFor(lang, "privatumas"))
@@ -1283,10 +1409,11 @@ const legalHTML = (title, text) =>
 for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWith("_") && f.endsWith(".html"))) {
   const slug = f.replace(/\.html$/, "");
   const noindex = slug === "aciu";
-  const enSrc = path.join(src, "pages", "en", f);
-  const langs = MK_LANGS.filter(l => l === "lt" || (fs.existsSync(enSrc) && fileFor("en", slug) !== slug));
+  // v73: src/pages/<kalba>/*.html - en, pl
+  const srcOf = l => (l === "lt" ? path.join(src, "pages", f) : path.join(src, "pages", l, f));
+  const langs = MK_LANGS.filter(l => l === "lt" || (fs.existsSync(srcOf(l)) && fileFor(l, slug) !== slug));
   for (const lang of langs) {
-    let pg = fs.readFileSync(lang === "lt" ? path.join(src, "pages", f) : enSrc, "utf8");
+    let pg = fs.readFileSync(srcOf(lang), "utf8");
     const title = (pg.match(/<!-- title: (.*?) -->/) || [])[1] || S.shop;
     const own = S.legal?.[slug]?.[lang];
     if (own && String(own).trim()) pg = legalHTML(S.legal?.[slug]?.[`title_${lang}`] || title, own);
@@ -1318,9 +1445,9 @@ const feeds = writeFeeds({
   S,
   dir: mdir,
   site: SITE,
-  langs: MK_LANGS.filter(l => l === "lt" || EN_PUBLIC).map(lang => ({
+  langs: MK_LANGS.filter(l => l !== "en" || EN_PUBLIC).map(lang => ({
     lang,
-    title: `${S.shop} - ${lang === "en" ? "products" : "prekės"}`,
+    title: `${S.shop} - ${{ en: "products", pl: "produkty" }[lang] || "prekės"}`,
     products: CAT[lang].products.filter(visible),
     url: p => urlOf(routeFor(lang, prodRoute(p))),
     typeName: ty => TX[lang].type[ty]?.name || ty,
@@ -1367,6 +1494,9 @@ fs.writeFileSync(path.join(site, "catalog.json"), JSON.stringify(RAW_CAT));
   const lt = JSON.parse(fs.readFileSync(path.join(src, "public", "manifest.webmanifest"), "utf8"));
   fs.writeFileSync(path.join(site, "manifest.en.home.webmanifest"), JSON.stringify({ ...en, start_url: "./" }, null, 2));
   fs.writeFileSync(path.join(site, "manifest.lt.sub.webmanifest"), JSON.stringify({ ...lt, start_url: "./lt" }, null, 2));
+  // v73: vaidore.pl - lenkų pradžia „./“
+  const pl = JSON.parse(fs.readFileSync(path.join(src, "public", "manifest.pl.webmanifest"), "utf8"));
+  fs.writeFileSync(path.join(site, "manifest.pl.home.webmanifest"), JSON.stringify({ ...pl, start_url: "./" }, null, 2));
 }
 
 // v71: administravimas - vienas visoms rinkoms (adresas /admin bet kuriame domene), be rinkos (bazinės kainos, EUR)
@@ -1397,7 +1527,7 @@ if (process.env.MK_EDGE !== "0" && !process.env.MARKETS_FILE && !MK_FLAT) {
   const edge = {
     main: MAIN,
     markets: MARKETS.map(m => ({ code: m.code, domain: m.domain, aliases: m.aliases, locale: m.locale, locales: mkLangs(m), active: m.active, countries: m.countries })),
-    seg: { lt: Object.keys(RJ.paths).sort(), en: Object.values(RJ.paths).sort() }
+    seg: { lt: Object.keys(RJ.paths).sort(), en: Object.values(RJ.paths).sort(), ...Object.fromEntries(LANGS.filter(l => l !== "lt" && l !== "en" && RJ[l]?.paths).map(l => [l, Object.values(RJ[l].paths).sort()])) }
   };
   const f = path.join(src, "data", "markets.edge.js");
   const txt = `// Surenkama automatiškai (tools/build-site.mjs) - rinkos middleware.js (domenas → rinka). Neredaguoti ranka.\nexport default ${JSON.stringify(edge, null, 2)};\n`;

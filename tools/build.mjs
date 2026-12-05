@@ -45,7 +45,7 @@ const minCss = css =>
 
 // opts.lockers - kiek Omniva paštomatų parsiųsta (tools/build-site.mjs); opts.head - papildomos <head> eilutės;
 // opts.catalog - katalogo objektas (testams; numatyta - src/data/catalog.json)
-// v33: opts.lang - puslapio kalba („lt“ / „en“); opts.dicts - kurių kalbų žodynus įdėti (numatyta - tik puslapio;
+// v33: opts.lang - puslapio kalba („lt“ / „en“ / „pl“ - v73); opts.dicts - kurių kalbų žodynus įdėti (numatyta - tik puslapio;
 // 404.html - abiejų, nes ji aptarnauja nežinomus abiejų kalbų adresus)
 const escAttr = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // Natos raktas - kaip programėlės fold() (01-util.js): mažosios raidės, be diakritikų
@@ -55,6 +55,17 @@ export function stripI18n(c) {
   for (const k of ["products", "families", "categories", "scents"]) for (const o of c[k] || []) delete o.i18n;
   if (c.settings) delete c.settings.i18n;
   if (c.market?.market?.content) delete c.market.market.content.i18n;
+  return c;
+}
+// v73: kitos kalbos puslapiui - tik jo kalbos vertimai (lenkų puslapyje angliškų nereikia ir atvirkščiai)
+export function keepI18n(c, langs) {
+  const keep = o => {
+    if (!o?.i18n || typeof o.i18n !== "object") return;
+    for (const l of Object.keys(o.i18n)) if (!langs.includes(l)) delete o.i18n[l];
+  };
+  for (const k of ["products", "families", "categories", "scents"]) for (const o of c[k] || []) keep(o);
+  keep(c.settings);
+  keep(c.market?.market?.content);
   return c;
 }
 export function buildApp(opts = {}) {
@@ -96,7 +107,7 @@ export function buildApp(opts = {}) {
   html = html.replace(/<!-- @catalog -->/, () => {
     // v33: vertimai (i18n) įdedami tik į puslapius, kuriems reikia kitos kalbos (EN ir 404); lietuviškiems - pašalinami
     const foreign = dicts.some(l => l !== "lt");
-    const json = JSON.stringify(foreign ? opts.catalog || JSON.parse(read("data/catalog.json")) : stripI18n(structuredClone(opts.catalog || JSON.parse(read("data/catalog.json")))));
+    const json = JSON.stringify(foreign ? keepI18n(structuredClone(opts.catalog || JSON.parse(read("data/catalog.json"))), dicts) : stripI18n(structuredClone(opts.catalog || JSON.parse(read("data/catalog.json")))));
     const sb = opts.supabase === undefined ? JSON.parse(read("data/supabase.json")) : opts.supabase;
     // Prekių puslapių turinio blokų numatytieji tekstai pagal tipą (v29; administravime keičiami - settings.pdp)
     const pdp = JSON.stringify(JSON.parse(read("data/pdp.json")));
@@ -161,8 +172,9 @@ export function buildAdmin() {
     .filter(f => f.endsWith(".js"))
     .sort();
   // v33d: natų žodynas EN (automatiniam EN užpildymui, 16-i18n.js)
-  const notesEn = fs.existsSync(path.join(src, "i18n/notes.en.json")) ? read("i18n/notes.en.json") : "{}";
-  const js = `(() => {\n"use strict";\nconst NOTES_EN = ${JSON.stringify(JSON.parse(notesEn))};\n${files.map(f => `// ── ${f}\n${read(`${dir}/${f}`)}`).join("\n")}\n})();\n`;
+  // v73: ir PL (automatiniam PL užpildymui)
+  const notesOf = l => (fs.existsSync(path.join(src, `i18n/notes.${l}.json`)) ? JSON.stringify(JSON.parse(read(`i18n/notes.${l}.json`))) : "{}");
+  const js = `(() => {\n"use strict";\nconst NOTES_EN = ${notesOf("en")};\nconst NOTES_PL = ${notesOf("pl")};\n${files.map(f => `// ── ${f}\n${read(`${dir}/${f}`)}`).join("\n")}\n})();\n`;
   return { js, css: minCss(read("styles/admin.css")) };
 }
 

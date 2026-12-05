@@ -24,7 +24,7 @@ async function renderNewsletter(main, _param, seq) {
 <div class="ig"><label class="field axField"><span>Tema</span><input name="subject" maxlength="150" required placeholder="Naujas kvapas - Vanor" /></label>
 ${
   rows.some(r => "lang" in r)
-    ? `<label class="field axField"><span>Kam</span><select name="lang"><option value="">Visiems (${active.length})</option><option value="lt">Lietuviškai (${active.filter(r => (r.lang || "lt") === "lt").length})</option><option value="en">Angliškai - EN (${active.filter(r => r.lang === "en").length})</option></select></label>`
+    ? `<label class="field axField"><span>Kam</span><select name="lang"><option value="">Visiems (${active.length})</option><option value="lt">Lietuviškai (${active.filter(r => (r.lang || "lt") === "lt").length})</option><option value="en">Angliškai - EN (${active.filter(r => r.lang === "en").length})</option><option value="pl">Lenkiškai - PL (${active.filter(r => r.lang === "pl").length})</option></select></label>`
     : ""
 }<label class="field axField stack"><span>Tekstas</span><textarea name="text" rows="8" maxlength="20000" required placeholder="Sveiki!&#10;&#10;…"></textarea></label></div>
 <p class="igFoot">Tuščia eilutė - nauja pastraipa. Apačioje automatiškai - nuoroda į parduotuvę ir „Atsisakyti“ (gavėjo kalba). Angliškiems prenumeratoriams laišką rašykite angliškai ir siųskite pasirinkę „Angliškai - EN“.</p>
@@ -41,7 +41,7 @@ ${
         .slice(0, 500)
         .map(
           r =>
-            `<li data-nl="${esc(r.id)}"><span>${esc(r.email)}</span><small>${fmtDate(r.created_at)}${r.lang === "en" ? " · EN" : ""}${r.unsubscribed_at ? " · atsisakė" : r.welcomed_at ? " · patvirtinta laišku" : ""}</small><button class="roundBtn" type="button" data-nl-del aria-label="Ištrinti ${esc(r.email)}">${glyph("trash")}</button></li>`
+            `<li data-nl="${esc(r.id)}"><span>${esc(r.email)}</span><small>${fmtDate(r.created_at)}${r.lang && r.lang !== "lt" ? ` · ${esc(String(r.lang).toUpperCase())}` : ""}${r.unsubscribed_at ? " · atsisakė" : r.welcomed_at ? " · patvirtinta laišku" : ""}</small><button class="roundBtn" type="button" data-nl-del aria-label="Ištrinti ${esc(r.email)}">${glyph("trash")}</button></li>`
         )
         .join("")}</ul></div>${rows.length > 500 ? `<p class="igFoot">Rodomi 500 naujausių - visus rasite CSV.</p>` : ""}`
     : emptyBox("Prenumeratorių dar nėra", "Kai pirkėjai įrašys el. paštą poraštėje, jie atsiras čia.")

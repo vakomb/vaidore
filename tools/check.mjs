@@ -132,6 +132,31 @@ if (fs.existsSync(path.join(root, "src/data/demo.json"))) {
     if (back !== rel) fail(`i18n: „${rel}“ → „${L10N.enRel(rel)}“ → „${back}“ (turi grįžti tas pats)`);
   }
   if (L10N.enRel("admin/kvapai") !== "admin/kvapai") fail("i18n: administravimas turi likti be „en/“");
+  // v73: lenkų kalba - žodyne nėra vien lietuviškų raidžių, adresai unikalūs ir apima visus tipus, LT ↔ PL grįžta į tą patį
+  if (LANGS.includes("pl")) {
+    const LT_ONLY = /[čėįšųūČĖĮŠŲŪ]/;
+    for (const [k, v] of Object.entries(DICTS.pl)) if (!LT_OK.has(k) && LT_ONLY.test(v)) fail(`i18n/pl.json: „${k}“ - lietuviškos raidės: ${v}`);
+    const pl = Object.values(ROUTES.pl?.paths || {});
+    if (new Set(pl).size !== pl.length) fail("i18n/routes.json: pasikartoja lenkiškas adresas");
+    for (const tp of ["zvakes", "aliejai", "difuzoriai", "elektriniai-difuzoriai", "purskikliai", "vaskai", "aromalempos", "automobiliu-kvapai", "salygos", "privatumas", "aciu"])
+      if (!ROUTES.pl?.paths?.[tp]) fail(`i18n/routes.json: nėra lenkiško adreso „${tp}“`);
+    for (const rel of ["", "zvakes/kvapni-zvake-jadore", "visos-prekes?tipas=zvakes&rikiuoti=new", "pagalba#pristatymas", "paskyra/uzsakymai", "naujienlaiskis?atsisakyti=x", "salygos"]) {
+      const there = L10N.toRel(rel, "pl");
+      const back = L10N.fromRel(there);
+      if (back !== rel) fail(`i18n: „${rel}“ → „${there}“ → „${back}“ (PL turi grįžti tas pats)`);
+    }
+    for (const f of ["notes.pl.json", "pdp.pl.json", "../pages/pl/salygos.html", "../pages/pl/privatumas.html", "../pages/pl/aciu.html"])
+      if (!fs.existsSync(path.join(root, "src/i18n", f))) fail(`i18n: nėra src/i18n/${f}`);
+    const pdpEn = Object.keys(JSON.parse(fs.readFileSync(path.join(root, "src/i18n/pdp.en.json"), "utf8")));
+    const pdpPl = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(root, "src/i18n/pdp.pl.json"), "utf8"))));
+    for (const k of pdpEn) if (!pdpPl.has(k)) fail(`i18n/pdp.pl.json: nėra „${k}“ (yra pdp.en.json)`);
+    try {
+      const plHtml = buildApp({ lang: "pl" });
+      if (!plHtml.includes('<html lang="pl"') || /\{\{t:/.test(plHtml)) fail("i18n: lenkų versija surinkta netinkamai (lang / {{t:…}})");
+    } catch (e) {
+      fail(`i18n: lenkų versija nesurenkama - ${e.message}`);
+    }
+  }
   try {
     const enHtml = buildApp({ lang: "en" });
     if (!enHtml.includes('<html lang="en"') || /\{\{t:/.test(enHtml)) fail("i18n: anglų versija surinkta netinkamai (lang / {{t:…}})");

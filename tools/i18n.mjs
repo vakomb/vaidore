@@ -1,5 +1,5 @@
 // v33: kalbos surinkimui (build.mjs, build-site.mjs, check.mjs, testai) - žodynai, adresų žemėlapis ir tas pats
-// LT ↔ EN adresų vertimas, kurį naudoja programėlė (src/i18n/url.js - vienas šaltinis).
+// LT ↔ EN / PL (v73) adresų vertimas, kurį naudoja programėlė (src/i18n/url.js - vienas šaltinis).
 // Aplinkos kintamasis I18N_EN_PUBLIC=1 (arba 0) perrašo src/i18n/config.json „enPublic“.
 import fs from "node:fs";
 import path from "node:path";
@@ -26,4 +26,4 @@ export function t(lang, key, vars) {
   return s;
 }
 // Vidinis (LT) maršrutas → kalbos maršrutas: „kvepalai/rasa“ → „en/perfumes/rasa“
-export const routeFor = (lang, route) => (lang === "en" ? L10N.enRel(route) : route);
+export const routeFor = (lang, route) => (lang === "lt" ? route : L10N.toRel(route, lang));

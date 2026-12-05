@@ -49,10 +49,27 @@
       nSub: "Bag, language, country, checkout - always on",
       more: "Privacy policy",
       priv: "en/privacy"
+    },
+    pl: {
+      title: "Pliki cookie",
+      text: "Niezbędne pliki cookie zapewniają działanie koszyka i płatności. Za Twoją zgodą używamy też analitycznych i marketingowych plików cookie (Google, Meta), aby lepiej poznać Twoje preferencje i pokazywać trafniejsze oferty.",
+      all: "Akceptuj wszystkie",
+      need: "Tylko niezbędne",
+      set: "Ustawienia",
+      save: "Zapisz",
+      a: "Analityka",
+      aSub: "Google Analytics - które strony i produkty są odwiedzane",
+      m: "Marketing",
+      mSub: "Google Ads, Meta - skuteczność reklam i remarketing",
+      n: "Niezbędne",
+      nSub: "Koszyk, język, kraj, płatność - zawsze włączone",
+      more: "Polityka prywatności",
+      priv: "pl/polityka-prywatnosci"
     }
   };
   function tx() {
-    return TX[cfg && cfg.lang === "en" ? "en" : document.documentElement.lang === "en" ? "en" : "lt"];
+    var l = (cfg && cfg.lang) || document.documentElement.lang;
+    return TX[TX[l] ? l : "lt"];
   }
   function read() {
     try {

@@ -2,7 +2,7 @@
 //   growthHead(S, lang, { built })  - matavimo scenarijus (src/public/growth.js) ir jo nustatymai puslapio <head>:
 //                                     tik jei rinkoje įjungtas „tags“ ir įrašytas bent vienas ID (kitaip - nieko, 0 baitų)
 //   writeFeeds(opts)                - prekių srautas Google Merchant Center ir Meta katalogui: feed/google.xml (LT),
-//                                     feed/google-en.xml (EN) - tik jei rinkoje įjungtas „feed“
+//                                     feed/google-en.xml (EN), feed/google-pl.xml (PL, v73) - tik jei rinkoje įjungtas „feed“
 // Rinka surinkimui - VAIDORE_MARKET (aplinkos kintamasis; rinkų svetainės), numatyta „eu“ (vaidore.com) - ta pati, kurią
 // programėlė ima iš window.VAIDORE_MARKET (42-growth.js).
 import fs from "node:fs";
@@ -51,7 +51,21 @@ export const GOOGLE_CAT = {
   aromalempos: "Home & Garden > Decor > Home Fragrance Accessories > Candle & Oil Warmers",
   kvepalai: "Health & Beauty > Personal Care > Cosmetics > Perfume & Cologne"
 };
-const BRANDS_TX = { lt: s => `Įkvėpta kvapo ${s}. `, en: s => `Inspired by ${s}. ` };
+const BRANDS_TX = { lt: s => `Įkvėpta kvapo ${s}. `, en: s => `Inspired by ${s}. `, pl: s => `Inspirowany zapachem ${s}. ` };
+// v73: pristatymo kaina srautui (g:shipping) - rinkose iki 3 šalių (pvz. Lenkija): pigiausias įjungtas būdas šaliai
+const feedShipping = (S, cur) => {
+  const zones = Array.isArray(S.zones) ? S.zones : [];
+  const ccs = [...new Set(zones.flatMap(z => z.countries || []))];
+  if (!ccs.length || ccs.length > 3) return "";
+  return ccs
+    .map(cc => {
+      const ms = zones.filter(z => (z.countries || []).includes(cc)).flatMap(z => (z.methods || []).filter(m => m.on !== false && Number(m.price) >= 0));
+      if (!ms.length) return "";
+      const min = Math.min(...ms.map(m => Number(m.price)));
+      return `<g:shipping><g:country>${xml(cc)}</g:country><g:price>${money(min, cur)}</g:price></g:shipping>`;
+    })
+    .join("");
+};
 const money = (n, cur) => `${(Math.round(Number(n) * 100) / 100).toFixed(2)} ${cur}`;
 
 // Vienos kalbos srautas. products - jau išverstas katalogas (CAT[lang].products, tik matomi), url(p) - absoliutus adresas,
@@ -60,6 +74,7 @@ export function feedXml({ S, lang, products, url, typeName, sizeTxt, site, title
   const f = tool(S, "feed");
   const cur = String(S.currency || "eur").toUpperCase();
   const brand = S.shop || "Vaidore";
+  const ship = feedShipping(S, cur);
   const items = [];
   for (const p of products) {
     const sizes = (p.sizes || []).filter(s => Number(s.price) > 0);
@@ -90,7 +105,8 @@ export function feedXml({ S, lang, products, url, typeName, sizeTxt, site, title
           `<g:identifier_exists>no</g:identifier_exists>`,
           GOOGLE_CAT[ty] ? `<g:google_product_category>${xml(GOOGLE_CAT[ty])}</g:google_product_category>` : "",
           `<g:product_type>${xml(typeName(ty))}</g:product_type>`,
-          st ? `<g:size>${xml(st)}</g:size>` : ""
+          st ? `<g:size>${xml(st)}</g:size>` : "",
+          ship
         ]
           .filter(Boolean)
           .join("")

@@ -1,5 +1,5 @@
 // v71: rinkos pagal domeną (Vercel Routing Middleware). Rinka nustatoma TIK pagal domeną (Host): vaidore.lt - LT,
-// vaidore.com - EU, vaidore.co.uk - UK (sąrašas - src/data/markets.edge.js, surenkamas iš lentelės markets). Kalba -
+// vaidore.com - EU, vaidore.co.uk - UK, vaidore.pl - PL (v73) (sąrašas - src/data/markets.edge.js, surenkamas iš lentelės markets). Kalba -
 // iš adreso: numatytoji rinkos kalba be priešdėlio, kitos - /lt/…, /en/…. Kiekvienos rinkos puslapiai - atskirame
 // statiniame medyje site/_m/<rinka>/ (LT failai - šaknyje, EN - en/…), todėl lankytojas iš karto gauna savo rinkos HTML
 // (be mirktelėjimo), o talpykla atskirta pagal rinką (skirtingi failai). Pagal IP niekur nenukreipiama - programėlė tik
@@ -13,9 +13,11 @@ export const config = {
 };
 
 const BOT = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|vkshare|whatsapp|telegram|lighthouse|headless/i;
-const LANGS = ["lt", "en"];
+const LANGS = ["lt", "en", "pl"];
+// v73: paskyros vidiniai adresai - vienas puslapis (programėlė)
+const ACCOUNT = { lt: "paskyra", en: "en/account", pl: "pl/konto" };
 // Pirmasis adreso segmentas: lietuviški ir angliški maršrutai (src/i18n/routes.json) - seniems adresams (vaidore.com/zvakes/x)
-const SEG = EDGE.seg || { lt: [], en: [] };
+const SEG = { lt: [], en: [], pl: [], ...(EDGE.seg || {}) };
 const LT_ONLY = new Set(SEG.lt.filter(s => !SEG.en.includes(s)));
 const EN_ONLY = new Set(SEG.en.filter(s => !SEG.lt.includes(s)));
 const SKIP = /^(?:assets|img|fonts|data|icons|og|_vercel|\.well-known)(?:\/|$)|^admin(?:\/|$)/;
@@ -78,7 +80,7 @@ export function routeMarket({ url, host, cookies = "", ua = "", country = "", me
   if (SPECIAL.has(p) || p.startsWith("feed/")) return { rewrite: `/_m/${market.code}/${p}`, market: market.code, lang: market.locale, cookies: set };
   const def = market.locale;
   const langs = market.locales.length ? market.locales : [def];
-  const pre = p.match(/^(lt|en)(?:\/|$)/)?.[1] || "";
+  const pre = p.match(/^(lt|en|pl)(?:\/|$)/)?.[1] || "";
   const rest = pre ? p.slice(pre.length).replace(/^\/+/, "") : p;
   const seg = rest.split("/")[0];
   const real = !pv; // tikras lankytojas (ne peržiūra) - seni adresai nukreipiami į kitą rinką
@@ -95,6 +97,8 @@ export function routeMarket({ url, host, cookies = "", ua = "", country = "", me
     }
     // Angliškas adresas lietuvių rinkoje (vaidore.lt/candles/x) → /en/…
     if (def === "lt" && EN_ONLY.has(seg) && langs.includes("en")) return { redirect: `/en/${p}${u.search}`, status: 301, cookies: set };
+    // v73: angliškas adresas lenkų rinkoje (vaidore.pl/candles/x) → /en/…
+    if (def === "pl" && SEG.en.includes(seg) && !SEG.pl.includes(seg) && langs.includes("en")) return { redirect: `/en/${p}${u.search}`, status: 301, cookies: set };
   }
   // Pradžia: pirkėjo pasirinkta kalba (slapukas vaidore_lang) - gerbiama (robotams - ne)
   if (!p && !BOT.test(ua || "")) {
@@ -102,10 +106,9 @@ export function routeMarket({ url, host, cookies = "", ua = "", country = "", me
     if (chosen && chosen !== def && langs.includes(chosen)) return { redirect: `/${chosen}${u.search}`, status: 302, cookies: set, noStore: true };
   }
   const lang = pre || def;
-  // Failas medyje: LT - šaknyje, EN - en/…; paskyros vidiniai adresai - vienas puslapis (programėlė)
-  let file = lang === "en" ? (rest ? `en/${rest}` : "en") : rest;
-  if (/^paskyra\//.test(file)) file = "paskyra";
-  if (/^en\/account\//.test(file)) file = "en/account";
+  // Failas medyje: LT - šaknyje, EN - en/…, PL - pl/…; paskyros vidiniai adresai - vienas puslapis (programėlė)
+  let file = lang === "lt" ? rest : rest ? `${lang}/${rest}` : lang;
+  if (ACCOUNT[lang] && file.startsWith(`${ACCOUNT[lang]}/`)) file = ACCOUNT[lang];
   return { rewrite: `/_m/${market.code}${file ? `/${file}` : ""}`, market: market.code, lang, cookies: set };
 }
 

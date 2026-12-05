@@ -30,10 +30,10 @@ const TYPE_ONE = {
 // Su alkoholiu (degus skystis): kvepalai ir namų purškikliai (v34) - būdai su perfume: false negalimi
 const ALCOHOL = p => !TYPE_ONE[p.type] || p.type === "purskikliai";
 const typePath = p => (TYPE_ONE[p.type] ? p.type : "kvepalai");
-// v33e: pirkėjo kalba (lt / en) - Stripe langas, nuorodos, laiškai pirkėjui, klaidos. Savininkui - visada lietuviškai.
-// Angliški adresai - kaip src/i18n/routes.json (test-api.mjs tikrina, kad sutampa)
-export const LANGS = ["lt", "en"];
-export const langOf = v => (v === "en" ? "en" : "lt");
+// v33e: pirkėjo kalba (lt / en / pl - v73) - Stripe langas, nuorodos, laiškai pirkėjui, klaidos. Savininkui - visada lietuviškai.
+// Angliški ir lenkiški adresai - kaip src/i18n/routes.json (test-api.mjs tikrina, kad sutampa)
+export const LANGS = ["lt", "en", "pl"];
+export const langOf = v => (LANGS.includes(v) ? v : "lt");
 export const EN_PATHS = {
   kvepalai: "perfumes",
   zvakes: "candles",
@@ -45,17 +45,34 @@ export const EN_PATHS = {
   vaskai: "wax-melts",
   aromalempos: "wax-burners"
 };
-const pathFor = (lang, lt) =>
-  lang === "en"
-    ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", privatumas: "privacy", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
-    : lt;
-// v71: viešas adresas rinkoje - numatytoji rinkos kalba be priešdėlio (vaidore.com/thank-you, vaidore.com/lt/aciu, vaidore.lt/aciu)
+// v73: lenkiški prekių tipų adresai (vaidore.pl/swiece/x)
+export const PL_PATHS = {
+  kvepalai: "perfumy",
+  zvakes: "swiece",
+  aliejai: "olejki-zapachowe",
+  difuzoriai: "dyfuzory",
+  "elektriniai-difuzoriai": "dyfuzory-elektryczne",
+  purskikliai: "spraye-do-pomieszczen",
+  "automobiliu-kvapai": "zapachy-do-samochodu",
+  vaskai: "woski-zapachowe",
+  aromalempos: "kominki-do-woskow"
+};
+const TYPE_PATHS = { en: EN_PATHS, pl: PL_PATHS };
+const PAGE_PATHS = {
+  en: { aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", privatumas: "privacy", "": "" },
+  pl: { aciu: "dziekujemy", krepselis: "koszyk", "paskyra/uzsakymai": "konto/zamowienia", naujienlaiskis: "newsletter", salygos: "regulamin", privatumas: "polityka-prywatnosci", "": "" }
+};
+const pathFor = (lang, lt) => (PAGE_PATHS[lang] ? `${lang}/${PAGE_PATHS[lang][lt] ?? lt}`.replace(/\/$/, "") : lt);
+// v71: viešas adresas rinkoje - numatytoji rinkos kalba be priešdėlio (vaidore.com/thank-you, vaidore.com/lt/aciu, vaidore.lt/aciu,
+// v73 - vaidore.pl/dziekujemy, vaidore.pl/en/thank-you)
 export const pubPath = (lang, lt, def = "lt") => {
   const p = pathFor(lang, lt);
-  if (def !== "en") return p;
-  return lang === "en" ? p.replace(/^en(\/|$)/, "") : p ? `lt/${p}` : "lt";
+  if (def === "lt") return p;
+  if (lang === def) return p.replace(new RegExp(`^${lang}(\\/|$)`), "");
+  return lang === "lt" ? (p ? `lt/${p}` : "lt") : p;
 };
-const productPath = (lang, p) => (lang === "en" ? `en/${EN_PATHS[typePath(p)]}/${p.id}` : `${typePath(p)}/${p.id}`);
+const productPath = (lang, p) => (TYPE_PATHS[lang] ? `${lang}/${TYPE_PATHS[lang][typePath(p)]}/${p.id}` : `${typePath(p)}/${p.id}`);
+const TYPE_ONE_PL = { difuzoriai: "Dyfuzor zapachowy", zvakes: "Świeca zapachowa", aliejai: "Olejek zapachowy", "elektriniai-difuzoriai": "Dyfuzor elektryczny", purskikliai: "Spray do pomieszczeń", "automobiliu-kvapai": "Zapach do samochodu", vaskai: "Wosk zapachowy", aromalempos: "Kominek do wosków" };
 const TYPE_ONE_EN = { difuzoriai: "Reed diffuser", zvakes: "Scented candle", aliejai: "Fragrance oil", "elektriniai-difuzoriai": "Electric diffuser", purskikliai: "Room spray", "automobiliu-kvapai": "Car diffuser", vaskai: "Wax melt", aromalempos: "Wax burner" };
 export const TXT = {
   lt: {
@@ -229,6 +246,93 @@ export const TXT = {
     refundSubject: "{shop}: we've refunded {amount} for order {ref}",
     refundBody: "We've refunded <b>{amount}</b> for order <b>{ref}</b>. The money will be back in your account within 5-10 business days, depending on your bank.",
     refundAll: "The order has been cancelled and refunded in full."
+  },
+  // v73: lenkų kalba (vaidore.pl) - Stripe lango tekstai, klaidos ir laiškai pirkėjui
+  pl: {
+    sample: "próbka 2 ml",
+    pcs: "1 szt.",
+    gift: "Pakowanie na prezent",
+    free: "{name} - gratis",
+    locker: "Automat paczkowy",
+    changeShip: "Zmień sposób dostawy",
+    trustNote: "Bezpieczna płatność • Wysyłka w ciągu {days} dni roboczych",
+    "omniva.locker": "Automat paczkowy Omniva",
+    "lpexpress.locker": "Automat paczkowy LP Express",
+    "dpd.locker": "Automat paczkowy DPD Pickup",
+    "omniva.courier": "Kurier Omniva pod drzwi",
+    "lpexpress.courier": "Kurier LP Express pod drzwi",
+    "dpd.courier": "Kurier DPD pod drzwi",
+    no_country: "Wybierz kraj dostawy",
+    bad_method: "Wybierz sposób dostawy",
+    method_perfume: "Tym sposobem nie możemy wysłać perfum (zawierają alkohol) - wybierz inny",
+    locker_needed: "Wybierz automat paczkowy",
+    bad_qty: "Nieprawidłowa ilość",
+    disc_invalid: "Zestaw odkrywcy musi zawierać różne zapachy - odśwież stronę",
+    disc_out: "{name} jest chwilowo wyprzedany - zmień zestaw",
+    stale_item: "W koszyku jest produkt, który nie jest już dostępny - odśwież stronę",
+    out_of_stock: "{name} jest chwilowo wyprzedany - usuń go z koszyka",
+    low_stock: "{name}: zostało tylko {n} szt.",
+    empty_cart: "Koszyk jest pusty",
+    payments_off: "Płatności nie są jeszcze włączone",
+    stripe_error: "Błąd płatności",
+    stripe_unreachable: "Usługa płatności jest niedostępna",
+    code_invalid: "Taki kod rabatowy nie istnieje lub wygasł",
+    review_product: "Nie znaleziono produktu - odśwież stronę",
+    review_rating: "Wybierz ocenę gwiazdkami",
+    review_name: "Podaj swoje imię",
+    review_short: "Napisz kilka słów (co najmniej 10 znaków)",
+    review_email: "Sprawdź adres e-mail",
+    review_links: "Opinia nie może zawierać linków",
+    review_wait: "Za szybko - poczekaj chwilę i spróbuj ponownie",
+    review_limit: "Za dużo opinii w krótkim czasie - spróbuj później",
+    review_photos_max: "Maksymalnie 5 zdjęć",
+    review_photo_bad: "Nie udało się przyjąć zdjęcia - użyj JPG, PNG lub WebP do 1,5 MB",
+    gift_invalid: "Prezent w koszyku jest już nieaktualny - odśwież koszyk",
+    giftItem: "Prezent",
+    wasPrice: "Wcześniej {sum}",
+    hello: "Dzień dobry",
+    creditSubject: "{shop}: zwrot ceny próbek - kod {code}",
+    creditBody: "<p>Dziękujemy za wybór {shop}!</p><p>Zwracamy cenę próbek: wpisz kod <b style=\"font-size:18px\">{code}</b> przy zakupie flakonu - {amount} rabatu, ważny do {until}.</p>",
+    toShop: "Przejdź do sklepu",
+    shipSubject: "{shop}: zamówienie {ref} zostało wysłane",
+    shipBody: "Twoje zamówienie <b>{ref}</b> zostało wysłane",
+    tracking: "Numer przesyłki",
+    myOrders: "Moje zamówienia",
+    restockSubject: "{name} - znów dostępny",
+    restockBody: "Zapach <b>{name}</b>, na który czekałeś, jest znów dostępny.",
+    view: "Zobacz",
+    welcomeSubject: "Witamy w {shop}!",
+    welcomeBody: "Dziękujemy za zapisanie się do newslettera. Jako pierwszy dowiesz się o nowych zapachach i ofertach - piszemy rzadko.",
+    browse: "Zobacz zapachy",
+    visit: "Odwiedź {shop}",
+    newsFoot: "Otrzymujesz tę wiadomość, ponieważ zapisałeś się do newslettera {shop}.",
+    unsubscribe: "Wypisz się",
+    termsAccept: "Akceptuję [regulamin sklepu]({url}) i [politykę prywatności]({privacy})",
+    termsNote: "Płacąc, akceptujesz [regulamin sklepu]({url}) i [politykę prywatności]({privacy}). Masz {days} dni na odstąpienie od umowy.",
+    confirmSubject: "{shop}: otrzymaliśmy zamówienie {ref}",
+    confirmHead: "Dziękujemy za zamówienie!",
+    confirmBody: "Otrzymaliśmy Twoją płatność. Zamówienie <b>{ref}</b> spakujemy i wyślemy w ciągu {days} dni roboczych, a gdy paczka będzie w drodze, prześlemy Ci numer przesyłki.",
+    item: "Produkt",
+    qty: "Ilość",
+    sum: "Kwota",
+    shippingLbl: "Dostawa",
+    totalLbl: "Razem",
+    vatLbl: "w tym VAT",
+    vatIncl: "Ceny zawierają VAT.",
+    deliverTo: "Miejsce dostawy",
+    giftLbl: "Pakowanie na prezent",
+    giftNote: "Liścik",
+    creditHead: "Zwracamy cenę próbek",
+    creditLine: "Wpisz kod <b style=\"font-size:17px\">{code}</b> przy zakupie flakonu - {amount} rabatu, ważny do {until}.",
+    receiptNote: "Potwierdzenie płatności wyśle osobno nasz partner płatniczy Stripe.",
+    questions: "Masz pytania? Po prostu odpowiedz na tę wiadomość.",
+    terms: "Regulamin",
+    payFailedSubject: "{shop}: płatność nie powiodła się",
+    payFailedBody: "Niestety płatność nie powiodła się, więc zamówienie nie zostało złożone, a pieniądze nie zostały pobrane. Produkty czekają w koszyku - spróbuj ponownie inną metodą płatności.",
+    toCart: "Wróć do koszyka",
+    refundSubject: "{shop}: zwróciliśmy {amount} za zamówienie {ref}",
+    refundBody: "Zwróciliśmy <b>{amount}</b> za zamówienie <b>{ref}</b>. Pieniądze wrócą na Twoje konto w ciągu 5-10 dni roboczych (zależnie od banku).",
+    refundAll: "Zamówienie zostało anulowane, zwróciliśmy całą kwotę."
   }
 };
 export const tx = (lang, key, vars) => String(TXT[langOf(lang)][key] ?? TXT.lt[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars?.[k] ?? m));
@@ -264,9 +368,12 @@ export const payOpts = S => {
 export const ELEMENTS_API = "2026-09-30.endive";
 // Įmonės rekvizitai vienoje eilutėje (laiškų ir sąskaitų poraštei); šablonai „[…]“ - praleidžiami
 const filled = v => (v && !/^\[.*\]$/.test(String(v).trim()) ? String(v).trim() : "");
-export const companyLine = S => {
+// v73: rekvizitų žymės pirkėjo kalba (laiškų poraštė)
+const CO_LBL = { lt: ["į. k.", "PVM k."], en: ["Company no.", "VAT no."], pl: ["Nr rej.", "VAT"] };
+export const companyLine = (S, lang = "lt") => {
   const c = S?.company || {};
-  return [filled(c.name), filled(c.code) && `į. k. ${filled(c.code)}`, filled(c.vat) && `PVM k. ${filled(c.vat)}`, filled(c.address)].filter(Boolean).join(" · ");
+  const [code, vat] = CO_LBL[lang] || CO_LBL.lt;
+  return [filled(c.name), filled(c.code) && `${code} ${filled(c.code)}`, filled(c.vat) && `${vat} ${filled(c.vat)}`, filled(c.address)].filter(Boolean).join(" · ");
 };
 // Talpos pavadinimas (v15): sizes[].unit - "g" (žvakės), "vnt" (elektrinis difuzorius), kitaip ml
 const sizeName = (p, ml, lang = "lt") => {
@@ -277,7 +384,7 @@ const sizeName = (p, ml, lang = "lt") => {
 const cents = v => Math.round(Number(v) * 100);
 const inStock = p => p.stock == null || p.stock > 0;
 // v71: rinkos valiuta (EUR, GBP…) - „12,49 £“ / „£12.49“
-const CUR_SIGN = { EUR: "€", GBP: "£", USD: "$" };
+const CUR_SIGN = { EUR: "€", GBP: "£", USD: "$", PLN: "zł" };
 export const eurTxt = (c, lang = "lt", cur = "EUR") => {
   const k = String(cur || "EUR").toUpperCase();
   const sign = CUR_SIGN[k] || k;
@@ -365,7 +472,7 @@ export function createShop(env) {
     const main = list.find(x => x.domain === host);
     return { site: siteUrl(), def: main ? main.locale : "lt" };
   }
-  const linkTo = (L, lang, lt) => `${L?.site || siteUrl()}/${pubPath(lang, lt, L?.def || "lt")}`.replace(/\/$/, "");
+  const linkTo = (L, lang, lt) => (!L && lang === "pl" ? linkOf("pl", pubPath("pl", lt, "pl")) : `${L?.site || siteUrl()}/${pubPath(lang, lt, L?.def || "lt")}`.replace(/\/$/, ""));
   // v40: nuolaidos (lentelė promotions; be migracijos - nėra) ir prekių kolekcijos (nuolaidoms pagal kolekciją)
   async function loadPromos() {
     const [rows, links] = await Promise.all([db("promotions?select=*&on=eq.true").catch(() => []), db("product_categories?select=product_id,category_id").catch(() => [])]);
@@ -418,6 +525,9 @@ export function createShop(env) {
     return data;
   }
   const siteUrl = () => (env.SITE_URL || "https://vaidore.com").replace(/\/$/, "");
+  // v73: lenkiškos nuorodos laiškuose - lenkų rinkos domenas (vaidore.pl, lenkų kalba be priešdėlio); kitos - SITE_URL
+  const linkOf = (lang, rel) =>
+    lang === "pl" ? `${(env.SITE_URL_PL || "https://vaidore.pl").replace(/\/$/, "")}/${String(rel).replace(/^pl(?:\/|$)/, "")}`.replace(/\/$/, "") : `${siteUrl()}/${rel}`;
   // Grįžimo adresas po apmokėjimo - ta pati svetainė, iš kurios pirkta (vaidore.com, GitHub Pages kopija, Vercel peržiūra),
   // bet tik iš leidžiamų adresų (SITE_URLS, kableliais), kad nebūtų galima nukreipti į svetimą svetainę
   // v71: ir visų rinkų domenai (vaidore.lt, vaidore.co.uk; su www)
@@ -679,7 +789,7 @@ export function createShop(env) {
     const params = {
       mode: "payment",
       submit_type: "pay",
-      locale: lang === "en" ? "en-GB" : "lt",
+      locale: { en: "en-GB", pl: "pl" }[lang] || "lt",
       line_items: lines,
       shipping_options: (method ? [method] : allowed.filter(m => m.kind !== "locker")).map(o => rate(o)),
       phone_number_collection: { enabled: true }, // v43b: paštomatui su telefonu iš krepšelio - išjungiama (žr. žemiau)
@@ -691,12 +801,12 @@ export function createShop(env) {
       expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
       success_url: `${site}/${pathFor(lang, "aciu")}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/${pathFor(lang, "krepselis")}`,
-      payment_intent_data: { description: `${S.shop || "Vaidore"} - ${lang === "en" ? "online order" : "užsakymas internetu"}`, metadata: { shop: S.shop || "Vaidore", lang, ...(market ? { market } : {}) } },
+      payment_intent_data: { description: `${S.shop || "Vaidore"} - ${{ en: "online order", pl: "zamówienie internetowe" }[lang] || "užsakymas internetu"}`, metadata: { shop: S.shop || "Vaidore", lang, ...(market ? { market } : {}) } },
       metadata
     };
     if (P.autoTax) params.automatic_tax = { enabled: true };
     if (P.taxId) params.tax_id_collection = { enabled: true };
-    if (P.invoice) params.invoice_creation = { enabled: true, invoice_data: { metadata: { shop: S.shop || "Vaidore" }, ...(companyLine(S) ? { footer: companyLine(S).slice(0, 5000) } : {}) } };
+    if (P.invoice) params.invoice_creation = { enabled: true, invoice_data: { metadata: { shop: S.shop || "Vaidore" }, ...(companyLine(S, lang) ? { footer: companyLine(S, lang).slice(0, 5000) } : {}) } };
     // Sutikimas su pirkimo sąlygomis: Stripe žymimasis langelis (reikia „Terms of service“ adreso Stripe nustatymuose)
     // arba - tekstas su nuoroda po mygtuku
     const terms = `${site}/${pathFor(lang, "salygos")}`;
@@ -940,7 +1050,7 @@ export function createShop(env) {
     const $ = c => eurTxt(c, "lt", o.currency);
     const rows = o.items.map(i => `<tr><td>${escHtml(i.name)}</td><td align="right">${i.qty}</td><td align="right">${$(i.total)}</td></tr>`).join("");
     return wrapMail(`<h2 style="margin:0 0 8px">Naujas užsakymas ${o.ref} - ${$(o.amount_total)}</h2>
-<p><b>Pirkėjas:</b> ${escHtml(o.name)} · ${escHtml(o.email)} · ${escHtml(o.phone)}${o.lang === "en" ? " · kalba: anglų (EN)" : ""}${o.domain ? ` · ${escHtml(o.domain)}` : ""}</p>
+<p><b>Pirkėjas:</b> ${escHtml(o.name)} · ${escHtml(o.email)} · ${escHtml(o.phone)}${{ en: " · kalba: anglų (EN)", pl: " · kalba: lenkų (PL)" }[o.lang] || ""}${o.domain ? ` · ${escHtml(o.domain)}` : ""}</p>
 <p><b>Pristatymas:</b> ${escHtml(o.shipping.method)} - ${escHtml(o.shipping.locker ? o.shipping.locker : o.shipping.address || "-")}${o.shipping.country ? ` (${escHtml(o.shipping.country)})` : ""} (${$(o.amount_shipping)})</p>
 ${o.tax_id ? `<p><b>Pirkėjas - įmonė, PVM kodas:</b> ${escHtml(o.tax_id)} (sąskaita faktūra)</p>` : ""}${o.amount_tax ? `<p>PVM: ${$(o.amount_tax)}</p>` : ""}
 ${o.gift ? `<p><b>Dovanų pakavimas.</b> Rašteliukas: ${escHtml(o.gift.note || "-")}</p>` : ""}
@@ -952,7 +1062,7 @@ ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${$(cr
   // v39: patvirtinimo laiškas pirkėjui jo kalba - prekės (su pakavimu), pristatymas, PVM, mėginukų kodas, rekvizitai
   const btn = (href, label) => `<p style="margin:22px 0"><a href="${href}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${label}</a></p>`;
   function mailFoot(S, lang, L) {
-    const co = companyLine(S);
+    const co = companyLine(S, lang);
     return `<p style="margin-top:28px;font-size:13px;color:#555">${tx(lang, "questions")} · <a href="${linkTo(L, lang, "salygos")}" style="color:#555">${tx(lang, "terms")}</a>${co ? `<br />${escHtml(co)}` : ""}</p>`;
   }
   function customerMail(s, order, S, credit, L) {
@@ -967,7 +1077,7 @@ ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${$(cr
     const carrier = order.shipping.carrier ? tx(lang, order.shipping.carrier) : "";
     const tax = s.total_details?.amount_tax || 0;
     const where = order.shipping.locker || order.shipping.address || "";
-    const until = credit ? new Date(credit.expires * 1000).toLocaleDateString(lang === "en" ? "en-GB" : "lt-LT") : "";
+    const until = credit ? new Date(credit.expires * 1000).toLocaleDateString({ en: "en-GB", pl: "pl-PL" }[lang] || "lt-LT") : "";
     return wrapMail(
       `<h2 style="margin:0 0 10px;font-size:22px">${tx(lang, "confirmHead")}</h2>
 <p>${tx(lang, "hello")}${order.name ? `, ${escHtml(order.name.split(" ")[0])}` : ""}! ${tx(lang, "confirmBody", { ref: order.ref, days })}</p>
@@ -1157,7 +1267,7 @@ ${btn(linkTo(L, lang, "paskyra/uzsakymai"), tx(lang, "myOrders"))}
           to: r.email,
           subject: tx(lang, "restockSubject", { name }),
           html: wrapMail(
-            `<p>${tx(lang, "hello")}!</p><p>${tx(lang, "restockBody", { name: escHtml(name) })}</p><p><a href="${siteUrl()}/${productPath(lang, p)}" style="color:#000;font-weight:700">${tx(lang, "view")}</a></p>`,
+            `<p>${tx(lang, "hello")}!</p><p>${tx(lang, "restockBody", { name: escHtml(name) })}</p><p><a href="${linkOf(lang, productPath(lang, p))}" style="color:#000;font-weight:700">${tx(lang, "view")}</a></p>`,
             lang
           ),
           idem: `vd-restock-${r.id}`
@@ -1209,7 +1319,13 @@ ${btn(linkTo(L, lang, "paskyra/uzsakymai"), tx(lang, "myOrders"))}
 
   // ── Naujienlaiškis: sveikinimo laiškas (vieną kartą) ir atsisakymas pagal raktą iš laiško ──
   const unsubUrl = (token, lang = "lt") =>
-    lang === "en" ? `${siteUrl()}/en/newsletter?unsubscribe=${encodeURIComponent(token)}` : `${siteUrl()}/naujienlaiskis?atsisakyti=${encodeURIComponent(token)}`;
+    lang === "en"
+      ? `${siteUrl()}/en/newsletter?unsubscribe=${encodeURIComponent(token)}`
+      : lang === "pl"
+        ? linkOf("pl", `newsletter?wypisz=${encodeURIComponent(token)}`)
+        : `${siteUrl()}/naujienlaiskis?atsisakyti=${encodeURIComponent(token)}`;
+  // v73: „Peržiūrėti kvapus“ laiškuose - visos prekės kalba
+  const browseUrl = lang => (lang === "en" ? `${siteUrl()}/en/all-products` : lang === "pl" ? linkOf("pl", "wszystkie-produkty") : `${siteUrl()}/visos-prekes`);
   const newsFooter = (S, token, lang = "lt") =>
     `<p style="margin-top:28px;font-size:12px;color:#6b6b6b">${tx(lang, "newsFoot", { shop: escHtml(S.shop || "Vaidore") })} <a href="${unsubUrl(token, lang)}" style="color:#6b6b6b">${tx(lang, "unsubscribe")}</a></p>`;
   async function newsletter(req) {
@@ -1225,7 +1341,7 @@ ${btn(linkTo(L, lang, "paskyra/uzsakymai"), tx(lang, "myOrders"))}
         to: row.email,
         subject: tx(lang, "welcomeSubject", { shop: S.shop || "Vaidore" }),
         html: wrapMail(
-          `<p>${tx(lang, "hello")}!</p><p>${tx(lang, "welcomeBody")}</p><p><a href="${siteUrl()}/${lang === "en" ? "en/perfumes" : "kvepalai"}" style="color:#000;font-weight:700">${tx(lang, "browse")}</a></p>${await growth().welcomeHTML(S, lang, row.market)}${newsFooter(S, row.token, lang)}`,
+          `<p>${tx(lang, "hello")}!</p><p>${tx(lang, "welcomeBody")}</p><p><a href="${browseUrl(lang)}" style="color:#000;font-weight:700">${tx(lang, "browse")}</a></p>${await growth().welcomeHTML(S, lang, row.market)}${newsFooter(S, row.token, lang)}`,
           lang
         ),
         idem: `vd-news-welcome-${row.id}`
@@ -1254,7 +1370,7 @@ ${btn(linkTo(L, lang, "paskyra/uzsakymai"), tx(lang, "myOrders"))}
         `${text
           .split(/\n{2,}/)
           .map(p => `<p>${escHtml(p).replace(/\n/g, "<br />")}</p>`)
-          .join("")}<p><a href="${siteUrl()}/${lang === "en" ? "en/perfumes" : "kvepalai"}" style="color:#000;font-weight:700">${tx(lang, "visit", { shop: escHtml(S.shop || "Vaidore") })}</a></p>${newsFooter(S, token, lang)}`,
+          .join("")}<p><a href="${browseUrl(lang)}" style="color:#000;font-weight:700">${tx(lang, "visit", { shop: escHtml(S.shop || "Vaidore") })}</a></p>${newsFooter(S, token, lang)}`,
         lang
       );
     const filter = LANGS.includes(only) ? `&lang=eq.${only}` : "";
@@ -1411,7 +1527,7 @@ ${btn(linkTo(L, lang, "paskyra/uzsakymai"), tx(lang, "myOrders"))}
 <p><b>${escHtml(p.name)}</b> · ${"★".repeat(rating)}${"☆".repeat(5 - rating)}${order ? " · patvirtintas pirkėjas (rastas užsakymas)" : ""}</p>
 <blockquote style="margin:12px 0;padding:12px 16px;border-left:3px solid #000;background:#f6f6f6">${escHtml(text).replace(/\n/g, "<br />")}</blockquote>
 ${urls.length ? `<p>${urls.map(u => `<img src="${escHtml(u)}" alt="" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:8px;margin:0 6px 6px 0" />`).join("")}</p>` : ""}
-<p>${escHtml(name)}${email || user?.email ? ` · ${escHtml(email || user.email)}` : ""}${lang === "en" ? " · parašyta angliškai" : ""}</p>
+<p>${escHtml(name)}${email || user?.email ? ` · ${escHtml(email || user.email)}` : ""}${{ en: " · parašyta angliškai", pl: " · parašyta lenkiškai" }[lang] || ""}</p>
 ${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
         idem: `vd-review-${row.id}`,
         replyTo: email || user?.email || undefined
@@ -1447,7 +1563,7 @@ ${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
   // v71: augimo įrankiai (_shared/growth.js) - sukuriami pirmą kartą prireikus (kai visos pagalbinės jau apibrėžtos)
   let G = null;
   const growth = () =>
-    (G ||= createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoot, loadShop, siteUrl, productPath, escHtml, eurTxt, langOf, json, secret: SECRET }));
+    (G ||= createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoot, loadShop, siteUrl, linkOf, productPath, escHtml, eurTxt, langOf, json, secret: SECRET }));
   const cron = req => growth().cron(req);
 
   return { checkout, orderInfo, webhook, admin, account, newsletter, promo, review, cron, ensureCredit, recordOrder };

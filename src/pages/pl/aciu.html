@@ -1,0 +1,101 @@
+<!-- title: Dziękujemy za zamówienie -->
+<section class="pgCard pgDone">
+  <div class="pgCheck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5" /></svg></div>
+  <h1 id="doneHead">Dziękujemy za zamówienie!</h1>
+  <p id="doneText">Płatność otrzymana. Wysłaliśmy Ci e-mail z potwierdzeniem zamówienia (potwierdzenie płatności przyjdzie osobno od Stripe), a gdy paczka będzie w drodze, prześlemy link do śledzenia przesyłki.</p>
+  <p class="pgMuted" id="orderRef"></p>
+  <div class="pgCredit" id="credit" hidden>
+    <p>Zwracamy koszt próbek. Wpisz ten kod przy zakupie pełnego flakonu:</p>
+    <button class="pgCode" type="button" id="creditCode" aria-label="Kopiuj kod"></button>
+    <p class="pgMuted" id="creditInfo"></p>
+  </div>
+  <div class="pgActs"><a class="pgBtn" href="{{homeHref}}">Wróć do sklepu</a><a class="pgBtn ghost" href="pl/konto/zamowienia">Moje zamówienia</a></div>
+</section>
+<script>
+  // PL (v73). Užsakymas apmokėtas - išvalome krepšelį (raktai - src/scripts/app/05-state.js).
+  // Supabase funkcija „order“ grąžina mėginukų kainos grąžinimo kodą (jei pirkta mėginukų) ir sumą matavimui („Apmokėjo“),
+  // o užsakymą įrašo į duomenų bazę, jei Stripe webhook dar neatėjo.
+  var SB = {{supabase}};
+  (function () {
+    var s = null;
+    // v39: krepšelis išvalomas, kai apmokėta (ar patikrinti nepavyko); kol bankas tvirtina - lieka (nepavykus - pirks dar kartą)
+    // v41c: "Buy now" (Apple Pay / Google Pay on the product page, k=1) - only that product was bought, the bag stays
+    var keep = /[?&]k=1(&|$)/.test(location.search);
+    // v71: pirktos prekės matavimui (GA4, Google Ads, Meta - src/public/growth.js) - paimamos prieš išvalant krepšelį
+    var bought = [];
+    try {
+      bought = (JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]") || [])
+        .filter(function (l) {
+          return l && l.id && !l.gift;
+        })
+        .map(function (l) {
+          return { id: l.id, qty: l.qty || 1 };
+        });
+    } catch (e) {}
+    function clearCart() {
+      try {
+        localStorage.removeItem("vaidore_pending_v1");
+        if (keep) return;
+        localStorage.removeItem("vaidore_cart_v1");
+        localStorage.removeItem("vaidore_gift_v1");
+      } catch (e) {}
+    }
+    try {
+      s = new URLSearchParams(location.search).get("s");
+    } catch (e) {}
+    if (!s) return clearCart();
+    document.getElementById("orderRef").textContent = "Zamówienie nr " + s.slice(-8).toUpperCase();
+    var tracked = false;
+    function track(total) {
+      if (tracked) return;
+      tracked = true;
+      try {
+        var key = "vaidore_paid_" + s.slice(-8);
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, "1");
+        var props = total ? { suma: Math.round(total) } : {};
+        if (window.plausible) window.plausible("Apmokėjo", { props: props, revenue: total ? { currency: "{{currency}}", amount: total } : undefined });
+        if (window.va) window.va("event", { name: "Apmokėjo", data: props });
+        // Užsakymo id = Stripe sesija: tas pats id Meta Conversions API įvykyje serveryje (dubliai nesiskaičiuoja)
+        var fire = function () {
+          if (window.vdTags && total > 0) window.vdTags.event("purchase", { id: s, value: total, items: keep ? [] : bought });
+        };
+        if (window.vdTags) fire();
+        else window.addEventListener("load", fire);
+      } catch (e) {}
+    }
+    if (!SB || !SB.url) {
+      clearCart();
+      return track(0);
+    }
+    fetch(SB.url + "/functions/v1/shop/order?s=" + encodeURIComponent(s), { headers: { apikey: SB.key } })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (d) {
+        if (d && d.paid === false) {
+          document.getElementById("doneHead").textContent = "Płatność w trakcie realizacji";
+          document.getElementById("doneText").textContent = "Bank wciąż potwierdza płatność. Gdy ją otrzymamy, wyślemy Ci e-mail z potwierdzeniem. Jeśli płatność się nie powiedzie, produkty pozostaną w koszyku.";
+          return;
+        }
+        clearCart();
+        track(d && d.total);
+        if (!d || !d.credit) return;
+        var c = d.credit;
+        var code = document.getElementById("creditCode");
+        code.textContent = c.code;
+        document.getElementById("creditInfo").textContent =
+          (c.amount / 100).toFixed(2).replace(".", ",") + " {{currencySign}} zniżki · ważny do " + new Date(c.expires * 1000).toLocaleDateString("pl-PL");
+        document.getElementById("credit").hidden = false;
+        code.addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(c.code).then(function () {
+            code.classList.add("copied");
+          });
+        });
+      })
+      .catch(function () {
+        clearCart();
+        track(0);
+      });
+  })();
+</script>

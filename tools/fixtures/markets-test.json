@@ -76,5 +76,64 @@
         }
       }
     }
+  },
+  {
+    "code": "pl",
+    "name": "Polska",
+    "domain": "vaidore.pl",
+    "aliases": [],
+    "active": true,
+    "sort": 4,
+    "default_locale": "pl",
+    "locales": [
+      "pl",
+      "en"
+    ],
+    "currency": "PLN",
+    "countries": [
+      "PL"
+    ],
+    "region": "PL",
+    "vat_rate": 23,
+    "prices_incl_vat": true,
+    "pricing": {
+      "rate": 4.449,
+      "round": "99"
+    },
+    "content": {
+      "zones": [
+        {
+          "id": "pl",
+          "countries": [
+            "PL"
+          ],
+          "freeFrom": 449,
+          "methods": [
+            {
+              "id": "dpd-locker",
+              "kind": "locker",
+              "carrier": "dpd",
+              "price": 43.99,
+              "days": "2-3",
+              "perfume": true
+            },
+            {
+              "id": "dpd",
+              "kind": "courier",
+              "carrier": "dpd",
+              "price": 53.99,
+              "days": "2-3",
+              "perfume": true
+            }
+          ]
+        }
+      ],
+      "freeShippingFrom": 449,
+      "i18n": {
+        "pl": {
+          "tagline": "Zapachy do domu z dostawą w całej Polsce"
+        }
+      }
+    }
   }
 ]

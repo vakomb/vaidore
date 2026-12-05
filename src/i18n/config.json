@@ -1,5 +1,5 @@
 {
-  "langs": ["lt", "en"],
+  "langs": ["lt", "en", "pl"],
   "default": "lt",
   "enPublic": true,
   "enStaticPages": true

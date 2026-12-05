@@ -56,6 +56,8 @@ function zoneOf(cc) {
 function guessCountry() {
   const ok = cc => (cc && ALL_COUNTRIES().includes(cc) ? cc : null);
   if (LANG === "lt") return ok("LT");
+  // v73: vienos šalies rinka (vaidore.pl - Lenkija, vaidore.co.uk - JK) - jos šalis
+  if (MARKET.countries.length === 1 && ok(MARKET.countries[0])) return MARKET.countries[0];
   const ck = document.cookie.match(/(?:^|; )vaidore_country=([A-Z]{2})/)?.[1];
   const nav = (navigator.languages || [navigator.language || ""]).map(l => String(l).split("-")[1]?.toUpperCase()).find(ok);
   return ok(ck) || nav || null;

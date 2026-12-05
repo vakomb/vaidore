@@ -51,7 +51,7 @@ function revCardHTML(r) {
   const p = revProd(r.product_id);
   const mail = revState.mail.get(r.id);
   const o = r.order_id ? revState.orders.get(r.order_id) : null;
-  const lang = r.lang === "en" ? " · EN" : "";
+  const lang = r.lang && r.lang !== "lt" ? ` · ${esc(String(r.lang).toUpperCase())}` : "";
   return `<article class="ig admReview" data-rid="${esc(r.id)}">
 <div class="admRevProd">${p ? thumb(p) : `<span class="admThumb"></span>`}<span class="admRevProdTxt"><b>${p ? `<a href="admin/kvapai/${esc(p.id)}" data-nav>${esc(p.name)}</a>` : `${esc(r.product_id)} <em>(prekė nerasta)</em>`}</b><small>${
     p ? esc(VD.TYPES.find(x => x.id === (p.type || "kvepalai"))?.one || "") : ""
