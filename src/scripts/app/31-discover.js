@@ -265,7 +265,7 @@ function setPageHTML(s) {
   const tiers = p0 ? p0.rule.tiers.filter(x => x.n <= n) : [];
   return `<article class="setPage" data-set="${esc(s.id)}">
 <nav class="setCrumbs" aria-label="${t("dc.crumbs")}"><a href="rinkiniai" data-nav>${glyph("chev-left")}<span>${t("dc.sets.name")}</span></a></nav>
-<header class="setHead pdHead"><h1 class="pdH1 setTitle">${esc(s.name)}</h1><p class="setEyebrow">${esc(t("dc.sets.single"))}</p>${
+<header class="setHead pdHead"><p class="setEyebrow">${esc(t("dc.sets.single"))}</p><h1 class="pdH1 setTitle">${esc(s.name)}</h1>${
     inspiredOf(lead) ? `<p class="pdInsp">${inspiredHTML(lead, "pd")}</p>` : ""
   }</header>
 <div class="setHero">${setStageHTML(s, { eager: true })}</div>
