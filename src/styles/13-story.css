@@ -1030,3 +1030,88 @@
     transition: none !important;
   }
 }
+
+/* v72m: „Kvapo natos“ - kaip rinkinio blokas: be pilko langelio - lygiai (Viršutinės · Širdies · Bazinės) didžiosiomis
+   su slenkančiu juodu pabraukimu, sakinys 18 px, didesni natų apskritimai ir pavadinimai; kompiuteryje - antraštė
+   viršuje ir turinys per visą plotį (kaip rinkinys ir „Kiti gaminiai“) */
+.pbNotes .pbBody {
+  margin-top: 16px;
+}
+.ntSeg {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--line);
+}
+.ntSeg::before {
+  top: auto;
+  bottom: -1px;
+  left: 0;
+  width: calc(100% / var(--n));
+  height: 2px;
+  border-radius: 0;
+  background: #000;
+  box-shadow: none;
+}
+.ntSegBtn {
+  min-height: 52px;
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+.ntSegBtn[aria-selected="true"] {
+  color: #000;
+}
+.ntPanels {
+  margin-top: 22px;
+}
+.ntCap {
+  margin-bottom: 22px;
+  font-size: 18px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: var(--ink2);
+}
+.ntGrid {
+  gap: 24px 10px;
+}
+.ntArt {
+  max-width: 112px;
+}
+.ntGrid[data-n="4"] .ntArt {
+  max-width: 92px;
+}
+.nt {
+  gap: 12px;
+}
+.nt b {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+@media (min-width: 700px) {
+  .ntSeg {
+    max-width: 560px;
+  }
+  .ntGrid[data-n="4"] .ntArt {
+    max-width: 112px;
+  }
+}
+@media (min-width: 1024px) {
+  .pdBlock.pbNotes {
+    display: block;
+  }
+  .pbNotes .pbBody {
+    margin-top: 20px;
+  }
+  .ntCap {
+    font-size: 19px;
+  }
+  .ntArt,
+  .ntGrid[data-n="4"] .ntArt {
+    max-width: 128px;
+  }
+}
