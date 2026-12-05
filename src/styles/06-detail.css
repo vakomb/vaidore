@@ -290,11 +290,6 @@
   line-height: 1.35;
   color: var(--ink3);
 }
-/* v72e: „Kiti gaminiai su X aromatu“ - talpa ir kaina centre po pavadinimu */
-.formRow.isForm .formTxt {
-  justify-items: center;
-  text-align: center;
-}
 .formPrice {
   margin-top: 2px;
   font-size: 17px;
