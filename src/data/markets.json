@@ -1,0 +1,5 @@
+[
+  {"code": "lt", "name": "Lietuva", "domain": "vaidore.lt", "aliases": [], "active": false, "sort": 1, "default_locale": "lt", "locales": ["lt", "en"], "currency": "EUR", "countries": ["LT"], "region": "LT", "vat_rate": 21, "prices_incl_vat": true, "pricing": {"rate": 1, "round": "none"}, "content": {}},
+  {"code": "eu", "name": "Europe", "domain": "vaidore.com", "aliases": [], "active": true, "sort": 2, "default_locale": "en", "locales": ["en", "lt"], "currency": "EUR", "countries": [], "region": "", "vat_rate": 21, "prices_incl_vat": true, "pricing": {"rate": 1, "round": "none"}, "content": {}},
+  {"code": "uk", "name": "United Kingdom", "domain": "vaidore.co.uk", "aliases": [], "active": false, "sort": 3, "default_locale": "en", "locales": ["en", "lt"], "currency": "GBP", "countries": ["GB"], "region": "GB", "vat_rate": 20, "prices_incl_vat": true, "pricing": {"rate": 0.86, "round": "49"}, "content": {}}
+]

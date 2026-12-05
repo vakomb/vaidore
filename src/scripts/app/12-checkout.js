@@ -20,6 +20,7 @@ function checkoutReady() {
 function checkoutBody(inShop) {
   return {
     lang: LANG,
+    market: MARKET.code || undefined, // v71: rinka (domenas) - kainos, valiuta ir pristatymas serveryje
     items: state.cart.map(l => (l.picks ? { id: l.id, qty: l.qty, picks: l.picks } : l.gift ? { id: l.id, ml: l.ml, qty: 1, gift: l.gift } : { id: l.id, ml: l.ml, qty: l.qty })),
     code: promoCodes()[0] || undefined,
     shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker(), phone: needLocker() ? state.ship.phone : undefined },

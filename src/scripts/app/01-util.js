@@ -9,7 +9,15 @@ const pathRel = () => {
   const p = decodeURIComponent(location.pathname);
   return p.startsWith(BASE_PATH) ? p.slice(BASE_PATH.length) : p.replace(/^\//, "");
 };
-const LANG = L10N.isEn(pathRel()) ? "en" : "lt";
+// v71: rinka (domenas) - window.VAIDORE_MARKET (tools/build.mjs); be jos (administravimas, dist) - bazinė: lietuvių kalba be
+// priešdėlio, eurai. Rinkos numatytoji kalba - be priešdėlio, kita - su („lt/…“, „en/…“): L10N.pubRel / fromPub (src/i18n/url.js)
+const MARKET = (() => {
+  const m = window.VAIDORE_MARKET || {};
+  const locales = Array.isArray(m.locales) && m.locales.length ? m.locales : ["lt", "en"];
+  return { code: "", name: "", domain: "", countries: [], markets: [], vat: 21, incl: true, active: true, ...m, locale: m.locale || "lt", locales, currency: String(m.currency || "EUR").toUpperCase() };
+})();
+const MK_DEF = MARKET.locale;
+const LANG = L10N.fromPub ? L10N.fromPub(pathRel(), MK_DEF).lang : L10N.isEn(pathRel()) ? "en" : "lt";
 const LOCALE = LANG === "en" ? "en-GB" : "lt-LT";
 const I18N_ALL = window.VAIDORE_I18N || {};
 const DICT = I18N_ALL[LANG] || {};
@@ -51,9 +59,12 @@ const fold = s =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
-const eurFmt = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "EUR" });
+// v71: rinkos valiuta - eur() lieka vardu, bet formatuoja MARKET.currency (lt-LT „29,90 €“, en-GB „€29.90“, „£25.49“)
+const eurFmt = new Intl.NumberFormat(LOCALE, { style: "currency", currency: MARKET.currency });
+const eurFmt0 = new Intl.NumberFormat(LOCALE, { style: "currency", currency: MARKET.currency, minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const eur = n => plain(eurFmt.format(Math.round(Number(n || 0) * 100) / 100)); // lt-LT „29,90 €“, en-GB „€29.90“
-const eurShort = n => (Number.isInteger(n) ? (LANG === "en" ? `€${n}` : `${n} €`) : eur(n));
+const eurShort = n => (Number.isInteger(n) ? plain(eurFmt0.format(n)) : eur(n));
+const CUR_SIGN = plain(eurFmt0.formatToParts(1).find(x => x.type === "currency")?.value || "€");
 const plural = (n, one, few, many) => {
   const d = n % 10,
     tx = n % 100;
@@ -80,17 +91,19 @@ const store = {
 };
 // Svetainės šaknis: <base href> (Vercel - „/“, GitHub Pages - „/vaidore/“, nustato tools/build-site.mjs BASE_PATH) - BASE_PATH viršuje.
 // v33: programėlė viduje naudoja lietuviškus kelius; anglų versijoje jie verčiami tik čia - ties adreso riba.
-const urlRel = rel => (LANG === "en" ? L10N.enRel(rel) : rel);
+const urlRel = rel => (L10N.pubRel ? L10N.pubRel(rel, LANG, MK_DEF) : LANG === "en" ? L10N.enRel(rel) : rel);
 const absUrl = rel => new URL(urlRel(rel), SITE_ROOT).href;
 // Adreso parametrai ir inkaras - vidiniais (lietuviškais) pavadinimais („type“ → „tipas“, „#delivery“ → „#pristatymas“)
 const urlParams = () => new URLSearchParams(LANG === "en" ? L10N.ltRel(`en${location.search}`).replace(/^[^?]*/, "") : location.search);
 const urlHash = () => (LANG === "en" ? L10N.ltRel(`en${location.hash}`).replace(/^[^#]*#?/, "") : location.hash.slice(1));
 // Kokios kalbos adresas (santykinis nuo šaknies)
-const langOfRel = rel => (L10N.isEn(rel) ? "en" : "lt");
-// Tas pats puslapis kita kalba (perjungiklis): vidinis kelias + parametrai + inkaras → kitos kalbos adresas
+const langOfRel = rel => (L10N.fromPub ? L10N.fromPub(rel, MK_DEF).lang : L10N.isEn(rel) ? "en" : "lt");
+// Viešas adresas → vidinis (lietuviškas) kelias su parametrais
+const pubToRel = rel => (L10N.fromPub ? L10N.fromPub(rel, MK_DEF).rel : LANG === "en" ? L10N.ltRel(rel) : rel);
+// Tas pats puslapis kita kalba (perjungiklis): vidinis kelias + parametrai + inkaras → kitos kalbos adresas (ta pati rinka)
 function altUrl(lang, internal) {
   const rel = internal ?? `${currentPath()}${urlParams().toString() ? `?${urlParams()}` : ""}${urlHash() ? `#${urlHash()}` : ""}`;
-  return new URL(lang === "en" ? L10N.enRel(rel) : rel, SITE_ROOT).href;
+  return new URL(L10N.pubRel ? L10N.pubRel(rel, lang, MK_DEF) : lang === "en" ? L10N.enRel(rel) : rel, SITE_ROOT).href;
 }
 const dateFmt = new Intl.DateTimeFormat(LOCALE, { year: "numeric", month: "2-digit", day: "2-digit" });
 const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });

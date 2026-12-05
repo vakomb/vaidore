@@ -55,6 +55,8 @@ export function normPromo(r) {
     stack: !!r.stack,
     sort: pNum(r.sort),
     i18n: r.i18n && typeof r.i18n === "object" ? r.i18n : {},
+    // v71: rinkos (markets.code), kuriose nuolaida galioja; tuščia - visose
+    markets: pArr(r.markets),
     rule: {
       target: { types: pArr(t.types), scents: pArr(t.scents), products: pArr(t.products), cats: pArr(t.cats), exclude: pArr(t.exclude) },
       group: rule.group === "scent" ? "scent" : "",
@@ -74,8 +76,9 @@ export function normPromo(r) {
 }
 
 // Ar nuolaida galioja dabar (įjungta, datos, panaudojimų riba). Kodo nuolaida - tik su teisingu kodu.
-export function promoLive(p, { now = Date.now(), codes = [] } = {}) {
+export function promoLive(p, { now = Date.now(), codes = [], market = "" } = {}) {
   if (!p || !p.on) return false;
+  if (market && p.markets?.length && !p.markets.includes(market)) return false;
   if (p.starts && now < p.starts) return false;
   if (p.ends && now > p.ends) return false;
   if (p.limit != null && p.used >= p.limit) return false;
@@ -185,13 +188,13 @@ function evalPromo(p, units, free) {
 
 // Krepšelio kainos su nuolaidomis.
 //   lines: [{ key, id, qty, price (centai už vnt.), type, scent, cats, gift (nuolaidos id - dovanos eilutė) }]
-//   promos: normPromo() sąrašas; opts: { codes: ["ZIEMA10"], now }
+//   promos: normPromo() sąrašas; opts: { codes: ["ZIEMA10"], now, market: "eu" (v71 - tik tos rinkos nuolaidos) }
 // Grąžina { lines: [{ key, qty, price, units: [centai po nuolaidos…], total, disc, promos: [id] }], subtotal, discount, total,
 //   applied: [{ id, kind, amount }], freeShip, gifts: [{ id, ok, qty, used, choices }], badGifts: [key], hints: [...] }
 export function priceCart(lines, promos, opts = {}) {
   const now = opts.now ?? Date.now();
   const codes = (opts.codes || []).map(promoCode).filter(Boolean);
-  const live = (promos || []).filter(p => promoLive(p, { now, codes })).sort((a, b) => a.sort - b.sort);
+  const live = (promos || []).filter(p => promoLive(p, { now, codes, market: opts.market || "" })).sort((a, b) => a.sort - b.sort);
   const units = [];
   for (const l of lines || []) {
     const qty = Math.max(0, Math.round(pNum(l.qty)));

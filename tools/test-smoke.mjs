@@ -26,8 +26,11 @@ if (shots) fs.mkdirSync(shotDir, { recursive: true });
 
 // 1. Surinkimas
 const fixture = path.join(root, "tools/fixtures/omniva-sample.json");
+// v71: rinkos - visos aktyvios (tools/fixtures/markets-test.json); puslapiai - site/_m/<rinka>/, testai - lietuvių rinka (vaidore.lt)
+const marketsFixture = path.join(root, "tools/fixtures/markets-test.json");
+const P = (site, rel, mk = "lt") => path.join(site, "_m", mk, rel);
 const build = (out, extra = {}) => {
-  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: fixture, DPD: "0", LPEXPRESS: "0", ...extra }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: fixture, DPD: "0", LPEXPRESS: "0", MARKETS_FILE: marketsFixture, ...extra }, encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
 };
 const cat = JSON.parse(fs.readFileSync(path.join(root, "src/data/catalog.json"), "utf8"));
@@ -183,20 +186,20 @@ const eur = n => `${n.toFixed(2).replace(".", ",")}€`;
 const browser = await chromium.launch();
 
 // 2. SEO failai (be naršyklės)
-const rasaHtml = fs.readFileSync(path.join(siteA, "kvepalai/vanor.html"), "utf8");
-check(/"@type":"Product"/.test(rasaHtml) && rasaHtml.includes('<link rel="canonical" href="https://vaidore.com/kvepalai/vanor"'), "SEO: kvapo puslapis su Product JSON-LD ir kanoniniu adresu");
+const rasaHtml = fs.readFileSync(P(siteA, "kvepalai/vanor.html"), "utf8");
+check(/"@type":"Product"/.test(rasaHtml) && rasaHtml.includes('<link rel="canonical" href="https://vaidore.lt/kvepalai/vanor"'), "SEO: kvapo puslapis su Product JSON-LD ir kanoniniu adresu");
 check(rasaHtml.includes("<title>Vanor - Eau de Parfum | Vaidore</title>"), "SEO: kvapo pavadinimas <title>");
-const sitemap = fs.readFileSync(path.join(siteA, "sitemap.xml"), "utf8");
+const sitemap = fs.readFileSync(P(siteA, "sitemap.xml"), "utf8");
 check(cat.products.every(p => sitemap.includes(`/kvepalai/${p.id}<`)) && !sitemap.includes("/admin"), "sitemap.xml: visi kvapai, be administravimo");
 check(
-  sitemap.includes(`/difuzoriai/${DIF.id}<`) && sitemap.includes("/difuzoriai<") && !sitemap.includes("/aliejai<") && fs.existsSync(path.join(siteA, `difuzoriai/${DIF.id}.html`)),
+  sitemap.includes(`/difuzoriai/${DIF.id}<`) && sitemap.includes("/difuzoriai<") && !sitemap.includes("/aliejai<") && fs.existsSync(P(siteA, `difuzoriai/${DIF.id}.html`)),
   "SEO: difuzorius - /difuzoriai/<id>, sąrašas /difuzoriai (aliejų be prekių - nėra)"
 );
 // v38: vienos talpos prekės pavadinime - talpa („Difuzorius TEST - Namų kvapų difuzorius 200 ml | Vaidore“)
-check(/<title>Difuzorius TEST - Namų kvapų difuzorius( \d+ ml)? \| Vaidore<\/title>/.test(fs.readFileSync(path.join(siteA, `difuzoriai/${DIF.id}.html`), "utf8")), "SEO: difuzoriaus <title> - be „Eau de Parfum“");
-check(fs.readFileSync(path.join(siteA, "robots.txt"), "utf8").includes("Disallow: /admin"), "robots.txt: /admin neindeksuojamas");
+check(/<title>Difuzorius TEST - Namų kvapų difuzorius( \d+ ml)? \| Vaidore<\/title>/.test(fs.readFileSync(P(siteA, `difuzoriai/${DIF.id}.html`), "utf8")), "SEO: difuzoriaus <title> - be „Eau de Parfum“");
+check(fs.readFileSync(P(siteA, "robots.txt"), "utf8").includes("Disallow: /admin"), "robots.txt: /admin neindeksuojamas");
 check(fs.existsSync(path.join(siteA, "assets/admin.js")) && fs.statSync(path.join(siteA, "assets/admin.js")).size > 20000, "administravimo skydelis - atskiras failas");
-const appHtml = fs.readFileSync(path.join(siteA, "index.html"), "utf8");
+const appHtml = fs.readFileSync(P(siteA, "index.html"), "utf8");
 check(!appHtml.includes("VDAdmin = {") && !appHtml.includes("renderOrders"), "pirkėjams administravimo kodas nesiunčiamas");
 
 // v41: Stripe.js imitacija (apmokėjimas parduotuvėje): elementai - tušti blokai, confirm - įrašo duomenis ir grąžina klaidą
@@ -1139,7 +1142,7 @@ async function run(viewport) {
     (await v.page.locator("#productRoot .insp-pd .inspBrand").textContent()).trim() === "Maison Francis Kurkdjian",
     "v30: originalas su ilgu brūkšniu bazėje - vis tiek atpažįstamas (prekės ženklas ir kvapas)"
   );
-  if (!mobile) check(!LONG_DASH.test(fs.readFileSync(path.join(siteB, "kvepalai/safrane.html"), "utf8")), "v30: statiniame puslapyje (SEO, įdėtas katalogas) - jokių ilgų brūkšnių");
+  if (!mobile) check(!LONG_DASH.test(fs.readFileSync(P(siteB, "kvepalai/safrane.html"), "utf8")), "v30: statiniame puslapyje (SEO, įdėtas katalogas) - jokių ilgų brūkšnių");
   await open(v.page, `${B}kvepalai`);
   check(!LONG_DASH.test(await v.page.evaluate(() => document.body.innerText)), "v30: kataloge - jokių ilgų brūkšnių");
   await open(v.page, B);
@@ -1187,30 +1190,39 @@ await run({ width: 1440, height: 900 });
     const m = h.match(/<script src="(assets\/data\.\w+\.js)"[^>]*><\/script>/);
     return m ? h + fs.readFileSync(path.join(siteA, m[1]), "utf8") : h;
   };
-  const rd = f => withData(fs.readFileSync(path.join(siteA, f), "utf8"));
+  const rd = f => withData(fs.readFileSync(P(siteA, f), "utf8"));
   const enP = rd("en/perfumes/vanor.html");
   const ltP = rd("kvepalai/vanor.html");
   check(
-    enP.includes('<html lang="en"') && enP.includes('<link rel="canonical" href="https://vaidore.com/en/perfumes/vanor"') && enP.includes('content="en_GB"') && /window\.VAIDORE_I18N=\{"en":\{/.test(enP) && !/"lt":\{"meta/.test(enP),
+    enP.includes('<html lang="en"') && enP.includes('<link rel="canonical" href="https://vaidore.lt/en/perfumes/vanor"') && enP.includes('content="en_GB"') && /window\.VAIDORE_I18N=\{"en":\{/.test(enP) && !/"lt":\{"meta/.test(enP),
     "EN: en/perfumes/vanor.html - lang, kanoninis adresas, og:locale, tik anglų žodynas"
   );
   check(ltP.includes('<html lang="lt"') && /window\.VAIDORE_I18N=\{"lt":\{/.test(ltP) && !/"en":\{"meta/.test(ltP), "LT: kvepalai/vanor.html - lang lt, tik lietuvių žodynas");
   check(/"lt":\{"meta/.test(rd("404.html")) && /"en":\{"meta/.test(rd("404.html")), "404.html - abiejų kalbų žodynai (nežinomi abiejų kalbų adresai)");
   check(
-    ["en/index.html", "en/perfumes/index.html", `en/reed-diffusers/${DIF.id}.html`, "en/cart.html", "en/help.html", "en/account.html", "en/all-products.html"].every(f => fs.existsSync(path.join(siteA, f))) && !fs.existsSync(path.join(siteA, "en/admin.html")),
+    ["en/index.html", "en/perfumes/index.html", `en/reed-diffusers/${DIF.id}.html`, "en/cart.html", "en/help.html", "en/account.html", "en/all-products.html"].every(f => fs.existsSync(P(siteA, f))) && !fs.existsSync(P(siteA, "en/admin.html")),
     "EN puslapiai surinkti angliškais adresais; administravimas - tik LT"
   );
   // enPublic: false - noindex, be hreflang, ne sitemap'e; true (v33f2 - paskelbta) - indeksuojama, hreflang, sitemap su EN
   const { EN_PUBLIC: PUB } = await import("./i18n.mjs");
-  const smA = fs.readFileSync(path.join(siteA, "sitemap.xml"), "utf8");
-  if (PUB) check(!enP.includes('content="noindex"') && ltP.includes('rel="alternate" hreflang="en"') && smA.includes("/en/"), "EN paskelbta: indeksuojama, hreflang, sitemap.xml su EN");
+  const smA = fs.readFileSync(P(siteA, "sitemap.xml"), "utf8");
+  if (PUB) check(!enP.includes('content="noindex"') && ltP.includes('rel="alternate" hreflang="en-LT"') && smA.includes("/en/"), "EN paskelbta: indeksuojama, hreflang, sitemap.xml su EN");
   else check(enP.includes('<meta name="robots" content="noindex" />') && !ltP.includes('rel="alternate" hreflang') && !smA.includes("/en/"), "EN kol neparengta: noindex, be hreflang, ne sitemap.xml");
   // Paskelbus (I18N_EN_PUBLIC=1): hreflang lt / en / x-default abiejose versijose, sitemap su EN
   const siteP = path.join(verify, "site-en-public");
   build(siteP, { CATALOG: shopFile, I18N_EN_PUBLIC: "1" });
-  const pl = fs.readFileSync(path.join(siteP, "kvepalai/vanor.html"), "utf8");
-  const pe = fs.readFileSync(path.join(siteP, "en/perfumes/vanor.html"), "utf8");
-  const alts = h => ['hreflang="lt" href="https://vaidore.com/kvepalai/vanor"', 'hreflang="en" href="https://vaidore.com/en/perfumes/vanor"', 'hreflang="x-default" href="https://vaidore.com/en/perfumes/vanor"'].every(x => h.includes(x));
+  const pl = fs.readFileSync(P(siteP, "kvepalai/vanor.html"), "utf8");
+  const pe = fs.readFileSync(P(siteP, "en/perfumes/vanor.html"), "utf8");
+  // v71: hreflang tarp domenų - lt-LT → vaidore.lt, en-GB → vaidore.co.uk, en → vaidore.com, x-default → vaidore.com
+  const alts = h =>
+    [
+      'hreflang="lt-LT" href="https://vaidore.lt/kvepalai/vanor"',
+      'hreflang="en-LT" href="https://vaidore.lt/en/perfumes/vanor"',
+      'hreflang="en" href="https://vaidore.com/perfumes/vanor"',
+      'hreflang="lt" href="https://vaidore.com/lt/kvepalai/vanor"',
+      'hreflang="en-GB" href="https://vaidore.co.uk/perfumes/vanor"',
+      'hreflang="x-default" href="https://vaidore.com/perfumes/vanor"'
+    ].every(x => h.includes(x));
   // v38: katalogas - atskirame faile assets/data.<maiša>.js
   const dataOf = h => {
     const m = h.match(/<script src="(assets\/data\.\w+\.js)"[^>]*><\/script>/);
@@ -1219,7 +1231,7 @@ await run({ width: 1440, height: 900 });
   check(!dataOf(pl).includes('"i18n":') && dataOf(pe).includes('"i18n":'), "vertimai (i18n) - tik angliškuose puslapiuose, lietuviški nepadidėja");
   // v63 (greitis): stiliai ir žodynas - talpinamuose failuose (ne kiekviename HTML), scenarijai - defer, #ssr - be srcset
   {
-    const h = fs.readFileSync(path.join(siteP, "index.html"), "utf8");
+    const h = fs.readFileSync(P(siteP, "index.html"), "utf8");
     const css = h.match(/<link rel="stylesheet" href="(assets\/app\.\w+\.css)" \/>/);
     const ssr = h.split('id="ssr"')[1] || "";
     check(
@@ -1239,9 +1251,9 @@ await run({ width: 1440, height: 900 });
     );
   }
   // v33f: SEO ir statiniai puslapiai angliškai
-  const terms = fs.readFileSync(path.join(siteP, "en/terms.html"), "utf8");
-  const thanks = fs.readFileSync(path.join(siteP, "en/thank-you.html"), "utf8");
-  const sm = fs.readFileSync(path.join(siteP, "sitemap.xml"), "utf8");
+  const terms = fs.readFileSync(P(siteP, "en/terms.html"), "utf8");
+  const thanks = fs.readFileSync(P(siteP, "en/thank-you.html"), "utf8");
+  const sm = fs.readFileSync(P(siteP, "sitemap.xml"), "utf8");
   check(
     terms.includes('<html lang="en"') && /Terms of sale/.test(terms) && !/[ąčęėįšųūž]/i.test(terms.split(cat.settings.company.address || "\u0000").join("").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|\[[^\]]*\]/g, "")) && /hreflang="lt" href="[^"]*\/salygos"/.test(terms) && sm.includes("/en/terms<"),
     "EN: pirkimo sąlygos (en/terms) - angliškai, hreflang, sitemap"
@@ -1251,7 +1263,7 @@ await run({ width: 1440, height: 900 });
     /<title>Vanor - Eau de Parfum \| /.test(pe) && /<meta name="description" content="Inspired by Tom Ford/.test(pe) && /<div class="ssr" id="ssr">[\s\S]*?<h1>[^<]*<\/h1><p>Inspired by/.test(pe) && /"inLanguage":"en"/.test(pe) && /manifest\.en\.webmanifest/.test(pe),
     "EN prekės SEO puslapis: aprašas, statinis turinys (#ssr), JSON-LD inLanguage, manifestas - angliškai"
   );
-  check(alts(pl) && alts(pe) && !pe.includes('content="noindex"') && fs.readFileSync(path.join(siteP, "sitemap.xml"), "utf8").includes("/en/perfumes/vanor<"), "EN paskelbus: hreflang (lt, en, x-default), indeksuojama, sitemap");
+  check(alts(pl) && alts(pe) && !pe.includes('content="noindex"') && fs.readFileSync(P(siteP, "sitemap.xml"), "utf8").includes("/en/perfumes/vanor<"), "EN paskelbus: hreflang (lt, en, x-default), indeksuojama, sitemap");
   const serverP = await startServer(siteP, 4183);
 
   for (const viewport of [{ width: 430, height: 932 }, { width: 1440, height: 900 }]) {
@@ -1621,10 +1633,11 @@ await run({ width: 1440, height: 900 });
   check(!left.includes("aliejus-unore"), `v40 dovana: sąlyga nebeįvykdyta - dovana pašalinama (${left})`);
   await open(np, N + "zvakes/zvake-testore");
   await np.waitForSelector("#productRoot .dcSetLink");
-  check(
-    (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && !(await np.locator("#productRoot .promoNotes li").count()) && !(await np.locator("#productRoot .setBack").count()),
-    "v40 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
-  );
+  {
+    // v68d: po „Į krepšelį“ - be kvapo rinkinio nuolaidos blokelio (nuoroda į rinkinį), kitos nuolaidos (dovana, kodas) lieka
+    const v = [await np.locator("#productRoot .dcSetLink").getAttribute("href"), await np.locator('#productRoot .promoNotes a[href^="rinkiniai"]').count(), await np.locator("#productRoot .setBack").count()];
+    check(v[0] === "rinkiniai/testore" && !v[1] && !v[2], `v40 prekės puslapyje - nuoroda į viso kvapo rinkinį, be rinkinio nuolaidos blokelio ir „Atgal į rinkinį“ (${v.join(", ")})`);
+  }
   // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše): satinas, „Kvapo rinkinys“ ir
   // nuolaida (rinkinio + įvesto kodo), pavadinimas, kas įeina, „Visi N gaminiai“, kaina su nuolaida; susietų prekių
   // antraštė - kaip „Kvapo natos“
@@ -1658,7 +1671,7 @@ await run({ width: 1440, height: 900 });
   }
   await open(np, N + "en/scent-sets");
   await np.waitForSelector("#dcSets .setCard");
-  check((await np.locator(".setsHead h1").textContent()) === "Scent sets" && fs.existsSync(path.join(siteN, "rinkiniai", "testore.html")) && !fs.existsSync(path.join(siteN, "meginukai.html")), "v36 EN „Scent sets“; statiniai puslapiai - rinkiniai, be mėginukų");
+  check((await np.locator(".setsHead h1").textContent()) === "Scent sets" && fs.existsSync(P(siteN, "rinkiniai/testore.html")) && !fs.existsSync(P(siteN, "meginukai.html")), "v36 EN „Scent sets“; statiniai puslapiai - rinkiniai, be mėginukų");
   await np.context().close();
   serverN.close();
 }
@@ -1669,7 +1682,7 @@ await run({ width: 1440, height: 900 });
   build(siteD, { CATALOG: shopFile, DPD: "1", DPD_MIN: "1", DPD_LT_FILE: fx("lt"), DPD_LV_FILE: fx("lv"), DPD_EE_FILE: fx("ee") });
   const dj = JSON.parse(fs.readFileSync(path.join(siteD, "data", "dpd.json"), "utf8")).list;
   const nOf = cc => dj.filter(r => r[4] === cc).length;
-  check(nOf("LT") === 6 && nOf("LV") === 10 && nOf("EE") === 8 && /VAIDORE_DPD_CC="LT,LV,EE"/.test(fs.readFileSync(path.join(siteD, "index.html"), "utf8")), `v59 surinkimas: DPD paštomatai LT ${nOf("LT")}, LV ${nOf("LV")}, EE ${nOf("EE")} viename sąraše`);
+  check(nOf("LT") === 6 && nOf("LV") === 10 && nOf("EE") === 8 && /VAIDORE_DPD_CC="LT,LV,EE"/.test(fs.readFileSync(P(siteD, "index.html"), "utf8")), `v59 surinkimas: DPD paštomatai LT ${nOf("LT")}, LV ${nOf("LV")}, EE ${nOf("EE")} viename sąraše`);
   const serverD = await startServer(siteD, 4188);
   const D = "http://localhost:4188/";
   const { page: dp } = await newPage(siteD, { width: 430, height: 932 }, shopCat);

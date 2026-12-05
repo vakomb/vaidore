@@ -12,7 +12,8 @@ const OLD_HASH = { "#/": "", "#/katalogas": "kvepalai", "#/megstami": "megstami"
 // Vidinis (lietuviškas) kelias: anglų versijoje „en/perfumes/rasa“ → „kvepalai/rasa“ (v33)
 function currentPath() {
   const p = pathRel().replace(/\.html$/, "").replace(/\/+$/, "").replace(/^index$/, "");
-  return LANG === "en" ? L10N.ltRel(p).replace(/[?#].*$/, "") : p;
+  // v71: rinkos numatytoji kalba - be priešdėlio („candles/x“ vaidore.com), kita - su („lt/zvakes/x“)
+  return pubToRel(p).replace(/[?#].*$/, "");
 }
 function matchRoute(path) {
   if (path === "") return { view: "home" };
@@ -113,9 +114,10 @@ document.addEventListener("click", e => {
   if (url.origin !== location.origin || !url.pathname.startsWith(BASE_PATH)) return;
   let rel = url.pathname.slice(BASE_PATH.length) + url.search + url.hash;
   // Kitos kalbos puslapis (ir administravimas iš anglų versijos) - įprastas perėjimas: kitas žodynas (v33)
+  // v71: administravimas - atskiras puslapis (be rinkos); iš parduotuvės - įprastas perėjimas
   const ltOnly = /^admin(\/|$)/.test(rel);
-  if (langOfRel(rel) !== LANG || (LANG === "en" && ltOnly) || a.hasAttribute("data-lang-link")) return;
-  if (LANG === "en") rel = L10N.ltRel(rel);
+  if (langOfRel(rel) !== LANG || (ltOnly && (MARKET.code || LANG !== "lt")) || a.hasAttribute("data-lang-link")) return;
+  rel = pubToRel(rel);
   if (STATIC_PAGES.has(rel.replace(/[?#].*$/, ""))) return;
   e.preventDefault();
   navigate(rel);

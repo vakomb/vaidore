@@ -68,6 +68,7 @@ const NAV = {
   naujienlaiskis: { name: "Naujienlaiškis", href: "admin/naujienlaiskis", ico: "mail", tone: "blue", words: "prenumeratoriai" },
   atsiliepimai: { name: "Atsiliepimai", href: "admin/atsiliepimai", ico: "star", tone: "yellow", count: "reviews" },
   laukia: { name: "Laukiantys", href: "admin/laukia", ico: "bell", tone: "teal", count: "restock", words: "pranešti kai bus" },
+  rinkos: { name: "Rinkos", href: "admin/rinkos", ico: "globe", tone: "teal", words: "domenai šalys valiuta kalbos vaidore.lt vaidore.co.uk" },
   nustatymai: { name: "Nustatymai", href: "admin/nustatymai/parduotuve", ico: "gear", tone: "gray", match: "admin/nustatymai" },
   zurnalas: { name: "Žurnalas", href: "admin/zurnalas", ico: "clock", tone: "brown", words: "pakeitimai istorija" }
 };
@@ -95,6 +96,7 @@ const SECTIONS = {
   daugiau: { tab: "daugiau", name: "Daugiau", render: (m, p, s) => renderMore(m, p, s) },
   atsiliepimai: { tab: "daugiau", name: "Atsiliepimai", render: (m, p, s) => renderReviews(m, p, s) },
   laukia: { tab: "daugiau", name: "Laukiantys", render: (m, p, s) => renderRestock(m, p, s) },
+  rinkos: { tab: "daugiau", name: "Rinkos", render: (m, p, s) => renderMarkets(m, p, s) },
   nustatymai: { tab: "daugiau", name: "Nustatymai", render: (m, p, s) => renderSettings(m, p, s) },
   zurnalas: { tab: "daugiau", name: "Žurnalas", render: (m, p, s) => renderLog(m, p, s) }
 };
@@ -124,7 +126,7 @@ const SIDE = [
   { head: "Katalogas", items: ["produktai", "kvapai", "kategorijos", "natos"] },
   { head: "Rinkodara", items: ["nuolaidos", "vitrina", "naujienlaiskis"] },
   { head: "Klientai", items: ["atsiliepimai", "laukia"] },
-  { head: "Parduotuvė", items: ["nustatymai", "zurnalas"] }
+  { head: "Parduotuvė", items: ["rinkos", "nustatymai", "zurnalas"] }
 ];
 const SIDE_SUB = {
   vitrina: VITRINA.map(([id, n]) => [`admin/vitrina/${id}`, n]),
@@ -156,7 +158,8 @@ const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)")
 
 // ── Pagalbinės ────────────────────────────────────────
 const num = v => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
-const centsEur = c => eur((Number(c) || 0) / 100);
+// v71: kitos valiutos (rinkos) užsakymas - jo valiuta (£)
+const centsEur = (c, cur = "EUR") => (cur && String(cur).toUpperCase() !== "EUR" ? mkFmt((Number(c) || 0) / 100, String(cur).toUpperCase()) : eur((Number(c) || 0) / 100));
 // Kainos laukuose - su kableliu (lietuviškai); num() supranta ir kablelį, ir tašką
 const dec = v => (v === "" || v == null ? "" : String(v).replace(".", ","));
 const list = s =>
@@ -209,6 +212,9 @@ const thumb = p => `<span class="admThumb" style="--tint:${esc(p.look?.tint || "
 // Katalogo pakeitimai programėlėje matomi iškart; statiniai (SEO) puslapiai atsinaujina po „Atnaujinti svetainę“
 async function catalogChanged(msg = "Išsaugota") {
   A.dirty = false;
+  // v71: rinkos ekrane - išsaugota juodraštyje, parduotuvėje matoma tik paskelbus
+  const mk = mkTargetCode();
+  if (mk && MKX.drafts[mk]) return toast(`${msg} - juodraštis (${mkOf(mk)?.domain || mk})`, { icon: "check", action: "Paskelbti", onAction: () => mkPublish(mk), ms: 6000 });
   await VD.refreshCatalog({ rerender: false }).catch(() => {});
   toast(`${msg} - parduotuvėje matoma iškart`, { icon: "check", action: "Atnaujinti svetainę", onAction: rebuildSite, ms: 5200 });
 }
@@ -250,7 +256,7 @@ function barHTML({ title = "", back = null, actions = "" } = {}) {
 function pageHTML({ title, back = null, actions = "", tools = "", body = "", sub = "", head = "", cls = "", titleId = true }) {
   return `<div class="axPage${cls ? ` ${cls}` : ""}">${barHTML({ title, back, actions })}<div class="axBody"><div class="axHead"><h1 class="axLarge"${titleId ? ' id="admTitle"' : ""}>${esc(title)}</h1>${
     sub ? `<p class="axSub">${sub}</p>` : ""
-  }${head}</div>${tools ? `<div class="axTools">${tools}</div>` : ""}${body}</div></div>`;
+  }${titleId ? mkHeadHTML() : ""}${head}</div>${tools ? `<div class="axTools">${tools}</div>` : ""}${body}</div></div>`;
 }
 const saveBtn = ({ form = "", label = "Išsaugoti", always = false, attrs = "" } = {}) =>
   `<button class="axSave" type="${form ? "submit" : "button"}"${form ? ` form="${form}"` : ""}${always ? "" : " data-dirty disabled"}${attrs ? ` ${attrs}` : ""}>${esc(label)}</button>`;
@@ -726,6 +732,9 @@ async function uploadInspImg(input, prefix) {
 }
 // Nustatymų (settings.data) dalinis išsaugojimas: sujungiama su naujausia versija duomenų bazėje
 async function saveSettingsPatch(next) {
+  // v71: rinkos ekrane rinkos laukai - į jos juodraštį (22-markets.js)
+  const mk = mkTargetCode();
+  if (mk) return mkSavePatch(mk, next);
   const [cur] = (await sbRest("settings?select=data&id=eq.1")) || [];
   const data = { ...(cur?.data || VD.SET), ...next };
   const saved = await sbRest("settings?id=eq.1", { method: "PATCH", body: { data }, prefer: "return=representation" });

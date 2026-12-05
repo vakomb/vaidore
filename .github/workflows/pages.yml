@@ -31,6 +31,7 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/ # svetainė poaplankyje: <vartotojas>.github.io/vaidore/
           NOINDEX: "1" # peržiūros kopija – paieškos sistemos indeksuoja tik vaidore.com
+          MK_FLAT: lt # v71: be middleware – viena (lietuviška) rinka tiesiai į site/, adresai kaip anksčiau
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -71,7 +71,7 @@ function xpMount(name, host, kind, delay = 0) {
 async function xpSession(key, body) {
   const hit = XP.cache.get(key);
   if (hit && Date.now() - hit.at < XP_TTL) return hit.data;
-  const res = await sbFn("shop/checkout", { method: "POST", body: JSON.stringify({ lang: LANG, site: SITE_ROOT.replace(/\/$/, ""), ...body }) });
+  const res = await sbFn("shop/checkout", { method: "POST", body: JSON.stringify({ lang: LANG, market: MARKET.code || undefined, site: SITE_ROOT.replace(/\/$/, ""), ...body }) });
   const data = await res.json().catch(() => ({}));
   if (res.ok && data.ui === "none") XP.off = true; // administravime išjungta - daugiau neklausiama
   if (!(res.ok && data.ui === "elements" && data.client_secret && data.pk)) return null;

@@ -259,8 +259,9 @@ ${groupHTML(`${sswitch("insShow", "Rodyti originalą", ins.show !== false)}${ssw
 };
 
 async function loadSettings() {
-  const rows = await sbRest("settings?select=data&id=eq.1");
-  return { ...VD.SET, ...(rows?.[0]?.data || {}) };
+  const [rows] = await Promise.all([sbRest("settings?select=data&id=eq.1"), mkLoadAll().catch(() => null)]);
+  // v71: rinkos ekrane - kaip mato pasirinkta rinka (juodraštis, jei yra)
+  return mkView({ ...VD.SET, ...(rows?.[0]?.data || {}) });
 }
 async function renderSettings(main, param, seq) {
   if (!SET_PAGES[param] || SET_PAGES[param].vitrina) return navigate(SET_PAGES[param]?.vitrina ? `admin/vitrina/${param}` : "admin/daugiau", { replace: true });
@@ -351,6 +352,7 @@ ${groupHTML(
 )}
 ${groupHTML(
   [
+    navRow({ href: "admin/rinkos", ico: "globe", tone: "teal", title: "Rinkos", sub: "vaidore.lt · vaidore.com · vaidore.co.uk" }),
     navRow({ href: "admin/zurnalas", ico: "clock", title: "Žurnalas", sub: "Kas, kada ir ką pakeitė" }),
     navRow({ button: true, attrs: "data-adm-rebuild", ico: "upload", title: "Atnaujinti svetainę", sub: "Paieškos sistemų puslapiai - po 1-2 min." }),
     navRow({ href: "./", ico: "eye", title: "Peržiūrėti parduotuvę" })

@@ -43,7 +43,7 @@
         if (sessionStorage.getItem(key)) return;
         sessionStorage.setItem(key, "1");
         var props = total ? { suma: Math.round(total) } : {};
-        if (window.plausible) window.plausible("Apmokėjo", { props: props, revenue: total ? { currency: "EUR", amount: total } : undefined });
+        if (window.plausible) window.plausible("Apmokėjo", { props: props, revenue: total ? { currency: "{{currency}}", amount: total } : undefined });
         if (window.va) window.va("event", { name: "Apmokėjo", data: props });
       } catch (e) {}
     }

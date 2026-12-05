@@ -226,7 +226,7 @@ function resolveSlide(s) {
 }
 function homeSlides() {
   const raw = Array.isArray(SET.slides) ? SET.slides : DEFAULT_SLIDES;
-  return raw.filter(s => s && s.on !== false).map(resolveSlide).filter(Boolean);
+  return raw.filter(s => s && s.on !== false && mkTimeOk(s)).map(resolveSlide).filter(Boolean); // v71: rodymo laikas (nuo-iki)
 }
 
 // Plytelių šablonai: pavadinimas, adresas, scena, kvapai

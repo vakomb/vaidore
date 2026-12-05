@@ -2,7 +2,7 @@
 // Keičiant CACHE pavadinimą, telefonai išmeta seną kopiją. Duomenų bazė ir apmokėjimas (Supabase) - kitas adresas, neliečiami.
 // v51b: tvarkomi tik puslapiai (navigacija) - nuotraukos, scenarijai ir šriftai eina tiesiai į naršyklės talpyklą
 // (img/o, assets - immutable), kad telefonas nekopijuotų kiekvienos nuotraukos į Cache Storage (lėtino ir pildė atmintį).
-const CACHE = "vaidore-v12";
+const CACHE = "vaidore-v13";
 // Santykiniai keliai - veikia ir svetainės šaknyje, ir GitHub Pages poaplankyje (/vaidore/)
 const CORE = ["./", "manifest.webmanifest", "favicon.svg", "icons/icon-192.png"];
 const HOME = new URL("./", self.registration.scope).href;

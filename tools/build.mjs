@@ -26,6 +26,9 @@ const read = rel => fs.readFileSync(path.join(src, rel), "utf8");
 // v40: nuolaidų variklis (ESM serveriui) → programėlės bendram scope: „export “ pašalinamas, importų jame nėra
 export const PROMO_SRC = fs.readFileSync(path.join(root, "supabase/functions/_shared/promo.js"), "utf8").replace(/^export /gm, "");
 if (/^\s*import /m.test(PROMO_SRC)) throw new Error("promo.js: importų būti negali (įdedamas į programėlę)");
+// v71: rinkų modulis (kainos, nustatymai rinkai) - tas pats failas kaip serveryje ir surinkime
+export const MARKET_SRC = fs.readFileSync(path.join(root, "supabase/functions/_shared/market.js"), "utf8").replace(/^export /gm, "");
+if (/^\s*import /m.test(MARKET_SRC)) throw new Error("market.js: importų būti negali (įdedamas į programėlę)");
 const guard = (rel, text) => {
   if (/<\/(style|script)/i.test(text)) throw new Error(`${rel}: literalus </style> ar </script> sulaužytų puslapį`);
   return text;
@@ -51,6 +54,7 @@ const foldKey = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u
 export function stripI18n(c) {
   for (const k of ["products", "families", "categories", "scents"]) for (const o of c[k] || []) delete o.i18n;
   if (c.settings) delete c.settings.i18n;
+  if (c.market?.market?.content) delete c.market.market.content.i18n;
   return c;
 }
 export function buildApp(opts = {}) {
@@ -79,7 +83,10 @@ export function buildApp(opts = {}) {
   html = partials(html);
   // Puslapis su keliais žodynais (404.html - abiem kalboms): programėlė statinius tekstus išverčia pati (29-lang.js)
   // v33f: anglų kalbos puslapiams - savas manifestas (pavadinimas, aprašymas, pradžia en)
-  if (lang !== "lt") html = html.replace('href="manifest.webmanifest"', `href="manifest.${lang}.webmanifest"`);
+  // v71: rinkos numatytoji kalba be priešdėlio - anglų pradžia „./“ (manifest.en.home), lietuvių kitoje rinkoje - „./lt“
+  const def = opts.market?.locale || "lt";
+  const mf = lang === "lt" ? (def === "lt" ? "" : ".lt.sub") : def === lang ? `.${lang}.home` : `.${lang}`;
+  if (mf) html = html.replace('href="manifest.webmanifest"', `href="manifest${mf}.webmanifest"`);
   html = html.replace(/<html lang="[a-z]+"/, `<html lang="${lang}"${dicts.length > 1 ? ` data-build-lang="${lang}"` : ""}`);
   html = html.replace(/\{\{t:([\w.-]+)\}\}/g, (_, key) => {
     if (DICTS.lt[key] == null) throw new Error(`Žodyne nėra rakto: ${key}`);
@@ -116,7 +123,9 @@ export function buildApp(opts = {}) {
     const demo = fs.existsSync(path.join(src, "data/demo.json")) ? JSON.stringify(JSON.parse(read("data/demo.json"))) : "{}";
     const data = `window.VAIDORE_CATALOG=${json.replace(/</g, "\\u003c")};window.VAIDORE_PDP=${pdp.replace(/</g, "\\u003c")};window.VAIDORE_NOTES=${notes.replace(/</g, "\\u003c")};window.VAIDORE_IMGS=${imgs.replace(/</g, "\\u003c")};window.VAIDORE_DEMO=${demo.replace(/</g, "\\u003c")};${extra}`;
     // v38: opts.dataSrc(js) → adresas: katalogas ir tekstai atskirame talpinamame faile (vienas visiems tos kalbos puslapiams)
-    const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};`;
+    // v71: rinka (domenas, kalbos, valiuta) - vienoda visiems tos rinkos puslapiams; be jos (administravimas, dist) - bazinė
+    const mk = opts.market ? `window.VAIDORE_MARKET=${JSON.stringify(opts.market).replace(/</g, "\\u003c")};` : "";
+    const rest = `window.VAIDORE_SB=${JSON.stringify(sb)};window.VAIDORE_BUILT=${opts.built || Date.now()};${mk}`;
     // v63: žodynas ir adresai (~45 KB) - talpinamame faile kartu su katalogu (vienodi visiems tos kalbos puslapiams)
     return opts.dataSrc ? `<script>${rest}</script><script src="${escAttr(opts.dataSrc(data + l10n))}" defer></script>` : `<script>${data}${rest}${l10n}</script>`;
   });
@@ -137,7 +146,7 @@ export function appJs(dir = "scripts/app") {
     .filter(f => f.endsWith(".js"))
     .sort();
   // v40: nuolaidų variklis - tas pats failas kaip serveryje (supabase/functions/_shared/promo.js), be „export“
-  const promo = `// ── promo.js (supabase/functions/_shared)\n${guard("promo.js", PROMO_SRC)}\n`;
+  const promo = `// ── promo.js (supabase/functions/_shared)\n${guard("promo.js", PROMO_SRC)}\n// ── market.js (supabase/functions/_shared)\n${guard("market.js", MARKET_SRC)}\n`;
   const body = promo + files.map(f => `// ── ${f}\n${guard(`${dir}/${f}`, read(`${dir}/${f}`))}`).join("\n");
   // v50: be komentarų ir įtraukų (tools/minify.mjs); --pretty - kaip šaltinyje
   const js = `(() => {\n"use strict";\n${body}\n})();\n`;

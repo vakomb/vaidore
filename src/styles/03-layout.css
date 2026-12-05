@@ -1186,3 +1186,166 @@
     display: none;
   }
 }
+
+/* v71: rinkos (43-market.js). Pasiūlymas - fiksuota kortelė apačioje (telefone per visą plotį virš saugios zonos, kompiuteryje -
+   kairėje, 380 px), neuždengia turinio fonu ir nekeičia išdėstymo; atsiranda iš apačios iOS kreive. */
+.mkHint {
+  position: fixed;
+  z-index: 120;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + var(--safeB));
+  padding: 20px 20px 16px;
+  border-radius: var(--r-card);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--mk-card-shadow);
+  transform: translateY(calc(100% + 24px));
+  opacity: 0;
+  transition: transform 0.42s var(--mk-ease), opacity 0.3s ease;
+}
+.mkHint.on {
+  transform: none;
+  opacity: 1;
+}
+.mkHintX {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  color: var(--ink2);
+}
+.mkHintX svg {
+  width: 18px;
+  height: 18px;
+}
+.mkHintT {
+  margin: 0 44px 6px 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+.mkHintD {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.mkHintActs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mkHint .mkHintGo {
+  width: 100%;
+  margin: 0;
+}
+.mkHintStay {
+  min-height: 44px;
+  border-radius: var(--r-btn);
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 500;
+}
+.mkHintStay:hover {
+  color: #000;
+}
+@media (min-width: 700px) {
+  .mkHint {
+    left: 24px;
+    right: auto;
+    bottom: 24px;
+    width: var(--mk-card-w);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkHint {
+    transition: none;
+  }
+}
+/* Poraštė: kitų rinkų nuorodos (tas pats puslapis kitame domene) */
+.ftrMk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  margin-top: 12px;
+}
+.ftrMkL {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 2px;
+  color: var(--ink3);
+}
+.ftrMkL svg {
+  width: 16px;
+  height: 16px;
+}
+.ftrMk a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  color: var(--ink2);
+}
+.ftrMk a span {
+  color: var(--ink3);
+}
+.ftrMk a[aria-current] {
+  color: #000;
+  font-weight: 600;
+}
+.ftrMk a:hover {
+  color: #000;
+}
+/* Peržiūra (administravimas: Rinkos → „Peržiūrėti kaip …“) - kapsulė viršuje */
+.mkPv {
+  position: fixed;
+  z-index: 130;
+  top: calc(8px + var(--safeT));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--mk-pv-bg);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--mk-card-shadow);
+}
+.mkPvDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--mk-pv-dot);
+}
+.mkPv span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkPvTag {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--mk-pv-line);
+}
+.mkPv a {
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}

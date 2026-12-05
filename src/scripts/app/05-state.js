@@ -21,7 +21,7 @@ function sanitizeCart(list) {
     .filter(l =>
       isDisc(l?.id)
         ? validPicks(l.picks)
-        : BY_ID.has(l?.id) && priceOf(BY_ID.get(l.id), Number(l.ml)) != null && (Number(l.ml) !== SAMPLE_ML || hasSample(BY_ID.get(l.id)))
+        : BY_ID.has(l?.id) && BY_ID.get(l.id).visible !== false && priceOf(BY_ID.get(l.id), Number(l.ml)) != null && (Number(l.ml) !== SAMPLE_ML || hasSample(BY_ID.get(l.id)))
     )
     .map(l => {
       const qty = Math.min(Math.max(1, Math.round(l.qty) || 1), SET.maxQty);

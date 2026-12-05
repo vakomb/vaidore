@@ -8,13 +8,13 @@ const ORDER_FILTERS = [
   ["grazinti", "Grąžinti", o => o.status === "refunded" || o.status === "cancelled"]
 ];
 const SHIP_NAME = id => VD.SET.shipping?.find(s => s.id === id)?.name || id || "-";
-const ordersState = { filter: "laukia", q: "", list: [], at: 0, shown: 50 };
+const ordersState = { filter: "laukia", mk: "", q: "", list: [], at: 0, shown: 50 };
 const orderKey = o => o.ref || o.id;
 const findOrder = key => ordersState.list.find(o => o.ref === key || o.id === key);
 
 async function loadOrders(force = false) {
   if (!force && ordersState.list.length && Date.now() - ordersState.at < 30000) return ordersState.list;
-  const list = (await sbRest("orders?select=*&order=created_at.desc&limit=1000")) || [];
+  const [list] = await Promise.all([sbRest("orders?select=*&order=created_at.desc&limit=1000").then(r => r || []), mkLoadAll().catch(() => null)]);
   // v66: sąrašas perpiešiamas tik jei duomenys tikrai pasikeitė (kitaip - nemirksi miniatiūros ir eilutės)
   const sig = JSON.stringify(list);
   ordersState.changed = sig !== ordersState.sig;
@@ -68,7 +68,7 @@ function ordersListHTML(skeleton) {
     title: "Užsakymai",
     titleId: !isSplit(),
     actions: barBtn("doc", "CSV buhalterijai", "data-orders-csv"),
-    tools: `${searchHTML("ordersQ", "Nr., vardas, el. paštas, telefonas", ordersState.q, "Paieška užsakymuose")}<div id="ordersSeg"></div>`,
+    tools: `${searchHTML("ordersQ", "Nr., vardas, el. paštas, telefonas", ordersState.q, "Paieška užsakymuose")}<div id="ordersSeg"></div><div id="ordersMk"></div>`,
     body: `<div id="ordersList">${skeleton ? loading(7) : ""}</div>`
   });
 }
@@ -88,7 +88,8 @@ function mountOrdersList(box) {
 function filteredOrders() {
   const fn = ORDER_FILTERS.find(f => f[0] === ordersState.filter)?.[2] || (() => true);
   const q = fold(ordersState.q.trim());
-  return ordersState.list.filter(o => fn(o) && (!q || fold([o.ref, o.name, o.email, o.phone, o.tracking].join(" ")).includes(q)));
+  const mk = ordersState.mk;
+  return ordersState.list.filter(o => fn(o) && (!mk || (o.market || "eu") === mk) && (!q || fold([o.ref, o.name, o.email, o.phone, o.tracking].join(" ")).includes(q)));
 }
 function orderRowActs(cell) {
   const o = findOrder(cell.dataset.order);
@@ -105,6 +106,14 @@ function paintOrders() {
   if (!box) return;
   const seg = $("#ordersSeg");
   if (seg) seg.innerHTML = segHTML(ORDER_FILTERS.map(([id, name, fn]) => [id, name, ordersState.list.filter(fn).length]), ordersState.filter, "data-of");
+  // v71: rinka (vaidore.lt / .com / .co.uk)
+  const mkBox = $("#ordersMk");
+  if (mkBox) {
+    const counts = { "": ordersState.list.length };
+    for (const o of ordersState.list) counts[o.market || "eu"] = (counts[o.market || "eu"] || 0) + 1;
+    mkBox.innerHTML = mkFilterHTML(ordersState.mk, "data-omk", counts);
+    mkBox.hidden = !mkBox.innerHTML;
+  }
   const items = filteredOrders();
   if (!items.length) {
     box.innerHTML = emptyBox(
@@ -120,15 +129,19 @@ function paintOrders() {
       const what = (o.items || []).map(i => `${i.name}${i.qty > 1 ? ` × ${i.qty}` : ""}`).join(", ");
       return `<div class="axCell" data-order="${esc(orderKey(o))}" data-title="${esc(o.ref)}"><a class="axRow axRow2" href="admin/uzsakymai/${esc(orderKey(o))}" data-nav${
         cur && (cur === o.ref || cur === o.id) ? ' aria-current="page"' : ""
-      }><span class="axRowTxt"><b>${esc(o.ref)} · ${esc(o.name || o.email || "-")}</b><small>${fmtDateTime(o.created_at)} · ${esc(what)}</small></span><span class="axVal axValCol"><b class="money">${centsEur(
-        o.amount_total
-      )}</b>${statusPill(o.status)}</span><span class="axChev">${glyph("chev-right")}</span></a><button class="axRowMore" type="button" data-row-more aria-label="Veiksmai">${glyph("dots")}</button></div>`;
+      }><span class="axRowTxt"><b>${esc(o.ref)} · ${esc(o.name || o.email || "-")}</b><small>${fmtDateTime(o.created_at)} · ${esc(what)}</small></span><span class="axVal axValCol"><b class="money">${centsEur(o.amount_total, o.currency)}${mkTagHTML(o)}</b>${statusPill(o.status)}</span><span class="axChev">${glyph("chev-right")}</span></a><button class="axRowMore" type="button" data-row-more aria-label="Veiksmai">${glyph("dots")}</button></div>`;
     })
     .join("")}</div>${items.length > ordersState.shown ? `<button class="axMoreBtn" type="button" data-orders-more>Rodyti daugiau (${items.length - ordersState.shown})</button>` : ""}`;
   hydrateIcons(box);
 }
 function ordersListClick(e) {
   const t = e.target instanceof Element ? e.target : null;
+  const mkb = t?.closest("[data-omk]");
+  if (mkb) {
+    ordersState.mk = mkb.dataset.omk;
+    ordersState.shown = 50;
+    return paintOrders();
+  }
   const f = t?.closest("[data-of]");
   if (f) {
     ordersState.filter = f.dataset.of;
@@ -143,9 +156,9 @@ function ordersListClick(e) {
 }
 
 // ── Užsakymo ekranas ──
-function orderItemRow(i) {
+function orderItemRow(i, cur = "EUR") {
   const picks = i.picks?.length ? `<small>${esc(i.picks.map(id => VD.CAT.products.find(p => p.id === id)?.name || id).join(", "))}</small>` : "";
-  return `<li><span>${esc(i.name)}${picks}</span><span class="admMuted">${i.qty} × ${centsEur(i.unit)}</span><b class="money">${centsEur(i.total ?? i.unit * i.qty)}</b></li>`;
+  return `<li><span>${esc(i.name)}${picks}</span><span class="admMuted">${i.qty} × ${centsEur(i.unit, cur)}</span><b class="money">${centsEur(i.total ?? i.unit * i.qty, cur)}</b></li>`;
 }
 const shipTo = o => (o.shipping?.locker ? `Omniva paštomatas: ${o.shipping.locker}` : o.shipping?.address || "");
 function orderActionsHTML(o) {
@@ -194,7 +207,7 @@ function renderOrder(box, key, seq) {
   }
   const kv = (k, v) => `<div class="axKV"><span>${k}</span><span>${v}</span></div>`;
   const body = `<div class="axOrder" data-order="${esc(orderKey(o))}">
-<div class="axOrderHead">${statusPill(o.status)}<b class="money">${centsEur(o.amount_total)}</b><small>${fmtDateTime(o.created_at)}</small></div>
+<div class="axOrderHead">${statusPill(o.status)}<b class="money">${centsEur(o.amount_total, o.currency)}</b><small>${fmtDateTime(o.created_at)}</small></div>
 ${orderStepsHTML(o)}
 ${orderActionsHTML(o)}
 ${orderContactHTML(o)}
@@ -206,7 +219,7 @@ ${groupHTML(
   { head: "Pirkėjas" }
 )}
 ${groupHTML(
-  kv("Būdas", `${esc(SHIP_NAME(o.shipping?.method))} · ${centsEur(o.amount_shipping)}`) +
+  kv("Būdas", `${esc(SHIP_NAME(o.shipping?.method))} · ${centsEur(o.amount_shipping, o.currency)}`) +
     kv("Adresas", esc(shipTo(o) || "Stripe užsakyme")) +
     (o.tracking ? kv("Siuntos nr.", `<b>${esc(o.tracking)}</b>`) : "") +
     (o.shipped_at ? kv("Išsiųsta", fmtDateTime(o.shipped_at)) : "") +
@@ -214,15 +227,15 @@ ${groupHTML(
     (o.status === "shipped" ? `<button class="axRow" type="button" data-oa="ship"><span class="axRowTxt"><b class="axLink">Keisti siuntos nr.</b></span></button>` : ""),
   { head: "Pristatymas" }
 )}
-<h2 class="igHead">Prekės</h2><div class="ig"><ul class="admItems">${(o.items || []).map(orderItemRow).join("")}<li class="admTotal"><span>Iš viso (su pristatymu)</span><span></span><b class="money">${centsEur(o.amount_total)}</b></li></ul></div>
+<h2 class="igHead">Prekės</h2><div class="ig"><ul class="admItems">${(o.items || []).map(i => orderItemRow(i, o.currency)).join("")}<li class="admTotal"><span>Iš viso (su pristatymu)</span><span></span><b class="money">${centsEur(o.amount_total, o.currency)}</b></li></ul></div>
 ${o.gift || o.credit_code ? groupHTML((o.gift ? kv("Dovanų pakavimas", o.gift.note ? `„${esc(o.gift.note)}“` : "Be rašteliuko") : "") + (o.credit_code ? kv("Mėginukų kodas", `<b>${esc(o.credit_code)}</b>`) : "")) : ""}
 ${
   o.payment_intent
     ? groupHTML(
-        (o.amount_tax ? kv("PVM", centsEur(o.amount_tax)) : "") +
+        (o.amount_tax ? kv("PVM", centsEur(o.amount_tax, o.currency)) : "") +
           (o.tax_id ? kv("Įmonės PVM kodas", `<b>${esc(o.tax_id)}</b>`) : "") +
-          (o.amount_refunded ? kv("Grąžinta", `<b>${centsEur(o.amount_refunded)}</b>${o.refunded_at ? ` · ${fmtDateTime(o.refunded_at)}` : ""}`) : "") +
-          (o.dispute ? kv("Ginčas", `<span class="axWarn">${esc(o.dispute.reason || "ginčas")} · ${centsEur(o.dispute.amount)}</span>`) : "") +
+          (o.amount_refunded ? kv("Grąžinta", `<b>${centsEur(o.amount_refunded, o.currency)}</b>${o.refunded_at ? ` · ${fmtDateTime(o.refunded_at)}` : ""}`) : "") +
+          (o.dispute ? kv("Ginčas", `<span class="axWarn">${esc(o.dispute.reason || "ginčas")} · ${centsEur(o.dispute.amount, o.currency)}</span>`) : "") +
           navRow({ href: `https://dashboard.stripe.com/${/^cs_test_/.test(o.stripe_session || "") ? "test/" : ""}payments/${o.payment_intent}`, title: "Mokėjimas Stripe", ext: true }) +
           (o.status !== "refunded" && o.status !== "cancelled" ? `<button class="axRow danger" type="button" data-oa="refund"><span class="axRowTxt"><b>Grąžinti pinigus</b></span></button>` : "")
       )
@@ -279,7 +292,7 @@ function openRefundSheet(o) {
   openSheet({
     title: `Grąžinti pinigus už ${o.ref}`,
     html: `<form class="sheetPad admForm" novalidate>
-<p class="axSheetNote">${esc(o.name || o.email || "")} · sumokėta ${centsEur(o.amount_total)}${o.amount_refunded ? ` · jau grąžinta ${centsEur(o.amount_refunded)}` : ""}</p>
+<p class="axSheetNote">${esc(o.name || o.email || "")} · sumokėta ${centsEur(o.amount_total, o.currency)}${o.amount_refunded ? ` · jau grąžinta ${centsEur(o.amount_refunded, o.currency)}` : ""}</p>
 <div class="ig"><label class="field axField"><span>Suma, €</span><input name="amount" inputmode="decimal" autocomplete="off" value="${esc(((left || 0) / 100).toFixed(2).replace(".", ","))}" /></label></div>
 <p class="igFoot">Visa suma - užsakymas pažymimas „Grąžinta“, likučiai atstatomi. Mažesnė suma - dalinis grąžinimas, užsakymas lieka. ${o.email ? "Pirkėjui bus išsiųstas laiškas." : ""} Atšaukti nebus galima.</p>
 <p class="formErr axErr" role="alert" hidden></p>
@@ -289,7 +302,7 @@ function openRefundSheet(o) {
   form.addEventListener("submit", e => {
     e.preventDefault();
     const cents = Math.round(num(form.elements.amount.value.trim()) * 100);
-    const err = !(cents >= 1 && cents <= left) ? `Suma - nuo 0,01 iki ${centsEur(left)}` : "";
+    const err = !(cents >= 1 && cents <= left) ? `Suma - nuo 0,01 iki ${centsEur(left, o.currency)}` : "";
     showFormErr(form, err ? [err] : []);
     if (err) return;
     busy($("button[type=submit]", form), async () => {
@@ -298,7 +311,7 @@ function openRefundSheet(o) {
       if (!d.partial) o.status = "refunded";
       ordersState.sig = "";
       closeSheet();
-      toast(`Grąžinama ${centsEur(cents)} - bankas perves per 5-10 d.`, { icon: "return", ms: 4200 });
+      toast(`Grąžinama ${centsEur(cents, o.currency)} - bankas perves per 5-10 d.`, { icon: "return", ms: 4200 });
       repaintOrder(o);
       if (!d.partial) VD.refreshCatalog({ rerender: false }).catch(() => {});
     });
@@ -321,11 +334,13 @@ async function orderAction(o, act, btn) {
 function exportOrders() {
   const rows = filteredOrders();
   if (!rows.length) return toast("Nėra ką eksportuoti", { icon: "info" });
-  const head = ["Data", "Nr.", "Būsena", "Pirkėjas", "El. paštas", "Telefonas", "Prekės", "Prekės, €", "Pristatymas", "Pristatymas, €", "Iš viso, €", "Mėginukų kodas", "Siuntos nr.", "Stripe mokėjimas"];
+  const head = ["Data", "Nr.", "Rinka", "Valiuta", "Būsena", "Pirkėjas", "El. paštas", "Telefonas", "Prekės", "Prekės, suma", "Pristatymas", "Pristatymas, suma", "Iš viso", "Mėginukų kodas", "Siuntos nr.", "Stripe mokėjimas"];
   const n = c => ((Number(c) || 0) / 100).toFixed(2).replace(".", ",");
   const lines = rows.map(o => [
     fmtDateTime(o.created_at),
     o.ref,
+    o.domain || o.market || "",
+    o.currency || "EUR",
     ORDER_STATUS[o.status]?.[0] || o.status,
     o.name,
     o.email,

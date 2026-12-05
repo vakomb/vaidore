@@ -54,5 +54,41 @@ function makeL10n(R) {
     const out = seg.map((s, i) => (i === 0 ? (has(PI, s) ? PI[s] : s) : i === 1 && has(SUBI[first], s) ? SUBI[first][s] : s));
     return out.join("/") + query(q, false) + hash(h, HI);
   }
-  return { enRel, ltRel, isEn };
+  // v71 (rinkos): rinkos numatytoji kalba (def) - be priešdėlio, kita - su priešdėliu („lt/…“ arba „en/…“).
+  // vaidore.lt (def lt): „zvakes/x“, „en/candles/x“; vaidore.com, vaidore.co.uk (def en): „candles/x“, „lt/zvakes/x“.
+  // Failų išdėstymas surinkime nesikeičia (LT - šaknyje, EN - „en/“); viešą adresą į failą verčia middleware.js.
+  const LANG_SEG = /^(?:\.\/)?(lt|en)(?:\/|$|(?=[?#]))/;
+  const isRoute = rel => {
+    const p = clean(split(rel)[0]);
+    return !p || has(P, p.split("/")[0]);
+  };
+  // Vidinis (LT) adresas → viešas adresas kalba lang rinkoje, kurios numatytoji kalba def. Kartojant - nesikeičia
+  function pubRel(rel, lang, def = "lt") {
+    rel = String(rel == null ? "" : rel);
+    if (isEn(rel)) {
+      if (def !== "en") return rel;
+      const [p, q, h] = split(rel);
+      return clean(p).replace(/^en(\/|$)/, "") + q + h;
+    }
+    if (!isRoute(rel)) return rel;
+    if (lang === "en") return pubRel(enRel(rel), "en", def);
+    if (def === "lt") return rel;
+    const [p, q, h] = split(rel);
+    const c = clean(p);
+    return (c ? `lt/${c}` : "lt") + q + h;
+  }
+  // Viešas adresas → { lang, rel: vidinis (LT) adresas, file: failo kelias surinkime („en/candles/x“ arba „zvakes/x“) }
+  function fromPub(pub, def = "lt") {
+    const [p0, q, h] = split(pub);
+    let p = clean(p0);
+    let lang = def;
+    const m = p.match(/^(lt|en)(?:\/|$)/);
+    if (m) {
+      lang = m[1];
+      p = p.slice(m[1].length).replace(/^\/+/, "");
+    }
+    const file = lang === "en" ? (p ? `en/${p}` : "en") : p;
+    return { lang, rel: lang === "en" ? ltRel(file + q + h) : p + q + h, file };
+  }
+  return { enRel, ltRel, isEn, pubRel, fromPub, isRoute, LANG_SEG };
 }

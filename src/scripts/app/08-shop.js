@@ -209,7 +209,7 @@ function priceGroupHTML(live) {
   const { lo, hi } = priceBounds();
   const open = shop.pmin != null || shop.pmax != null;
   const inp = (k, ph, v) =>
-    `<label class="fPrice"><span>${k === "pmin" ? t("shop.priceFrom") : t("shop.priceTo")}</span><span class="fPriceIn"><b aria-hidden="true">€</b><input type="number" inputmode="decimal" min="0" step="1" data-price="${k}" placeholder="${ph}" value="${v ?? ""}" aria-label="${k === "pmin" ? t("shop.priceFromAria") : t("shop.priceToAria")}"${live ? "" : ' data-sheet="1"'} /></span></label>`;
+    `<label class="fPrice"><span>${k === "pmin" ? t("shop.priceFrom") : t("shop.priceTo")}</span><span class="fPriceIn"><b aria-hidden="true">${esc(CUR_SIGN)}</b><input type="number" inputmode="decimal" min="0" step="1" data-price="${k}" placeholder="${ph}" value="${v ?? ""}" aria-label="${k === "pmin" ? t("shop.priceFromAria", { c: CUR_SIGN }) : t("shop.priceToAria", { c: CUR_SIGN })}"${live ? "" : ' data-sheet="1"'} /></span></label>`;
   return `<details class="fGroup"${og(t("shop.price"), open)}><summary>${t("shop.price")}${glyph("chev-down")}</summary><div class="fChecks"><p class="fPriceHint">${t("shop.priceMax", { price: eurShort(hi) })}</p><div class="fPriceRow">${inp("pmin", lo, shop.pmin)}${inp("pmax", hi, shop.pmax)}</div></div></details>`;
 }
 function renderShop() {

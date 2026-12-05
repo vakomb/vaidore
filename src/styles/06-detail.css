@@ -475,6 +475,14 @@
   letter-spacing: 0.04em;
   color: var(--ink3);
 }
+/* v71: Omnibus - mažiausia kaina per 30 d. (po kaina, smulkiai) */
+.pdLow {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--ink3);
+}
 /* Kiekis ir „Įdėti į krepšelį“ - vienoje eilutėje (v49) */
 .pdQtyRow {
   display: flex;

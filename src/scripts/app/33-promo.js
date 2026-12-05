@@ -41,7 +41,7 @@ function promoLineOf(l) {
 function cartPricing() {
   const key = JSON.stringify([state.cart, promoCodes(), CAT.promos?.length || 0]);
   if (cartPricing.key === key && cartPricing.of === CAT) return cartPricing.v;
-  cartPricing.v = priceCart(state.cart.map(promoLineOf), PROMOS(), { codes: promoCodes() });
+  cartPricing.v = priceCart(state.cart.map(promoLineOf), PROMOS(), { codes: promoCodes(), market: MARKET.code });
   cartPricing.key = key;
   cartPricing.of = CAT;
   return cartPricing.v;
@@ -179,7 +179,7 @@ async function applyPromoCode(form) {
   const btn = $("button", form);
   btn.disabled = true;
   try {
-    const res = await sbFn("shop/promo", { method: "POST", body: JSON.stringify({ code, lang: LANG }) });
+    const res = await sbFn("shop/promo", { method: "POST", body: JSON.stringify({ code, lang: LANG, market: MARKET.code || undefined }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.promo) throw Object.assign(new Error(data.error || "code"), { user: data.error || t("promo.codeBad") });
     const p = data.promo;

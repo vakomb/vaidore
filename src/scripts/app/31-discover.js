@@ -68,7 +68,7 @@ function setPrice(items) {
   const pc = priceCart(
     items.filter(inStock).map(p => promoLineOf({ id: p.id, ml: defaultMl(p), qty: 1 })),
     PROMOS(),
-    { codes: promoCodes() }
+    { codes: promoCodes(), market: MARKET.code }
   );
   return { full: pc.subtotal / 100, total: pc.total / 100, save: pc.discount / 100, pct: pc.subtotal ? Math.round((100 * pc.discount) / pc.subtotal) : 0, lines: pc.lines };
 }

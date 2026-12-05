@@ -67,7 +67,7 @@ ${fieldHTML(
 </div>`;
 }
 function tbItemRow(x, i) {
-  return heRowHTML({ kind: "tb", id: x.id, on: x.on, title: `${i + 1}. ${VD.fmtNote(x.text || "Nauja žinutė")}`, sub: `${x.href ? `Nuoroda: ${esc(x.href)}` : "Be nuorodos"}${x.short ? " · yra trumpas" : ""}${x.on === false ? " · paslėpta" : ""}`, cls: "tbItem" })
+  return heRowHTML({ kind: "tb", id: x.id, on: x.on, title: `${i + 1}. ${VD.fmtNote(x.text || "Nauja žinutė")}`, sub: `${x.href ? `Nuoroda: ${esc(x.href)}` : "Be nuorodos"}${x.short ? " · yra trumpas" : ""}${whenSub(x)}${x.on === false ? " · paslėpta" : ""}`, cls: "tbItem" })
     .replace("data-he-tb=", "data-tb-item=")
     .replace("data-he-open", "data-tb-open")
     .replace("data-he-on", "data-tb-on");
@@ -83,6 +83,7 @@ ${groupHTML(
   { foot: "Trumpas - telefone, jei ilgas netelpa į 2 eilutes." }
 )}
 ${groupHTML(linkField(x.href, "Be nuorodos", custom, "nuolaidos arba https://…"))}
+${whenHTML(x)}
 <div class="ig"><button class="axRow danger" type="button" data-tb-del><span class="axRowTxt"><b>Ištrinti žinutę</b></span></button></div>
 </div></article>`;
 }
@@ -210,6 +211,11 @@ function bindTopbar(page) {
       t.closest(".heItem").classList.toggle("off", !t.checked);
       return tbChanged();
     }
+    if (t.name === "from" || t.name === "to") {
+      if (t.value) it.x[t.name] = t.value;
+      else delete it.x[t.name];
+      return tbChanged();
+    }
     if (t.name === "text" || t.name === "short") {
       const v = t.value;
       if (v.trim()) it.x[t.name] = v;
@@ -239,7 +245,9 @@ function bindTopbar(page) {
 // Išsaugojimui: tušti stiliaus laukai nesaugomi
 function topbarData() {
   const c = clone(TB.cfg);
-  c.items = c.items.filter(x => String(x.text || "").trim()).map(({ id, on, text, short, href }) => ({ id, on, text: text.trim(), ...(short ? { short: short.trim() } : {}), ...(href ? { href } : {}) }));
+  c.items = c.items
+    .filter(x => String(x.text || "").trim())
+    .map(({ id, on, text, short, href, from, to }) => ({ id, on, text: text.trim(), ...(short ? { short: short.trim() } : {}), ...(href ? { href } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) }));
   c.style = Object.fromEntries(Object.entries(c.style || {}).filter(([, v]) => v !== "" && v != null && v !== false));
   return c;
 }

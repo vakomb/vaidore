@@ -6,6 +6,7 @@
 // SUPABASE_URL ir raktai (SUPABASE_SECRET_KEYS / SUPABASE_SERVICE_ROLE_KEY, SUPABASE_PUBLISHABLE_KEYS / SUPABASE_ANON_KEY) - suteikia Supabase.
 
 import { normPromo, priceCart, promoLive, promoCode } from "./promo.js";
+import { mkNorm, mkSettings, mkSizes, mkSample } from "./market.js";
 
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +48,12 @@ const pathFor = (lang, lt) =>
   lang === "en"
     ? `en/${{ aciu: "thank-you", krepselis: "cart", "paskyra/uzsakymai": "account/orders", naujienlaiskis: "newsletter", salygos: "terms", privatumas: "privacy", "": "" }[lt] ?? lt}`.replace(/\/$/, "")
     : lt;
+// v71: viešas adresas rinkoje - numatytoji rinkos kalba be priešdėlio (vaidore.com/thank-you, vaidore.com/lt/aciu, vaidore.lt/aciu)
+export const pubPath = (lang, lt, def = "lt") => {
+  const p = pathFor(lang, lt);
+  if (def !== "en") return p;
+  return lang === "en" ? p.replace(/^en(\/|$)/, "") : p ? `lt/${p}` : "lt";
+};
 const productPath = (lang, p) => (lang === "en" ? `en/${EN_PATHS[typePath(p)]}/${p.id}` : `${typePath(p)}/${p.id}`);
 const TYPE_ONE_EN = { difuzoriai: "Reed diffuser", zvakes: "Scented candle", aliejai: "Fragrance oil", "elektriniai-difuzoriai": "Electric diffuser", purskikliai: "Room spray", "automobiliu-kvapai": "Car diffuser", vaskai: "Wax melt", aromalempos: "Wax burner" };
 export const TXT = {
@@ -268,7 +275,13 @@ const sizeName = (p, ml, lang = "lt") => {
 };
 const cents = v => Math.round(Number(v) * 100);
 const inStock = p => p.stock == null || p.stock > 0;
-export const eurTxt = (c, lang = "lt") => (lang === "en" ? `€${(c / 100).toFixed(2)}` : `${(c / 100).toFixed(2).replace(".", ",")} €`);
+// v71: rinkos valiuta (EUR, GBP…) - „12,49 £“ / „£12.49“
+const CUR_SIGN = { EUR: "€", GBP: "£", USD: "$" };
+export const eurTxt = (c, lang = "lt", cur = "EUR") => {
+  const k = String(cur || "EUR").toUpperCase();
+  const sign = CUR_SIGN[k] || k;
+  return lang === "en" ? `${sign}${(c / 100).toFixed(2)}` : `${(c / 100).toFixed(2).replace(".", ",")} ${sign}`;
+};
 export const orderRef = id => String(id || "").slice(-8).toUpperCase();
 // v30: ilgi brūkšniai (U+2012-2015) ir minuso ženklas (U+2212) - visur paprastas „-“ (ir bazės tekstuose)
 export const plain = v => String(v ?? "").replace(/[\u2012-\u2015\u2212]/g, "-");
@@ -308,11 +321,50 @@ export function createShop(env) {
     return d;
   }
   // v67: apmokėjimui - tik reikalingi stulpeliai (be aprašymų, nuotraukų ir natų - mažiau duomenų, greičiau)
-  async function loadShop(cols = "*") {
+  // v71: mk (loadMarket) - rinkos nustatymai (pristatymas, valiuta, apmokėjimas, rekvizitai), kainos ir paslėptos prekės
+  async function loadShop(cols = "*", mk = null) {
     const [products, settings] = await Promise.all([db(`products?select=${cols}`), db("settings?select=data&id=eq.1")]);
-    const S = settings?.[0]?.data || {};
-    return { S, BY_ID: new Map(products.filter(p => p.visible !== false).map(p => [p.id, p])) };
+    let S = settings?.[0]?.data || {};
+    let list = products.filter(p => p.visible !== false);
+    if (mk?.m) {
+      S = mkSettings(S, mk.m);
+      list = list
+        .filter(p => !mk.ov.get(String(p.id))?.hidden)
+        .map(p => {
+          const o = mk.ov.get(String(p.id));
+          return { ...p, ...(p.sizes ? { sizes: mkSizes(p.sizes, mk.m, o) } : {}), ...(p.sample != null ? { sample: mkSample(p.sample, mk.m, o) } : {}) };
+        });
+    }
+    return { S, BY_ID: new Map(list.map(p => [p.id, p])) };
   }
+  // v71: rinkos (lentelė markets; be migracijos - nėra, tada viskas kaip anksčiau: EUR, bendri nustatymai). Talpykla 30 s.
+  let MK_ALL = null;
+  async function loadMarkets() {
+    if (MK_ALL && Date.now() - MK_ALL.t < 30000) return MK_ALL.v;
+    const rows = await db("markets?select=*&order=sort").catch(() => null);
+    const v = Array.isArray(rows) ? rows.map(mkNorm).filter(Boolean) : [];
+    MK_ALL = { t: Date.now(), v };
+    return v;
+  }
+  async function loadMarket(code) {
+    const c = String(code || "").toLowerCase();
+    if (!/^[a-z]{2,8}$/.test(c)) return null;
+    const list = await loadMarkets();
+    const m = list.find(x => x.code === c);
+    if (!m) return null;
+    const prods = await db(`market_products?market=eq.${c}&select=product_id,hidden,prices`).catch(() => []);
+    return { m, list, ov: new Map((prods || []).map(r => [String(r.product_id), r])) };
+  }
+  // Nuorodos laiškuose: rinkos domenas (aktyvios) ir jos numatytoji kalba; kitaip - SITE_URL ir jo rinka
+  async function linksFor(code) {
+    const list = await loadMarkets();
+    const m = list.find(x => x.code === String(code || "").toLowerCase());
+    if (m && m.active && m.domain) return { site: `https://${m.domain}`, def: m.locale };
+    const host = new URL(siteUrl()).host.replace(/^www\./, "");
+    const main = list.find(x => x.domain === host);
+    return { site: siteUrl(), def: main ? main.locale : "lt" };
+  }
+  const linkTo = (L, lang, lt) => `${L?.site || siteUrl()}/${pubPath(lang, lt, L?.def || "lt")}`.replace(/\/$/, "");
   // v40: nuolaidos (lentelė promotions; be migracijos - nėra) ir prekių kolekcijos (nuolaidoms pagal kolekciją)
   async function loadPromos() {
     const [rows, links] = await Promise.all([db("promotions?select=*&on=eq.true").catch(() => []), db("product_categories?select=product_id,category_id").catch(() => [])]);
@@ -367,8 +419,12 @@ export function createShop(env) {
   const siteUrl = () => (env.SITE_URL || "https://vaidore.com").replace(/\/$/, "");
   // Grįžimo adresas po apmokėjimo - ta pati svetainė, iš kurios pirkta (vaidore.com, GitHub Pages kopija, Vercel peržiūra),
   // bet tik iš leidžiamų adresų (SITE_URLS, kableliais), kad nebūtų galima nukreipti į svetimą svetainę
-  function pickSite(candidate) {
-    const allowed = (env.SITE_URLS || `${siteUrl()},https://www.vaidore.com,https://vakomb.github.io/vaidore`).split(",").map(x => x.trim().replace(/\/$/, ""));
+  // v71: ir visų rinkų domenai (vaidore.lt, vaidore.co.uk; su www)
+  function pickSite(candidate, markets = []) {
+    const allowed = [
+      ...(env.SITE_URLS || `${siteUrl()},https://www.vaidore.com,https://vakomb.github.io/vaidore`).split(","),
+      ...markets.flatMap(m => [m.domain, ...(m.aliases || [])].filter(Boolean).flatMap(d => [`https://${d}`, `https://www.${d}`]))
+    ].map(x => x.trim().replace(/\/$/, ""));
     const c = String(candidate || "").replace(/\/$/, "");
     if (allowed.includes(c) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(c) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(c)) return c;
     return siteUrl();
@@ -431,9 +487,13 @@ export function createShop(env) {
     // v67: greičiau - katalogas, nuolaidos ir pirkėjas kraunami VIENU METU (anksčiau - vienas po kito)
     const promosP = loadPromos();
     const custP = checkoutCustomer(req);
-    const { S, BY_ID } = await loadShop("id,name,i18n,sizes,sample,stock,type,scent_id,visible");
+    // v71: rinka (domenas, iš kurio perkama) - kainos, valiuta, pristatymas, nuolaidos ir grįžimo adresas pagal ją
+    const mk = await loadMarket(body?.market).catch(() => null);
+    const market = mk?.m.code || "";
+    const { S, BY_ID } = await loadShop("id,name,i18n,sizes,sample,stock,type,scent_id,visible", mk);
     const DISC = S.discovery || null;
     const currency = S.currency || "eur";
+    const CUR = currency.toUpperCase();
     // v41c: Apple Pay / Google Pay mygtukai prekės puslapyje („product“ - perkama tik ta prekė) ir krepšeliuose („cart“) -
     // ta pati sesija parduotuvėje (ui_mode elements); išjungus apmokėjimą parduotuvėje - mygtukų nėra (Stripe puslapis nekuriamas)
     const express = body?.express === "product" || body?.express === "cart" ? body.express : "";
@@ -506,8 +566,8 @@ export function createShop(env) {
     {
       const { promos, cats } = await promosP;
       for (const m of meta) m.cats = cats.get(m.id) || [];
-      if (code && !promos.some(p => p.code === code && promoLive(p, { codes: [code] }))) return fail(400, lang, "code_invalid");
-      const pc = priceCart(meta, promos, { codes: code ? [code] : [] });
+      if (code && !promos.some(p => p.code === code && promoLive(p, { codes: [code], market }))) return fail(400, lang, "code_invalid");
+      const pc = priceCart(meta, promos, { codes: code ? [code] : [], market });
       if (pc.badGifts.length) return fail(409, lang, "gift_invalid");
       const label = id => {
         const p = promos.find(x => x.id === id);
@@ -523,7 +583,7 @@ export function createShop(env) {
           const pd = L.price_data.product_data;
           const gift = meta[k].gift && amt === 0;
           // v39d: be nuolaidos pavadinimo ir procentų - tik kaina be nuolaidos („Buvo 4,99 €“) arba „Dovana“
-          const note = amt === r.price ? "" : gift ? tx(lang, "giftItem") : tx(lang, "wasPrice", { sum: eurTxt(r.price, lang) });
+          const note = amt === r.price ? "" : gift ? tx(lang, "giftItem") : tx(lang, "wasPrice", { sum: eurTxt(r.price, lang, CUR) });
           out.push({
             ...L,
             quantity: q,
@@ -536,6 +596,10 @@ export function createShop(env) {
     }
 
     const metadata = { shop: S.shop || "Vaidore", lang };
+    if (market) {
+      metadata.market = market;
+      metadata.currency = CUR;
+    }
     if (body?.gift?.on && S.gift && S.gift.on !== false) {
       lines.push({ quantity: 1, price_data: { currency, unit_amount: cents(S.gift.price), product_data: { name: tx(lang, "gift") } } });
       metadata.gift = "taip";
@@ -603,10 +667,14 @@ export function createShop(env) {
         metadata: { method: o.id }
       }
     });
-    const site = pickSite(body?.site);
+    const site = pickSite(body?.site, mk?.list || []);
+    if (market) metadata.domain = site.replace(/^https?:\/\//, "").slice(0, 100);
+    // v71: adresai - rinkos numatytoji kalba be priešdėlio (vaidore.com/thank-you, vaidore.com/lt/aciu)
+    const pathFor = (l, lt) => pubPath(l, lt, mk?.m.locale || "lt");
     const P = payOpts(S);
     // v39: kainos su PVM (tax_behavior: inclusive) - Stripe Tax įjungus suma nesikeičia, PVM išskiriamas kvite
-    if (P.autoTax) lines.forEach(l => (l.price_data.tax_behavior = "inclusive"));
+    // v71: rinka be PVM kainose (prices_incl_vat: false) - PVM pridedamas (exclusive)
+    if (P.autoTax) lines.forEach(l => (l.price_data.tax_behavior = S.vat?.incl === false ? "exclusive" : "inclusive"));
     const params = {
       mode: "payment",
       submit_type: "pay",
@@ -622,7 +690,7 @@ export function createShop(env) {
       expires_at: Math.floor(Date.now() / 1000) + 35 * 60,
       success_url: `${site}/${pathFor(lang, "aciu")}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/${pathFor(lang, "krepselis")}`,
-      payment_intent_data: { description: `${S.shop || "Vaidore"} - ${lang === "en" ? "online order" : "užsakymas internetu"}`, metadata: { shop: S.shop || "Vaidore", lang } },
+      payment_intent_data: { description: `${S.shop || "Vaidore"} - ${lang === "en" ? "online order" : "užsakymas internetu"}`, metadata: { shop: S.shop || "Vaidore", lang, ...(market ? { market } : {}) } },
       metadata
     };
     if (P.autoTax) params.automatic_tax = { enabled: true };
@@ -779,6 +847,10 @@ export function createShop(env) {
       gift: m.gift ? { note: m.gift_note || "" } : null,
       credit_code: credit?.code || null,
       lang: langOf(m.lang),
+      // v71: rinka, valiuta, domenas (užsakymų filtras ir statistika administravime)
+      market: m.market || "eu",
+      currency: String(s.currency || m.currency || "eur").toUpperCase(),
+      domain: String(m.domain || "").slice(0, 100),
       amount_tax: s.total_details?.amount_tax || 0,
       tax_id: (s.customer_details?.tax_ids || []).map(t => t.value).filter(Boolean).join(", ").slice(0, 60)
     };
@@ -819,7 +891,7 @@ export function createShop(env) {
       const paid = s.payment_status === "paid";
       let credit = null;
       if (paid) {
-        const { S } = await loadShop();
+        const { S } = await loadShop("id", await loadMarket(s.metadata?.market).catch(() => null));
         credit = await ensureCredit(s, S);
         await recordOrder(s, credit);
       }
@@ -863,30 +935,32 @@ export function createShop(env) {
   }
   const wrapMail = (inner, lang = "lt") => `<div lang="${langOf(lang)}" style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#0F172A">${inner}</div>`;
   function ownerMail(o, credit) {
-    const rows = o.items.map(i => `<tr><td>${escHtml(i.name)}</td><td align="right">${i.qty}</td><td align="right">${eurTxt(i.total)}</td></tr>`).join("");
-    return wrapMail(`<h2 style="margin:0 0 8px">Naujas užsakymas ${o.ref} - ${eurTxt(o.amount_total)}</h2>
-<p><b>Pirkėjas:</b> ${escHtml(o.name)} · ${escHtml(o.email)} · ${escHtml(o.phone)}${o.lang === "en" ? " · kalba: anglų (EN)" : ""}</p>
-<p><b>Pristatymas:</b> ${escHtml(o.shipping.method)} - ${escHtml(o.shipping.locker ? o.shipping.locker : o.shipping.address || "-")}${o.shipping.country ? ` (${escHtml(o.shipping.country)})` : ""} (${eurTxt(o.amount_shipping)})</p>
-${o.tax_id ? `<p><b>Pirkėjas - įmonė, PVM kodas:</b> ${escHtml(o.tax_id)} (sąskaita faktūra)</p>` : ""}${o.amount_tax ? `<p>PVM: ${eurTxt(o.amount_tax)}</p>` : ""}
+    const $ = c => eurTxt(c, "lt", o.currency);
+    const rows = o.items.map(i => `<tr><td>${escHtml(i.name)}</td><td align="right">${i.qty}</td><td align="right">${$(i.total)}</td></tr>`).join("");
+    return wrapMail(`<h2 style="margin:0 0 8px">Naujas užsakymas ${o.ref} - ${$(o.amount_total)}</h2>
+<p><b>Pirkėjas:</b> ${escHtml(o.name)} · ${escHtml(o.email)} · ${escHtml(o.phone)}${o.lang === "en" ? " · kalba: anglų (EN)" : ""}${o.domain ? ` · ${escHtml(o.domain)}` : ""}</p>
+<p><b>Pristatymas:</b> ${escHtml(o.shipping.method)} - ${escHtml(o.shipping.locker ? o.shipping.locker : o.shipping.address || "-")}${o.shipping.country ? ` (${escHtml(o.shipping.country)})` : ""} (${$(o.amount_shipping)})</p>
+${o.tax_id ? `<p><b>Pirkėjas - įmonė, PVM kodas:</b> ${escHtml(o.tax_id)} (sąskaita faktūra)</p>` : ""}${o.amount_tax ? `<p>PVM: ${$(o.amount_tax)}</p>` : ""}
 ${o.gift ? `<p><b>Dovanų pakavimas.</b> Rašteliukas: ${escHtml(o.gift.note || "-")}</p>` : ""}
 <table cellpadding="6" style="border-collapse:collapse;min-width:360px">${rows}</table>
-${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${eurTxt(credit.amount)}).</p>` : ""}
+${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${$(credit.amount)}).</p>` : ""}
 <p><a href="${siteUrl()}/admin/uzsakymai">Atidaryti administravimo skydelyje</a></p>`);
   }
 
   // v39: patvirtinimo laiškas pirkėjui jo kalba - prekės (su pakavimu), pristatymas, PVM, mėginukų kodas, rekvizitai
   const btn = (href, label) => `<p style="margin:22px 0"><a href="${href}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${label}</a></p>`;
-  function mailFoot(S, lang) {
+  function mailFoot(S, lang, L) {
     const co = companyLine(S);
-    return `<p style="margin-top:28px;font-size:13px;color:#555">${tx(lang, "questions")} · <a href="${siteUrl()}/${pathFor(lang, "salygos")}" style="color:#555">${tx(lang, "terms")}</a>${co ? `<br />${escHtml(co)}` : ""}</p>`;
+    return `<p style="margin-top:28px;font-size:13px;color:#555">${tx(lang, "questions")} · <a href="${linkTo(L, lang, "salygos")}" style="color:#555">${tx(lang, "terms")}</a>${co ? `<br />${escHtml(co)}` : ""}</p>`;
   }
-  function customerMail(s, order, S, credit) {
+  function customerMail(s, order, S, credit, L) {
+    const cur = order.currency || "EUR";
     const lang = order.lang;
     const shop = S.shop || "Vaidore";
     const days = String(S.dispatch || "").match(/\d+(?:\s*-\s*\d+)?/)?.[0]?.replace(/\s/g, "") || "1-2";
     const td = 'style="padding:8px 0;border-bottom:1px solid #eee"';
     const rows = (s.line_items?.data || [])
-      .map(li => `<tr><td ${td}>${escHtml(li.description)}</td><td ${td} align="center">${li.quantity}</td><td ${td} align="right">${eurTxt(li.amount_total, lang)}</td></tr>`)
+      .map(li => `<tr><td ${td}>${escHtml(li.description)}</td><td ${td} align="center">${li.quantity}</td><td ${td} align="right">${eurTxt(li.amount_total, lang, cur)}</td></tr>`)
       .join("");
     const carrier = order.shipping.carrier ? tx(lang, order.shipping.carrier) : "";
     const tax = s.total_details?.amount_tax || 0;
@@ -898,15 +972,15 @@ ${credit ? `<p>Pirkėjui sukurtas mėginukų kodas <b>${credit.code}</b> (${eurT
 <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:560px;margin:14px 0">
 <tr><th align="left" style="font-size:13px;color:#555;padding-bottom:6px">${tx(lang, "item")}</th><th style="font-size:13px;color:#555;padding-bottom:6px">${tx(lang, "qty")}</th><th align="right" style="font-size:13px;color:#555;padding-bottom:6px">${tx(lang, "sum")}</th></tr>
 ${rows}
-<tr><td ${td}>${tx(lang, "shippingLbl")}${carrier ? ` · ${escHtml(carrier)}` : ""}</td><td ${td}></td><td ${td} align="right">${eurTxt(order.amount_shipping, lang)}</td></tr>
-<tr><td style="padding:10px 0"><b>${tx(lang, "totalLbl")}</b></td><td></td><td align="right" style="padding:10px 0"><b>${eurTxt(order.amount_total, lang)}</b></td></tr>
-${tax ? `<tr><td style="color:#555;font-size:13px">${tx(lang, "vatLbl")}</td><td></td><td align="right" style="color:#555;font-size:13px">${eurTxt(tax, lang)}</td></tr>` : ""}
+<tr><td ${td}>${tx(lang, "shippingLbl")}${carrier ? ` · ${escHtml(carrier)}` : ""}</td><td ${td}></td><td ${td} align="right">${eurTxt(order.amount_shipping, lang, cur)}</td></tr>
+<tr><td style="padding:10px 0"><b>${tx(lang, "totalLbl")}</b></td><td></td><td align="right" style="padding:10px 0"><b>${eurTxt(order.amount_total, lang, cur)}</b></td></tr>
+${tax ? `<tr><td style="color:#555;font-size:13px">${tx(lang, "vatLbl")}</td><td></td><td align="right" style="color:#555;font-size:13px">${eurTxt(tax, lang, cur)}</td></tr>` : ""}
 </table>
 ${where ? `<p><b>${tx(lang, "deliverTo")}:</b> ${escHtml(where)}</p>` : ""}
 ${order.gift ? `<p><b>${tx(lang, "giftLbl")}.</b>${order.gift.note ? ` ${tx(lang, "giftNote")}: „${escHtml(order.gift.note)}“` : ""}</p>` : ""}
-${credit ? `<div style="border:1px solid #ddd;border-radius:14px;padding:14px 16px;margin:18px 0"><p style="margin:0 0 6px"><b>${tx(lang, "creditHead")}</b></p><p style="margin:0">${tx(lang, "creditLine", { code: credit.code, amount: eurTxt(credit.amount, lang), until })}</p></div>` : ""}
-${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders"))}
-<p style="font-size:13px;color:#555">${tax ? "" : `${tx(lang, "vatIncl")} `}${tx(lang, "receiptNote")}</p>${mailFoot(S, lang)}`,
+${credit ? `<div style="border:1px solid #ddd;border-radius:14px;padding:14px 16px;margin:18px 0"><p style="margin:0 0 6px"><b>${tx(lang, "creditHead")}</b></p><p style="margin:0">${tx(lang, "creditLine", { code: credit.code, amount: eurTxt(credit.amount, lang, cur), until })}</p></div>` : ""}
+${btn(linkTo(L, lang, "paskyra/uzsakymai"), tx(lang, "myOrders"))}
+<p style="font-size:13px;color:#555">${tax ? "" : `${tx(lang, "vatIncl")} `}${tx(lang, "receiptNote")}</p>${mailFoot(S, lang, L)}`,
       lang
     );
   }
@@ -937,18 +1011,19 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
   async function onPaid(id) {
     const s = await getSession(id);
     if (s.payment_status !== "paid") return { ok: true, pending: true };
-    const { S } = await loadShop();
+    const mkt = s.metadata?.market || "";
+    const [{ S }, L] = await Promise.all([loadShop("id", await loadMarket(mkt).catch(() => null)), linksFor(mkt).catch(() => null)]);
     const credit = await ensureCredit(s, S);
     const { inserted, order } = await recordOrder(s, credit);
     // Laiškai - vieną kartą (užsakymą galėjo jau įrašyti padėkos puslapis; Stripe gali pakartoti webhook)
     const [row] = (await db(`orders?stripe_session=eq.${encodeURIComponent(s.id)}&select=id,mailed`)) || [];
     if (row && !row.mailed) {
       await db(`orders?id=eq.${row.id}`, { method: "PATCH", body: { mailed: true } });
-      const own = await sendMail({ to: env.ORDER_EMAIL_TO || S.company?.email, subject: `Užsakymas ${order.ref} - ${eurTxt(order.amount_total)}`, html: ownerMail(order, credit), idem: `vd-owner-${s.id}`, replyTo: order.email });
+      const own = await sendMail({ to: env.ORDER_EMAIL_TO || S.company?.email, subject: `Užsakymas ${order.ref} - ${eurTxt(order.amount_total, "lt", order.currency)}${order.market && order.market !== "eu" ? ` · ${order.market.toUpperCase()}` : ""}`, html: ownerMail(order, credit), idem: `vd-owner-${s.id}`, replyTo: order.email });
       const cust = !order.email || await sendMail({
           to: order.email,
           subject: tx(order.lang, "confirmSubject", { shop: S.shop || "Vaidore", ref: order.ref }),
-          html: customerMail(s, order, S, credit),
+          html: customerMail(s, order, S, credit, L),
           idem: `vd-confirm-${s.id}`,
           replyTo: S.company?.email
         });
@@ -963,11 +1038,12 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     const email = s.customer_details?.email;
     if (!email) return { ok: true, mailed: false };
     const lang = langOf(s.metadata?.lang);
-    const { S } = await loadShop();
+    const mkt = s.metadata?.market || "";
+    const [{ S }, L] = await Promise.all([loadShop("id", await loadMarket(mkt).catch(() => null)), linksFor(mkt).catch(() => null)]);
     const mailed = await sendMail({
       to: email,
       subject: tx(lang, "payFailedSubject", { shop: S.shop || "Vaidore" }),
-      html: wrapMail(`<p>${tx(lang, "hello")}!</p><p>${tx(lang, "payFailedBody")}</p>${btn(`${siteUrl()}/${pathFor(lang, "krepselis")}`, tx(lang, "toCart"))}${mailFoot(S, lang)}`, lang),
+      html: wrapMail(`<p>${tx(lang, "hello")}!</p><p>${tx(lang, "payFailedBody")}</p>${btn(linkTo(L, lang, "krepselis"), tx(lang, "toCart"))}${mailFoot(S, lang, L)}`, lang),
       idem: `vd-payfail-${s.id}`,
       replyTo: S.company?.email
     });
@@ -986,14 +1062,14 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     if (full && o.status !== "refunded") await db("rpc/vd_refund_order", { method: "POST", body: { order_id: o.id } });
     if (total <= before) return { ok: true, order: true, mailed: false };
     await db(`orders?id=eq.${o.id}`, { method: "PATCH", body: { amount_refunded: total, refunded_at: new Date().toISOString() } });
-    const { S } = await loadShop();
+    const [{ S }, L] = await Promise.all([loadShop("id", await loadMarket(o.market).catch(() => null)), linksFor(o.market).catch(() => null)]);
     const lang = langOf(o.lang);
-    const amount = eurTxt(total - before, lang);
+    const amount = eurTxt(total - before, lang, o.currency);
     const mailed = o.email
       ? await sendMail({
           to: o.email,
           subject: tx(lang, "refundSubject", { shop: S.shop || "Vaidore", amount, ref: o.ref }),
-          html: wrapMail(`<p>${tx(lang, "hello")}${o.name ? `, ${escHtml(o.name.split(" ")[0])}` : ""}!</p><p>${tx(lang, "refundBody", { amount, ref: o.ref })}${full ? ` ${tx(lang, "refundAll")}` : ""}</p>${mailFoot(S, lang)}`, lang),
+          html: wrapMail(`<p>${tx(lang, "hello")}${o.name ? `, ${escHtml(o.name.split(" ")[0])}` : ""}!</p><p>${tx(lang, "refundBody", { amount, ref: o.ref })}${full ? ` ${tx(lang, "refundAll")}` : ""}</p>${mailFoot(S, lang, L)}`, lang),
           idem: `vd-refund-${o.id}-${total}`,
           replyTo: S.company?.email
         })
@@ -1009,9 +1085,9 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     const { S } = await loadShop();
     await sendMail({
       to: env.ORDER_EMAIL_TO || S.company?.email,
-      subject: `Ginčas dėl mokėjimo${o ? ` - užsakymas ${o.ref}` : ""} (${eurTxt(dp.amount || 0)})`,
+      subject: `Ginčas dėl mokėjimo${o ? ` - užsakymas ${o.ref}` : ""} (${eurTxt(dp.amount || 0, "lt", dp.currency)})`,
       html: wrapMail(
-        `<h2 style="margin:0 0 8px">Pirkėjas užginčijo mokėjimą</h2><p>${o ? `Užsakymas <b>${o.ref}</b> · ${escHtml(o.name)} · ${escHtml(o.email)}<br />` : ""}Suma: <b>${eurTxt(dp.amount || 0)}</b> · priežastis: ${escHtml(dp.reason || "-")}${due ? ` · atsakyti iki <b>${due}</b>` : ""}</p><p>Įrodymus (siuntos nr., pristatymo patvirtinimą, susirašinėjimą) pateikite Stripe skydelyje: <a href="https://dashboard.stripe.com/${dp.livemode === false ? "test/" : ""}disputes/${escHtml(dp.id || "")}">atidaryti ginčą</a>.</p>`
+        `<h2 style="margin:0 0 8px">Pirkėjas užginčijo mokėjimą</h2><p>${o ? `Užsakymas <b>${o.ref}</b> · ${escHtml(o.name)} · ${escHtml(o.email)}<br />` : ""}Suma: <b>${eurTxt(dp.amount || 0, "lt", dp.currency)}</b> · priežastis: ${escHtml(dp.reason || "-")}${due ? ` · atsakyti iki <b>${due}</b>` : ""}</p><p>Įrodymus (siuntos nr., pristatymo patvirtinimą, susirašinėjimą) pateikite Stripe skydelyje: <a href="https://dashboard.stripe.com/${dp.livemode === false ? "test/" : ""}disputes/${escHtml(dp.id || "")}">atidaryti ginčą</a>.</p>`
       ),
       idem: `vd-dispute-${dp.id}`
     });
@@ -1038,7 +1114,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
             html: wrapMail(
               `<p>${tx(lang, "hello")}${o.name ? `, ${escHtml(o.name.split(" ")[0])}` : ""}!</p><p>${tx(lang, "shipBody", { ref: o.ref })}${tracking ? `. ${tx(lang, "tracking")}: <b>${escHtml(tracking)}</b>` : ""}.</p><p>${escHtml(
                 o.shipping?.locker ? `${tx(lang, "locker")}: ${o.shipping.locker}` : o.shipping?.address || ""
-              )}</p><p><a href="${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}" style="color:#000;font-weight:700">${tx(lang, "myOrders")}</a></p>`,
+              )}</p><p><a href="${linkTo(await linksFor(o.market).catch(() => null), lang, "paskyra/uzsakymai")}" style="color:#000;font-weight:700">${tx(lang, "myOrders")}</a></p>`,
               lang
             ),
             idem: `vd-ship-${o.id}-${tracking}`
@@ -1055,7 +1131,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
       // Laišką pirkėjui ir orders.amount_refunded tvarko webhook „charge.refunded“ (tas pats ir grąžinus Stripe skydelyje).
       const left = o.amount_total - (Number(o.amount_refunded) || 0);
       const amount = body.amount == null ? left : Math.round(Number(body.amount));
-      if (!(amount >= 1 && amount <= left)) return json(400, { error: `Suma - nuo 0,01 iki ${eurTxt(left)}` });
+      if (!(amount >= 1 && amount <= left)) return json(400, { error: `Suma - nuo 0,01 iki ${eurTxt(left, "lt", o.currency)}` });
       const partial = amount < left;
       const re = await stripe("refunds", {
         method: "POST",
@@ -1345,7 +1421,8 @@ ${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
     const code = promoCode(body?.code);
     if (!code || code.length < 3) return fail(400, lang, "code_invalid");
     const { promos } = await loadPromos();
-    const p = promos.find(x => x.code === code && promoLive(x, { codes: [code] }));
+    const market = /^[a-z]{2,8}$/.test(String(body?.market || "")) ? body.market : "";
+    const p = promos.find(x => x.code === code && promoLive(x, { codes: [code], market }));
     if (!p) return fail(404, lang, "code_invalid");
     const { used, limit, ...pub } = p;
     return json(200, { promo: pub });

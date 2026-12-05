@@ -37,6 +37,7 @@ function boot() {
   });
   route();
   document.documentElement.classList.add("ready");
+  bindMarket(); // v71: pasiūlymas pereiti į savo šalies parduotuvę, peržiūros juosta (43-market.js)
   // Duomenų bazė - po pirmo vaizdo (nestabdo puslapio)
   if (SB) {
     const later = window.requestIdleCallback || (fn => setTimeout(fn, 200));

@@ -31,7 +31,7 @@ const topbarCfg = () => SET.topbar || {};
 const noteItems = () => {
   const c = topbarCfg();
   const list = Array.isArray(c.items) ? c.items : autoNoteItems();
-  return list.filter(x => x && x.on !== false && String(x.text || "").trim());
+  return list.filter(x => x && x.on !== false && mkTimeOk(x) && String(x.text || "").trim()); // v71: nuo-iki
 };
 // Žinutė → HTML variantai (ilgas, trumpas); su nuoroda - visa žinutė paspaudžiama
 function noteMessages() {
@@ -444,7 +444,7 @@ ${grp("Vaidore", [a("apie-mus", t("nav.story")), a("atsiliepimai", t("pd.reviews
   }<li>${glyph("truck")}<span>${esc(nb(t("pd.dispatch", { d: dispatchText() })))} · ${t("ftr.freeFrom", { price: eurShort(freeFrom()) })}</span></li></ul></div>
 </div>
 <div class="ftrPay" aria-label="${t("ftr.payAria")}">${PAY_MARKS}</div>
-<div class="ftrBottom"><small>${companyLine()}</small><small class="ftrLegal">${a("salygos", t("ftr.terms"), false)}${a("privatumas", t("ftr.privacy"), false)}</small>${langFooterHTML()}</div>`;
+<div class="ftrBottom"><small>${companyLine()}</small><small class="ftrLegal">${a("salygos", t("ftr.terms"), false)}${a("privatumas", t("ftr.privacy"), false)}</small>${langFooterHTML()}${mkFooterHTML()}</div>`;
   syncFooterGroups();
 }
 // Kompiuteryje grupės visada atskleistos (stulpeliai), telefone - suskleistos, atsidaro paspaudus

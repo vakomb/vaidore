@@ -85,13 +85,12 @@ async function renderVitrina(main, param, seq) {
 async function renderHomeEditor(main, part, seq, back) {
   const title = HE_PARTS[part];
   main.innerHTML = pageHTML({ title, back, body: loading(5) });
-  const [rows, categories, scents] = await Promise.all([
-    sbRest("settings?select=data&id=eq.1"),
+  const [S, categories, scents] = await Promise.all([
+    loadSettings(),
     sbRest("categories?select=id,name,image,visible&order=sort.asc,name.asc"),
     sbRest("scents?select=id,name&order=name.asc").catch(() => [])
   ]);
   if (stale(seq)) return;
-  const S = rows?.[0]?.data || VD.SET;
   HE.part = part;
   HE.slides = clone(Array.isArray(S.slides) ? S.slides : VD.DEFAULT_SLIDES).map(s => ({ id: s.id || uid(), on: s.on !== false, ...s }));
   HE.tiles = clone(Array.isArray(S.tiles) ? S.tiles : VD.DEFAULT_TILES);
@@ -257,7 +256,7 @@ function slideRow(s, i) {
     title: `${i + 1}. ${esc(s.preset === "photo" ? s.title || "Nuotrauka" : r.title || "Be pavadinimo")}`,
     sub: `${esc(preset.name)} · ${
       s.preset === "photo" ? [s.image && "kompiuteriui", s.imageM && "telefonui"].filter(Boolean).join(" ir ") || "įkelkite nuotrauką" : s.image ? "nuotrauka" : "scena"
-    }${s.on === false ? " · paslėpta" : ""}`
+    }${whenSub(s)}${s.on === false ? " · paslėpta" : ""}`
   });
 }
 function imgZone(field, label, hint, src, focus) {
@@ -271,6 +270,13 @@ ${
 }
 </div>`;
 }
+// v71: rodymo laikas (nuo-iki, imtinai) - skaidrėms ir juostos žinutėms (parduotuvėje - mkTimeOk, market.js)
+const whenHTML = x =>
+  groupHTML(
+    `${fieldHTML("Rodyti nuo", `<input type="date" name="from" value="${esc(String(x.from || "").slice(0, 10))}" />`)}${fieldHTML("Rodyti iki", `<input type="date" name="to" value="${esc(String(x.to || "").slice(0, 10))}" />`)}`,
+    { head: "Rodymo laikas", foot: "Tuščia - rodoma visada. Pasibaigus - paslepiama pati, be atnaujinimo." }
+  );
+const whenSub = x => (x.from || x.to ? ` · ${x.from ? fmtDate(x.from) : "…"} - ${x.to ? fmtDate(x.to) : "…"}` : "");
 const itemActs = (dup = true, del = "Ištrinti") =>
   `<div class="ig">${dup ? `<button class="axRow" type="button" data-he-dup><span class="axRowTxt"><b class="axLink">Kopijuoti</b></span></button>` : ""}<button class="axRow danger" type="button" data-he-del><span class="axRowTxt"><b>${del}</b></span></button></div>`;
 const linkField = (cur, empty, custom, ph = "kvepalai?seima=gurmaniski") =>
@@ -287,6 +293,7 @@ function photoSlideFormHTML(s) {
 ${groupHTML(`${linkField(s.href, "Be nuorodos", custom)}${fieldHTML("Aprašymas", `<input name="title" maxlength="80" value="${esc(s.title || "")}" placeholder="Žiemos kolekcija - Ventor" />`)}`, {
   foot: "Aprašymas nerodomas - skaitytuvams ir šiam sąrašui."
 })}
+${whenHTML(s)}
 ${itemActs()}
 </div>`;
 }
@@ -322,6 +329,7 @@ ${groupHTML(
   )}${fld("cta", "Mygtukas", d.cta, 30)}${linkField(s.href, "Pagal šabloną", custom)}`,
   { head: "Tekstai", foot: "Tuščias laukas - šablono tekstas (rodomas pilkai). Kelios teksto eilutės - teiginiai su linijomis." }
 )}
+${whenHTML(s)}
 ${itemActs()}
 </div>`;
 }
@@ -551,6 +559,11 @@ function bindHomeEditor(main) {
       x.href = t.value === "__custom" ? $("input", custom).value.trim() || "" : t.value;
       if (!custom.hidden) $("input", custom).focus();
       return changed({ slide: it.i });
+    }
+    if (t.name === "from" || t.name === "to") {
+      if (t.value) x[t.name] = t.value;
+      else delete x[t.name];
+      return changed({ repaint: "slides", slide: it.i });
     }
     if (t.name === "scene" || t.name === "product") {
       if (t.value) x[t.name] = t.value;

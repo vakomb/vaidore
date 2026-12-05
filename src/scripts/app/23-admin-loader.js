@@ -56,6 +56,8 @@ window.VD = {
   },
   GENDER_NAME, CONC_NAME, LEVEL, LASTS, ORDER_STATUS, statusPill, FAMILY_LOOK, SAMPLE_ML, BOTTLE_ML, TYPES,
   catalogFromDb, fetchCatalog,
+  // v71: rinkos (market.js) - administravimo „Rinkos“ (22-markets.js)
+  mkNorm, mkAuto, mkSizes, mkRound, mkTimeOk, MK_CONTENT_KEYS, MK_ROUNDS,
   // Nuolaidos (v40, 33-promo.js + promo.js): tas pats aprašymas, kurį mato pirkėjas
   normPromo, promoDesc, promoLabel: p => promoLabel(p), promoCode: v => promoCode(v),
   // Pradžios puslapio redaktorius (admin/pradzia): šablonai, numatytieji, scenos, nuotraukos

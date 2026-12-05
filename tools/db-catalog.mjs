@@ -36,6 +36,10 @@ export async function dbCatalog(sb, fallback) {
     ...(p.mood_line ? { moodLine: p.mood_line } : {})
   });
   try {
+    // v71: rinkos (markets, market_products, price_low30) - nebūtinos: be migracijos - src/data/markets.json
+    // v71: nuolaidos su rinkomis (promotions.markets); be stulpelio - be jo
+    const PROMO_COLS = "id,on,kind,name,label,code,min_total,starts_at,ends_at,usage_limit,used,stack,sort,rule,i18n";
+    const [markets, marketProducts, low30] = await Promise.all([optional("markets?select=*&order=sort.asc"), optional("market_products?select=market,product_id,hidden,prices"), optional("price_low30?select=market,product_id,ml,low")]);
     const [products, families, categories, links, settings, reviews, scents, notes, promos] = await Promise.all([
       get("products?select=*&order=rank.asc"),
       get("families?select=*&order=sort.asc"),
@@ -46,7 +50,7 @@ export async function dbCatalog(sb, fallback) {
       optional("scents?select=*"),
       optional("note_media?select=name,image"),
       // v40: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
-      optional("promotions?select=id,on,kind,name,label,code,min_total,starts_at,ends_at,usage_limit,used,stack,sort,rule,i18n&on=eq.true&order=sort.asc")
+      get(`promotions?select=${PROMO_COLS},markets&on=eq.true&order=sort.asc`).catch(() => optional(`promotions?select=${PROMO_COLS}&on=eq.true&order=sort.asc`))
     ]);
     if (!products.length) return null;
     const catsOf = new Map();
@@ -61,7 +65,8 @@ export async function dbCatalog(sb, fallback) {
       // v36: visi bendri kvapai (pavadinimas - kvapo rinkiniams, 31-discover.js) + nuotaikos juosta, jei įkelta
       scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
       noteMedia: notes.filter(n => n.name && n.image).map(n => ({ name: n.name, image: n.image })),
-      promos: promos.map(r => ({ id: r.id, kind: r.kind, on: r.on !== false, code: r.code || "", name: r.name || "", label: r.label || "", min_total: Number(r.min_total) || 0, starts_at: r.starts_at || null, ends_at: r.ends_at || null, usage_limit: r.usage_limit ?? null, used: r.used || 0, stack: !!r.stack, sort: r.sort || 0, rule: r.rule || {}, i18n: r.i18n || {} })),
+      promos: promos.map(r => ({ id: r.id, kind: r.kind, on: r.on !== false, code: r.code || "", name: r.name || "", label: r.label || "", min_total: Number(r.min_total) || 0, starts_at: r.starts_at || null, ends_at: r.ends_at || null, usage_limit: r.usage_limit ?? null, used: r.used || 0, stack: !!r.stack, sort: r.sort || 0, rule: r.rule || {}, i18n: r.i18n || {}, ...(r.markets?.length ? { markets: r.markets } : {}) })),
+      ...(markets.length ? { markets: { list: markets, products: marketProducts, low: low30 } } : {}),
       products: products.map(p => ({
         id: p.id,
         name: p.name,

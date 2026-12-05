@@ -35,7 +35,7 @@ function findData() {
     out.push({
       group: "Užsakymai",
       title: `${o.ref || o.id} · ${o.name || o.email || "-"}`,
-      sub: `${fmtDateTime(o.created_at)} · ${centsEur(o.amount_total)}`,
+      sub: `${fmtDateTime(o.created_at)} · ${centsEur(o.amount_total, o.currency)}`,
       value: statusPill(o.status),
       href: `admin/uzsakymai/${o.ref || o.id}`,
       ico: "box",

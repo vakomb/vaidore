@@ -5,7 +5,11 @@
 const LANG_KEY = "vaidore_lang_v1"; // naujas raktas (v33); senieji localStorage raktai nekeičiami
 const LANG_COOKIE = "vaidore_lang"; // funkcinis slapukas: jį perskaito serveris (Vercel), kad pasirinkta kalba nebūtų keičiama
 // Perjungiklis matomas anglų puslapyje visada, lietuviškame - kai angliška versija paskelbta (src/i18n/config.json „enPublic“)
-const langSwitchOn = () => LANG === "en" || EN_PUBLIC;
+// v71: tik rinkoje įjungtos kalbos (administravime Rinkos → Bendra → Kalbos); viena kalba - perjungiklio nėra
+const LANGS_ON = ["lt", "en"].filter(l => MARKET.locales.includes(l));
+const langSwitchOn = () => LANGS_ON.length > 1 && (LANG === "en" || EN_PUBLIC);
+// v71: adresai keičiami ties riba, kai rinkos ir kalbos adresai skiriasi nuo vidinių (lietuviškų, be priešdėlio)
+const MAP_URLS = !(LANG === "lt" && MK_DEF === "lt");
 // 404.html - viena abiem kalboms: <html lang> pagal adresą
 if (document.documentElement.lang !== LANG) document.documentElement.lang = LANG;
 
@@ -20,8 +24,8 @@ function rememberLang(lang) {
 
 // Vidinė santykinė nuoroda → anglų versijos (tik anglų puslapyje). Išorinės, absoliučios, inkarai, mailto / tel - nekeičiamos.
 function localHref(v) {
-  if (LANG !== "en" || v == null || /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#|\?)/i.test(v) || L10N.isEn(v)) return v;
-  return L10N.enRel(v);
+  if (!MAP_URLS || v == null || /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#|\?)/i.test(v)) return v;
+  return urlRel(v);
 }
 function localizeEl(el) {
   if (el.hasAttribute("data-lang-link")) return;
@@ -31,11 +35,11 @@ function localizeEl(el) {
   if (nv !== v) el.setAttribute(attr, nv);
 }
 function localizeLinks(root = document) {
-  if (LANG !== "en" || !root.querySelectorAll) return;
+  if (!MAP_URLS || !root.querySelectorAll) return;
   if (root.matches?.("a[href], form[action]")) localizeEl(root);
   root.querySelectorAll("a[href], form[action]").forEach(localizeEl);
 }
-if (LANG === "en") {
+if (MAP_URLS) {
   localizeLinks(document);
   new MutationObserver(muts => {
     for (const m of muts) {
@@ -47,8 +51,7 @@ if (LANG === "en") {
 
 // Perjungiklio nuorodos - tas pats puslapis kita kalba (su filtrais ir inkaru); dabartinė pažymima aria-current
 function langLinksHTML(cls = "") {
-  return ["lt", "en"]
-    .map(
+  return LANGS_ON.map(
       l =>
         `<a class="${cls}" href="${esc(altUrl(l))}" data-lang-link="${l}" hreflang="${l}" lang="${l}" title="${esc(t(`lang.${l}`))}"${
           l === LANG ? ' aria-current="true"' : ""
@@ -114,7 +117,7 @@ document.addEventListener("click", e => {
 // Robotams - ne (abi versijos indeksuojamos, hreflang).
 (function autoLang() {
   try {
-    if (LANG !== "lt" || pathRel() !== "" || !EN_PUBLIC) return;
+    if (MARKET.code || LANG !== "lt" || pathRel() !== "" || !EN_PUBLIC) return; // v71: rinkose kalba - tik pasirinkus pačiam
     if (/(?:^|; )vaidore_lang=/.test(document.cookie) || store.get(LANG_KEY, null) || sessionStorage.getItem("vaidore_auto_lang")) return;
     if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)) return;
     const langs = (navigator.languages || [navigator.language || ""]).map(l => String(l).toLowerCase());

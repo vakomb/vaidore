@@ -193,6 +193,11 @@
   --ax-chart: #111111;
   --ax-chart-soft: #d9d9de;
   --ax-chart-today: #b8913f;
+  /* v71: rinkos - juodraštis (auksas), išjungta (pilka) */
+  --ax-mk-draft: #8a6a1f; /* ant --ax-mk-draft-bg - 5,2:1 */
+  --ax-mk-draft-bg: #f8f1de;
+  --ax-mk-ok: #1f7a37;
+  --ax-mk-ok-bg: #e7f5eb;
   /* v62: katalogas - žymėjimas (kaip iOS, prekės ženklo juoda) ir masinis redagavimas (lentelė, pakeisti langeliai) */
   --ax-chip: #ffffff;
   --ax-chip-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(15, 23, 42, 0.06);
@@ -341,4 +346,12 @@
   /* Jost - geometrinis šriftas (SIL OFL, src/public/fonts), kol įsikelia - sistemos šriftas */
   --font: "Jost", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --track: 0.04em; /* bendras raidžių tarpas (Jost - oriau su šiek tiek erdvės) */
+
+  /* v71: rinkos - pasiūlymas pereiti į savo šalies parduotuvę (43-market.js), peržiūros juosta */
+  --mk-card-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 18px 44px -14px rgba(0, 0, 0, 0.32), 0 3px 10px rgba(0, 0, 0, 0.06);
+  --mk-card-w: 380px;
+  --mk-ease: cubic-bezier(0.32, 0.72, 0, 1); /* iOS lapo kreivė */
+  --mk-pv-bg: rgba(17, 17, 17, 0.92);
+  --mk-pv-dot: #d4af37; /* auksas - kaip satino linijos */
+  --mk-pv-line: rgba(255, 255, 255, 0.35);
 }

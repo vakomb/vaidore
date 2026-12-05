@@ -10,14 +10,14 @@ async function renderOverview(main, _param, seq) {
   main.innerHTML = pageHTML({ title: "Šiandien", sub: esc(dateTxt), actions, body: top0 + loading(4) });
   hydrateIcons(main);
   const [orders, products, reviews, restock] = await Promise.all([
-    sbRest(`orders?select=id,ref,status,amount_total,created_at,items,name&created_at=gte.${daysAgo(30)}&order=created_at.desc`),
+    sbRest(`orders?select=id,ref,status,amount_total,currency,market,created_at,items,name&created_at=gte.${daysAgo(30)}&order=created_at.desc`),
     sbRest("products?select=id,name,stock,visible,look,images&order=rank.asc"),
     sbRest("reviews?select=id&status=eq.pending"),
     sbRest("restock_requests?select=id,product_id&notified=eq.false")
   ]);
   if (stale(seq)) return;
   const paid = orders.filter(o => PAID.includes(o.status));
-  const sum = from => paid.filter(o => new Date(o.created_at) >= from).reduce((s, o) => s + o.amount_total, 0);
+  const sum = from => paid.filter(o => new Date(o.created_at) >= from).reduce((s, o) => s + mkEurCents(o), 0);
   today.setHours(0, 0, 0, 0);
   const d7 = new Date(Date.now() - 7 * 864e5);
   const waiting = orders.filter(o => o.status === "paid" || o.status === "packed");
@@ -69,7 +69,7 @@ ${
       ? orders
           .slice(0, 5)
           .map(o =>
-            navRow({ href: `admin/uzsakymai/${o.ref}`, title: `${esc(o.ref)} · ${esc(o.name || "-")}`, sub: fmtDateTime(o.created_at), value: `${statusPill(o.status)}<b class="money">${centsEur(o.amount_total)}</b>` })
+            navRow({ href: `admin/uzsakymai/${o.ref}`, title: `${esc(o.ref)} · ${esc(o.name || "-")}`, sub: fmtDateTime(o.created_at), value: `${statusPill(o.status)}<b class="money">${centsEur(o.amount_total, o.currency)}</b>${mkTagHTML(o)}` })
           )
           .join("")
       : `<p class="axRowNote">Kai pirkėjas apmokės, užsakymas atsiras čia.</p>`,
@@ -111,7 +111,7 @@ function salesChartHTML(paid) {
       const t = new Date(o.created_at);
       return t >= from && t < to;
     });
-    days.push({ from, sum: list.reduce((s, o) => s + o.amount_total, 0), n: list.length });
+    days.push({ from, sum: list.reduce((s, o) => s + mkEurCents(o), 0), n: list.length });
   }
   const max = Math.max(...days.map(d => d.sum), 1);
   const total = days.reduce((s, d) => s + d.sum, 0);

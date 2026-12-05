@@ -72,7 +72,8 @@ const promoNorm = r => VD.normPromo({ ...r, used: r.used || 0 });
 async function loadPromos(force = false) {
   if (!force && promoState.rows.length && Date.now() - promoState.at < 30000) return promoState.rows;
   try {
-    promoState.rows = (await sbRest("promotions?select=*&order=sort.asc,created_at.asc")) || [];
+    const [rows] = await Promise.all([sbRest("promotions?select=*&order=sort.asc,created_at.asc"), mkLoadAll().catch(() => null)]);
+    promoState.rows = rows || [];
     promoState.missing = false;
   } catch (err) {
     if (!/promotions|does not exist|schema cache|404/i.test(String(err?.message || err))) throw err;
@@ -209,6 +210,8 @@ async function renderPromoEdit(box, id, seq, tpl = "") {
     const t = PROMO_TPL.find(y => y.id === tpl) || PROMO_TPL[3];
     x = { ...PR_NEW(), ...JSON.parse(JSON.stringify(t.row)) };
     if (x.code && promoState.rows.some(r => (r.code || "").toUpperCase() === x.code)) x.code = "";
+    // v71: nauja nuolaida iš rinkos ekrano - tik tai rinkai
+    if (mkCode() && mkOf(mkCode())) x.markets = [mkCode()];
   } else {
     const rows = await sbRest(`promotions?select=*&id=eq.${encodeURIComponent(id)}`).catch(() => null);
     if (stale(seq)) return;
@@ -466,10 +469,12 @@ ${groupHTML(
   )}${fieldHTML("Pradžia", `<input type="datetime-local" name="starts_at" value="${esc(toLocalInput(d.starts_at))}" />`)}${fieldHTML(
     "Pabaiga",
     `<input type="datetime-local" name="ends_at" value="${esc(toLocalInput(d.ends_at))}" />`
-  )}${prNum("usage_limit", "Panaudojimų riba", d.usage_limit ?? "", { unit: "k.", ph: "Neribota", mode: "numeric" })}${prSwitch("stack", "Sumuojama su kitomis", !!d.stack)}`,
+  )}${prNum("usage_limit", "Panaudojimų riba", d.usage_limit ?? "", { unit: "k.", ph: "Neribota", mode: "numeric" })}${prSwitch("stack", "Sumuojama su kitomis", !!d.stack)}${
+    MKX.ok && MKX.list.length > 1 ? chipsRow("Rinkos", MKX.list.map(m => chipCheck("p_mk", m.code, (d.markets || []).includes(m.code), `${m.name} · ${m.domain}`)).join("")) : ""
+  }`,
   {
     head: "Sąlygos",
-    foot: "Su kodu nuolaida galioja tik jį įvedus krepšelyje. Kiekvienai prekei taikoma viena naudingiausia nuolaida; „Sumuojama“ - taikoma papildomai (pvz. kodas). Riba - apmokėtų užsakymų skaičius."
+    foot: "Rinkos - nepažymėta nė viena, galioja visose. Su kodu nuolaida galioja tik jį įvedus krepšelyje. Kiekvienai prekei taikoma viena naudingiausia nuolaida; „Sumuojama“ - taikoma papildomai (pvz. kodas). Riba - apmokėtų užsakymų skaičius."
   }
 )}
 ${
@@ -498,6 +503,7 @@ function readPromo(form, ed) {
   if (f.ends_at) d.ends_at = fromLocalInput(val("ends_at"));
   if (f.usage_limit) d.usage_limit = val("usage_limit").trim() === "" ? null : Math.max(0, Math.round(num(val("usage_limit")) || 0));
   if (f.stack) d.stack = f.stack.checked;
+  if (has("p_mk")) d.markets = chips("p_mk");
   const r = (d.rule = { ...(d.rule || {}) });
   if (f.r_group) r.group = f.r_group.checked ? "scent" : "";
   if (r.group === "scent") r.distinct = "product";
@@ -547,6 +553,7 @@ function promoRowOut(d) {
     ends_at: d.ends_at || null,
     usage_limit: d.usage_limit ?? null,
     stack: !!d.stack,
+    ...(MKX.ok && Array.isArray(d.markets) ? { markets: d.markets } : {}),
     rule: keep || {},
     i18n
   };

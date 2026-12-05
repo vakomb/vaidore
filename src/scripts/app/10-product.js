@@ -77,7 +77,10 @@ function priceBlockHTML(p, ml) {
   const was = wasOf(p, ml);
   const now = priceOf(p, ml);
   const pct = was ? Math.round((1 - now / was) * 100) : 0;
-  return `${was ? `<span class="pdWas"><s class="money" data-buy-was aria-label="${esc(t("pd.wasPrice", { price: eur(was) }))}">${eur(was)}</s>${pct > 0 ? `<span class="pdOff">-${pct}\u00a0%</span>` : ""}</span>` : ""}<span class="pdNow"><b class="money${was ? " sale" : ""}" data-buy-price>${eur(now)}</b><span class="pdVat">${t("pd.vat")}</span></span>`;
+  // v71: Omnibus - mažiausia kaina per 30 d. šioje rinkoje (price_low30), rodoma prie akcijos
+  const low = was ? p.sizes.find(x => x.ml === ml)?.low : 0;
+  const lowHTML = low > 0 ? `<span class="pdLow">${esc(t("pd.low30", { price: eur(low) }))}</span>` : "";
+  return `${was ? `<span class="pdWas"><s class="money" data-buy-was aria-label="${esc(t("pd.wasPrice", { price: eur(was) }))}">${eur(was)}</s>${pct > 0 ? `<span class="pdOff">-${pct}\u00a0%</span>` : ""}</span>` : ""}<span class="pdNow"><b class="money${was ? " sale" : ""}" data-buy-price>${eur(now)}</b><span class="pdVat">${t(MARKET.incl ? "pd.vat" : "pd.vatEx")}</span></span>${lowHTML}`;
 }
 // „Jums gali patikti“ (v48): atsitiktinės visų kategorijų prekės (be šios, turimos; su nuotrauka - jei jų užtenka)
 const SIMILAR_N = 24;

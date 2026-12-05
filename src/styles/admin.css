@@ -5220,3 +5220,60 @@ button.axRow:active {
   font-size: 15px;
   background: var(--ax-card);
 }
+
+/* ── v71: Rinkos ─────────────────────────────────── */
+.mkBar { display: grid; gap: 10px; margin-top: 12px; }
+.mkSeg > a { text-decoration: none; }
+.mkBarRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: var(--ax-r); background: var(--ax-card); box-shadow: var(--ax-shadow); }
+.mkBarDom { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; min-width: 0; }
+.mkBarDom svg { width: 18px; height: 18px; flex: none; }
+.mkBarDom span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkBarActs { display: inline-flex; gap: 8px; margin-left: auto; }
+.mkState { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ax-mk-ok); background: var(--ax-mk-ok-bg); white-space: nowrap; }
+.mkState.draft { color: var(--ax-mk-draft); background: var(--ax-mk-draft-bg); }
+.mkState.off { color: var(--ax-gray); background: var(--ax-fill); }
+.mkBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--ax-fill); text-decoration: none; cursor: pointer; }
+.mkBtn svg { width: 16px; height: 16px; }
+.mkBtn.primary { color: #fff; background: var(--ax-ic-black); }
+.mkBtn:active { transform: scale(0.97); }
+.mkCode { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #fff; background: var(--ax-ic-black); box-shadow: inset 0 -2px 0 var(--ax-side-line); }
+.mkDot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--ax-ic-gold); vertical-align: middle; }
+.mkHero { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; padding: 14px 16px; border-radius: var(--ax-r); background: var(--ax-card); box-shadow: var(--ax-shadow); }
+.mkHero .mkCode { width: 48px; height: 48px; font-size: 15px; border-radius: 13px; }
+.mkHero b { display: block; font-size: 16px; }
+.mkHero small { display: block; margin-top: 2px; font-size: 13px; color: var(--ax-gray); }
+.mkTag { display: inline-flex; align-items: center; min-height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--ax-gray); background: var(--ax-fill); }
+#ordersMk { margin-top: 8px; }
+#ordersMk[hidden] { display: none; }
+.mkL { display: block; }
+.mkLHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.mkLHead > span:first-child { font-size: 15px; }
+.mkLTabs { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--ax-fill); }
+.mkLTabs button { position: relative; min-width: 40px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ax-gray); background: transparent; cursor: pointer; }
+.mkLTabs button[aria-selected="true"] { color: var(--ink); background: var(--ax-card); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.mkLTabs button i { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ax-ic-orange); }
+.mkL input, .mkL textarea { width: 100%; }
+.mkCc { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.mkProds { display: grid; gap: 10px; }
+.mkProd { padding: 10px 12px; border-radius: var(--ax-r); background: var(--ax-card); box-shadow: var(--ax-shadow); }
+.mkProd.off { opacity: 0.55; }
+.mkProd[hidden] { display: none; }
+.mkProdHead { display: flex; align-items: center; gap: 12px; }
+.mkProdHead .admThumb { width: 44px; height: 44px; flex: none; }
+.mkProdHead .axRowTxt { flex: 1; min-width: 0; }
+.mkProdOn { flex: none; }
+.mkProdSizes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mkProdSizes:empty { display: none; }
+.mkPrice { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 10px; background: var(--ax-fill); font-size: 13px; color: var(--ax-gray); }
+.mkPrice input { width: 78px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 7px; font: inherit; font-size: 15px; text-align: right; color: var(--ink); background: var(--ax-card); }
+.mkPrice i { font-style: normal; padding-right: 6px; }
+.mkOgs { display: grid; gap: 1px; }
+.mkOg { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.mkOg > span { flex: 1; font-size: 15px; }
+.mkOg img, .mkOg > i { width: 96px; aspect-ratio: 1200 / 630; border-radius: 8px; object-fit: cover; background: var(--ax-fill); display: inline-flex; align-items: center; justify-content: center; }
+@media (min-width: 1024px) {
+  .mkBar { grid-template-columns: auto 1fr; align-items: center; }
+  .mkBar[data-mk-noseg] { grid-template-columns: 1fr; }
+  .mkSeg { width: auto; }
+  .mkProds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

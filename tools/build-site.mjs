@@ -27,7 +27,8 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { buildApp, buildAdmin, appJs } from "./build.mjs";
 import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
-import { EN_PUBLIC, routeFor, t as tr } from "./i18n.mjs";
+import { EN_PUBLIC, L10N, routeFor as routeForFile, t as tr } from "./i18n.mjs";
+import { mkNorm, mkCatalog, mkTimeOk } from "../supabase/functions/_shared/market.js";
 import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
 import { buildImages, pruneImages } from "./img-build.mjs";
 
@@ -318,6 +319,92 @@ async function lpexpress() {
 }
 const lpLockers = await lpexpress();
 
+// ── v71: rinkos (markets) - kiekvienai rinkai atskiras puslapių medis site/_m/<rinka>/ (middleware.js parenka pagal domeną).
+// Failų išdėstymas medyje - kaip anksčiau (LT - šaknyje, EN - en/…), viešas adresas - pagal rinkos numatytąją kalbą
+// (L10N.pubRel: vaidore.com/candles/x, vaidore.com/lt/zvakes/x, vaidore.lt/en/candles/x). Katalogas, nuotraukos, programėlė -
+// bendri; rinkai - nustatymai (content), kainos, prekių matomumas, nuolaidos (supabase/functions/_shared/market.js).
+// MARKETS_FILE=kelias - rinkos iš failo (testai; be duomenų bazės), numatyta src/data/markets.json
+const MK_FILE = JSON.parse(fs.readFileSync(process.env.MARKETS_FILE ? path.resolve(process.env.MARKETS_FILE) : path.join(src, "data", "markets.json"), "utf8"));
+const MK_DB = catalog.markets || null;
+const MK_RAW = MK_DB?.list?.length ? MK_DB.list : MK_FILE;
+const MARKETS = MK_RAW.map(mkNorm).filter(Boolean).sort((a, b) => a.sort - b.sort);
+if (!MARKETS.length) throw new Error("Nėra nė vienos rinkos (markets)");
+// Pagrindinė rinka: x-default, šaknies 404.html, nežinomas domenas (Vercel peržiūra) - EU (vaidore.com)
+const MAIN = (MARKETS.find(m => m.code === "eu" && m.active) || MARKETS.find(m => m.active) || MARKETS[0]).code;
+const mkRawOf = code => MK_RAW.find(r => r.code === code);
+const mkDataOf = code => ({
+  market: mkRawOf(code),
+  products: (MK_DB?.products || []).filter(r => r.market === code),
+  low: (MK_DB?.low || []).filter(r => r.market === code).map(({ product_id, ml, low }) => ({ product_id, ml, low }))
+});
+const RAW_CAT = (() => {
+  const c = { ...catalog };
+  delete c.markets;
+  return c;
+})();
+const MCAT = Object.fromEntries(MARKETS.map(m => [m.code, plainDeep(mkCatalog(structuredClone(RAW_CAT), mkDataOf(m.code)))]));
+const mkSite = m => (m.code === MAIN && process.env.SITE_URL ? process.env.SITE_URL : `https://${m.domain}`).replace(/\/$/, "");
+const mkLangs = m => m.locales.filter(l => l === "lt" || l === "en");
+// hreflang: rinka su šalimi (region) - kalba-šalis (lt-LT, en-GB), kelių šalių rinka - tik kalba (en, lt)
+const mkHreflang = (m, lang) => (m.region ? `${lang}-${m.region}` : lang);
+// Programėlei (window.VAIDORE_MARKET): rinka ir kitų rinkų domenai (pasiūlymo juosta, kalbų / rinkų nuorodos)
+const mkPublic = m => ({
+  code: m.code,
+  name: m.name,
+  domain: m.domain,
+  locale: m.locale,
+  locales: mkLangs(m),
+  currency: m.currency,
+  countries: m.countries,
+  vat: m.vat,
+  incl: m.incl,
+  active: m.active,
+  main: MAIN,
+  markets: MARKETS.map(x => ({ code: x.code, name: x.name, domain: x.domain, locale: x.locale, countries: x.countries, active: x.active }))
+});
+// Ar adresas yra rinkoje (paslėpta prekė, tipas be prekių - ne): hreflang tik į esamus puslapius
+const mkRoutes = Object.fromEntries(
+  MARKETS.map(m => {
+    const vis = MCAT[m.code].products.filter(p => p.visible !== false);
+    return [m.code, { ids: new Set(vis.map(p => p.id)), types: new Set(vis.map(p => p.type || "kvepalai")) }];
+  })
+);
+function mkHas(m, route) {
+  const r = String(route || "").replace(/[?#].*$/, "");
+  const R = mkRoutes[m.code];
+  const pm = r.match(/^([a-z-]+)\/([a-z0-9-]+)$/);
+  if (pm && TYPE_IDS.has(pm[1])) return R.ids.has(pm[2]);
+  if (TYPE_IDS.has(r)) return R.types.has(r);
+  return true;
+}
+const TYPE_IDS = new Set(["kvepalai", "difuzoriai", "zvakes", "aliejai", "elektriniai-difuzoriai", "purskikliai", "automobiliu-kvapai", "vaskai", "aromalempos"]);
+// Visų (aktyvių) rinkų ir kalbų variantai tam pačiam puslapiui: [{ hreflang, href }] + x-default (pagrindinė rinka)
+function mkAlts(cur, route, { langs = null } = {}) {
+  const out = [];
+  for (const m of MARKETS) {
+    if (!(m.active || m.code === cur.code) || !mkHas(m, route)) continue;
+    for (const l of mkLangs(m)) if (!langs || langs.includes(l)) out.push({ hreflang: mkHreflang(m, l), href: `${mkSite(m)}/${L10N.pubRel(route, l, m.locale)}`.replace(/\/$/, "") || mkSite(m) });
+  }
+  const main = MARKETS.find(m => m.code === MAIN);
+  if (out.length > 1 && main && mkHas(main, route)) out.push({ hreflang: "x-default", href: `${mkSite(main)}/${L10N.pubRel(route, main.locale, main.locale)}`.replace(/\/$/, "") });
+  return out.length > 1 ? out : [];
+}
+const MK_DATA_SRC = {};
+// MK_FLAT=lt - viena rinka tiesiai į site/ (GitHub Pages: be middleware, adresai kaip anksčiau); kitaip - visos rinkos site/_m/<rinka>/
+const MK_FLAT = process.env.MK_FLAT ? (MARKETS.find(m => m.code === process.env.MK_FLAT) || MARKETS.find(m => m.code === MAIN)).code : "";
+
+async function buildMarket(M) {
+const catalog = MCAT[M.code];
+const S = catalog.settings;
+const SITE = mkSite(M);
+const mdir = MK_FLAT ? site : path.join(site, "_m", M.code);
+const MK_LANGS = mkLangs(M);
+const MK_NOINDEX = NOINDEX || !M.active;
+const routeFor = (lang, route) => L10N.pubRel(route, lang, M.locale);
+const fileFor = (lang, route) => routeForFile(lang, route);
+const EMBED = { ...RAW_CAT, market: mkDataOf(M.code) };
+const MONEY = Object.fromEntries(["lt", "en"].map(l => [l, new Intl.NumberFormat(l === "en" ? "en-GB" : "lt-LT", { style: "currency", currency: M.currency })]));
+const fmtMoney = (lang, n) => MONEY[lang].format(Math.round(Number(n || 0) * 100) / 100).replace(/[\u2012-\u2015\u2212]/g, "-");
 // 2. Matavimas be slapukų (settings.analytics)
 const A = S.analytics || {};
 const analyticsHead = [
@@ -328,7 +415,7 @@ const analyticsHead = [
 ]
   .filter(Boolean)
   .join("\n    ");
-const robotsMeta = NOINDEX ? `<meta name="robots" content="noindex" />` : "";
+const robotsMeta = MK_NOINDEX ? `<meta name="robots" content="noindex" />` : "";
 
 // 3. Programėlės puslapiai
 const CONC = { EDT: "Eau de Toilette", EDP: "Eau de Parfum", Parfum: "Parfum", Extrait: "Extrait de Parfum" };
@@ -340,31 +427,40 @@ const sitemap = [];
 // v33: kiekvienas puslapis - dviem kalbomis: LT (kaip iki šiol) ir EN (en/…, angliški adresai - src/i18n/routes.json).
 // Kol angliška versija neparengta (src/i18n/config.json „enPublic“: false) - EN puslapiai noindex, be hreflang ir sitemap.
 const OG_LOCALE = { lt: "lt_LT", en: "en_GB" };
-const urlOf = route => `${SITE}/${route}`;
-const enFile = (file, route) => {
-  const r = routeFor("en", route);
+const urlOf = route => `${SITE}/${route}`.replace(/\/$/, "");
+// Failas medyje (vidinis išdėstymas: LT - šaknyje, EN - en/…) kalbai lang
+const langFile = (lang, file, route) => {
+  if (lang === "lt") return file;
+  const r = fileFor("en", route);
   return r === route ? null : file.endsWith("index.html") ? `${r}/index.html` : `${r}.html`;
 };
 // v33f: puslapio duomenys kiekvienai kalbai - mk(kalba, katalogas kalba, tekstai) arba vienas objektas abiem kalboms
+// v71: kalbos - rinkos (M.locales); 404.html - viena visoms kalboms (programėlė kalbą pasirenka pagal adresą)
 function page(file, mk) {
   const opts = lang => (typeof mk === "function" ? mk(lang, CAT[lang], TX[lang]) : mk);
-  const o = opts("lt");
-  const html = pageLang(file, o, "lt");
-  // Administravimas - tik lietuviškai; 404.html - viena abiem kalboms (programėlė kalbą pasirenka pagal adresą)
-  const ef = o.route != null && enFile(file, o.route);
-  if (ef) pageLang(ef, opts("en"), "en");
+  let html = "";
+  for (const lang of file === "404.html" ? ["lt"] : MK_LANGS) {
+    const o = opts(lang);
+    const f = o.route == null ? file : langFile(lang, file, o.route);
+    if (!f) continue;
+    const h = pageLang(f, o, lang);
+    html ||= h;
+  }
   return html;
 }
 // v38 (SEO): ssr - puslapio turinys statiniame HTML (antraštė, tekstas, prekės, nuorodos), kad jį matytų ir paieškos
 // sistemos bei AI robotai, nevykdantys JavaScript (Bing, ChatGPT, Perplexity, socialiniai tinklai). Programėlė jį paslepia
 // iškart (<html class="js">, 02-base.css) ir pašalina paleidimo metu (99-boot.js) - lankytojas mato tą patį turinį, nupieštą
 // programėlės. crumbs - [[pavadinimas, maršrutas], …] → naršymo kelias ir BreadcrumbList; images, lastmod - sitemap.xml.
+// v71: hreflang - visų aktyvių rinkų ir kalbų variantai (mkAlts: lt-LT → vaidore.lt, en-GB → vaidore.co.uk, en → vaidore.com)
 function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, type = "website", noindex = false, extra = [], ssr = null, crumbs = null, images = [], lastmod = "", preload = [] }, lang) {
   const lr = route != null ? routeFor(lang, route) : null;
-  const canonical = lr != null ? urlOf(lr) : null;
+  const canonical = lr != null ? urlOf(lr) || SITE : null;
   const hidden = lang === "en" && !EN_PUBLIC;
-  const alt = route != null && EN_PUBLIC && routeFor("en", route) !== route;
+  const alts = route != null && !noindex && !hidden ? mkAlts(M, route) : [];
   // og:image 1200×630 - tik paruoštos OG nuotraukos (og/*.jpg); prekės nuotraukai matmenų nenurodome (ji ne 1200×630)
+  const ogImg = S.seo?.og?.[lang] || S.seo?.og?.all || "";
+  if (route === "" && ogImg) image = new URL(ogImg, `${SITE}/`).href;
   const ogSized = image.startsWith(`${SITE}/og/`);
   const head = [
     // v38 (greitis): didžiausias paveikslas (LCP) pradedamas siųsti iškart, nelaukiant programėlės
@@ -377,25 +473,27 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
     }),
     lr != null ? `<link rel="canonical" href="${esc(canonical)}" />` : "",
     lr != null ? `<meta property="og:url" content="${esc(canonical)}" />` : "",
-    alt ? `<link rel="alternate" hreflang="lt" href="${esc(urlOf(route))}" />` : "",
-    alt ? `<link rel="alternate" hreflang="en" href="${esc(urlOf(routeFor("en", route)))}" />` : "",
-    alt ? `<link rel="alternate" hreflang="x-default" href="${esc(urlOf(routeFor("en", route)))}" />` : "",
+    ...alts.map(a => `<link rel="alternate" hreflang="${a.hreflang}" href="${esc(a.href)}" />`),
     `<meta property="og:image" content="${esc(image)}" />`,
     ogSized ? `<meta property="og:image:width" content="1200" />` : "",
     ogSized ? `<meta property="og:image:height" content="630" />` : "",
     title ? `<meta property="og:image:alt" content="${esc(title)}" />` : "",
     `<meta property="og:site_name" content="${esc(S.shop)}" />`,
     `<meta property="og:locale" content="${OG_LOCALE[lang]}" />`,
-    alt ? `<meta property="og:locale:alternate" content="${OG_LOCALE[lang === "lt" ? "en" : "lt"]}" />` : "",
+    ...MK_LANGS.filter(l => l !== lang && alts.length).map(l => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}" />`),
     `<meta name="twitter:card" content="summary_large_image" />`,
-    (noindex || hidden) && !NOINDEX ? `<meta name="robots" content="noindex" />` : robotsMeta,
+    (noindex || hidden) && !MK_NOINDEX ? `<meta name="robots" content="noindex" />` : robotsMeta,
     analyticsHead,
     crumbs && crumbs.length > 1 ? ld(crumbsLd(lang, crumbs)) : "",
     ...extra
   ]
     .filter(Boolean)
     .join("\n    ");
-  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog, base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc, cssSrc, imgs: IMGS });
+  let html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog: EMBED, market: mkPublic(M), base: BASE, built: BUILT, head, lang, dicts: route == null ? ["lt", "en"] : [lang], appSrc: APP_SRC, dataSrc, cssSrc, imgs: IMGS });
+  if (route == null) MK_DATA_SRC[M.code] = html.match(/src="(assets\/data\.[a-f0-9]+\.js)"/)?.[1] || "";
+  // v71: SEO pavadinimas ir aprašas rinkai ir kalbai (administravime: Rinkos → SEO)
+  if (route === "" && S.seo?.title?.[lang]) title = S.seo.title[lang];
+  if (route === "" && S.seo?.desc?.[lang]) desc = S.seo.desc[lang];
   if (title)
     html = html
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -406,10 +504,10 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
       .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(desc)}" />`);
   html = html.replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${type}" />`);
   if (ssr && route != null) html = html.replace('<main class="main" id="main" tabindex="-1">', m => `${m}\n      ${ssrHTML(lang, route, { ...ssr, crumbs })}`);
-  const out = path.join(site, file);
+  const out = path.join(mdir, file);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
-  if (!noindex && !hidden && lr != null) sitemap.push({ loc: canonical, alt: alt ? { lt: urlOf(route), en: urlOf(routeFor("en", route)) } : null, images, lastmod });
+  if (!noindex && !hidden && lr != null && !MK_NOINDEX) sitemap.push({ loc: canonical, alts, images, lastmod });
   return html;
 }
 // SEO tekstai kalba (v36: be kvepalų - HOME_TX perrašo tekstus apie kvepalus ir mėginukus)
@@ -418,7 +516,7 @@ const TX = {
     home: shop => `${shop} - kvepalai`,
     fragrances: "kvapai",
     andMore: " ir kiti",
-    listTail: () => `Mėginukai 2 ml, nemokamas pristatymas nuo ${S.freeShippingFrom} €.`,
+    listTail: () => `Mėginukai 2 ml, nemokamas pristatymas nuo ${fmtMoney("lt", S.freeShippingFrom)}.`,
     perfumes: "Kvepalai",
     gender: { moterims: "Kvepalai moterims", vyrams: "Kvepalai vyrams", unisex: "Unisex kvepalai" },
     samplesTitle: "Kvepalų mėginukai 2 ml",
@@ -427,7 +525,7 @@ const TX = {
     from: "nuo",
     sample: x => `, mėginukas 2 ml - ${x}`,
     home1: "Pradžia",
-    help: () => [`Pagalba: pristatymas, grąžinimas, DUK`, `Pristatymas per ${S.dispatch || "1-2 d. d."}, nemokamai nuo ${S.freeShippingFrom} €, grąžinimas per ${S.returnDays || 14} d.`],
+    help: () => [`Pagalba: pristatymas, grąžinimas, DUK`, `Pristatymas per ${S.dispatch || "1-2 d. d."}, nemokamai nuo ${fmtMoney("lt", S.freeShippingFrom)}, grąžinimas per ${S.returnDays || 14} d.`],
     about: "Apie mus",
     all: "Visos prekės - kvepalai ir namų kvapai",
     best: "Bestselleriai - populiariausi kvepalai",
@@ -455,13 +553,13 @@ const TX = {
       vaskai: { name: "Kaitinami kvapnūs vaškai", one: "Kaitinamas vaškas", what: "vaškai" },
       aromalempos: { name: "Aromalempos", one: "Aromalempa", what: "aromalempos" }
     },
-    money: n => n.toFixed(2).replace(".", ",") + " €"
+    money: n => fmtMoney("lt", n)
   },
   en: {
     home: shop => `${shop} - perfume`,
     fragrances: "fragrances",
     andMore: " and more",
-    listTail: () => `2 ml samples, free delivery over €${S.freeShippingFrom}.`,
+    listTail: () => `2 ml samples, free delivery over ${fmtMoney("en", S.freeShippingFrom)}.`,
     perfumes: "Perfume",
     gender: { moterims: "Perfume for women", vyrams: "Perfume for men", unisex: "Unisex perfume" },
     samplesTitle: "Perfume samples 2 ml",
@@ -470,7 +568,7 @@ const TX = {
     from: "from",
     sample: x => `, 2 ml sample - ${x}`,
     home1: "Home",
-    help: () => [`Help: delivery, returns, FAQ`, `Dispatched within ${CAT.en.settings.dispatch || "1-2 business days"}, free delivery over €${S.freeShippingFrom}, ${S.returnDays || 14}-day returns.`],
+    help: () => [`Help: delivery, returns, FAQ`, `Dispatched within ${CAT.en.settings.dispatch || "1-2 business days"}, free delivery over ${fmtMoney("en", S.freeShippingFrom)}, ${S.returnDays || 14}-day returns.`],
     about: "About us",
     all: "All products - perfume and home fragrance",
     best: "Bestsellers - our most popular perfumes",
@@ -498,7 +596,7 @@ const TX = {
       vaskai: { name: "Scented wax melts", one: "Wax melt", what: "wax melts" },
       aromalempos: { name: "Wax burners", one: "Wax burner", what: "wax burners" }
     },
-    money: n => `€${n.toFixed(2)}`
+    money: n => fmtMoney("en", n)
   }
 };
 // v36: kvepalai parduotuvėje - tik jei yra matomų kvepalų (kaip PERF, 03-catalog.js)
@@ -506,7 +604,7 @@ const PERF = catalog.products.filter(visible).some(p => !TX.lt.type[p.type] || p
 const HOME_TX = {
   lt: {
     home: shop => `${shop} - prabangių kvepalų įkvėpti namų kvapai`,
-    listTail: () => `Nemokamas pristatymas nuo ${S.freeShippingFrom} €.`,
+    listTail: () => `Nemokamas pristatymas nuo ${fmtMoney("lt", S.freeShippingFrom)}.`,
     gender: { moterims: "Kvapai moterims", vyrams: "Kvapai vyrams", unisex: "Unisex kvapai" },
     all: "Visos prekės - prabangių kvepalų įkvėpti namų kvapai",
     best: "Bestselleriai - populiariausi namų kvapai",
@@ -524,7 +622,7 @@ const HOME_TX = {
   },
   en: {
     home: shop => `${shop} - home fragrance inspired by luxury perfumes`,
-    listTail: () => `Free delivery over €${S.freeShippingFrom}.`,
+    listTail: () => `Free delivery over ${fmtMoney("en", S.freeShippingFrom)}.`,
     gender: { moterims: "Scents for women", vyrams: "Scents for men", unisex: "Unisex scents" },
     all: "All products - home fragrance inspired by luxury perfumes",
     best: "Bestsellers - our most popular home scents",
@@ -558,7 +656,7 @@ const SEO_TX = {
     faq: "Dažni klausimai",
     sets: "Kvapo rinkiniai",
     collections: "Kolekcijos",
-    freeShip: () => `Nemokamas pristatymas Lietuvoje nuo ${S.freeShippingFrom} €.`,
+    freeShip: () => `Nemokamas pristatymas nuo ${fmtMoney("lt", S.freeShippingFrom)}.`,
     links: {
       "visos-prekes": "Visos prekės",
       bestselleriai: "Bestselleriai",
@@ -607,7 +705,7 @@ const SEO_TX = {
     faq: "Frequently asked questions",
     sets: "Scent sets",
     collections: "Collections",
-    freeShip: () => "Delivery across the EU and the UK.",
+    freeShip: () => `Free delivery over ${fmtMoney("en", S.freeShippingFrom)}.`,
     links: {
       "visos-prekes": "All products",
       bestselleriai: "Bestsellers",
@@ -796,7 +894,7 @@ function ssrHTML(lang, route, { h1, intro = "", body = "", crumbs }) {
       ? `<nav aria-label="${esc(Z.crumbs)}"><ol>${crumbs.map(([n, r], i) => `<li>${i < crumbs.length - 1 ? `<a href="${esc(hrefOf(lang, r))}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join("")}</ol></nav>`
       : "";
   const other = lang === "lt" ? "en" : "lt";
-  const swap = EN_PUBLIC && routeFor("en", route) !== route ? `<p><a href="${esc(hrefOf(other, route))}" hreflang="${other}" lang="${other}">${other === "en" ? "English" : "Lietuvių"}</a></p>` : "";
+  const swap = MK_LANGS.includes(other) && fileFor("en", route) !== route ? `<p><a href="${esc(hrefOf(other, route))}" hreflang="${other}" lang="${other}">${other === "en" ? "English" : "Lietuvių"}</a></p>` : "";
   return `<div class="ssr" id="ssr">${trail}<h1>${esc(h1)}</h1>${intro ? `<p>${esc(intro)}</p>` : ""}${body}${siteNav(lang)}${swap}</div>`;
 }
 // Sąrašo puslapis: pavadinimas, aprašas, H1, įžanga, visos prekės, naršymo kelias, CollectionPage + ItemList
@@ -1080,33 +1178,9 @@ if (!PERF) {
     body: `<ul>${typesInUse.map(tp => `<li><a href="${esc(hrefOf(lang, tp))}">${esc(SEO_TX[lang].typeTitle[tp])}</a> - ${esc(SEO_TX[lang].typeIntro[tp])}</li>`).join("")}</ul>`
   }));
 }
-for (const f of ["krepselis", "megstami", "paskyra", "admin", ...(PERF ? ["testas", "rinkinys"] : [])])
+for (const f of ["krepselis", "megstami", "paskyra", ...(PERF ? ["testas", "rinkinys"] : [])])
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
 page("404.html", { route: null, title: `${TX.lt.nf} | ${S.shop}`, noindex: true });
-// v61: administravimas - atskira programėlė telefone („Į pradžios ekraną“ iš /admin → atsidaro skydelis, savas vardas ir spalva)
-{
-  const fp = path.join(site, "admin.html");
-  if (fs.existsSync(fp))
-    fs.writeFileSync(
-      fp,
-      fs
-        .readFileSync(fp, "utf8")
-        .replace(/href="manifest(\.[a-z]+)?\.webmanifest"/, 'href="manifest.admin.webmanifest"')
-        .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*"/, '$1Vaidore Admin"')
-        .replace(/(<meta name="theme-color" content=")[^"]*"/, '$1#F2F2F7"')
-    );
-}
-
-// 4. Administravimo skydelis, vieši failai
-const admin = buildAdmin();
-fs.mkdirSync(path.join(site, "assets"), { recursive: true });
-fs.writeFileSync(path.join(site, "assets", "admin.js"), admin.js);
-fs.writeFileSync(path.join(site, "assets", "admin.css"), admin.css);
-fs.cpSync(path.join(src, "public"), site, { recursive: true });
-// v63: senos kopijos (src/public/img/o), kurias pakeitė surinkimo metu paruoštos - nekeliamos į svetainę
-if (imgRun) pruneImages(path.join(site, "img", "o"), imgRun.used);
-fs.writeFileSync(path.join(site, "catalog.json"), JSON.stringify(catalog));
-
 // 5. Statiniai puslapiai - tas pats dizainas (src/pages/_layout.html + src/styles/01, 02, 08)
 const css = ["styles/01-tokens.css", "styles/02-base.css", "styles/08-pages.css"]
   .map(f => fs.readFileSync(path.join(src, f), "utf8"))
@@ -1182,59 +1256,135 @@ const fill = (str, lang) => {
     .replace(/\{\{supabase\}\}/g, () => JSON.stringify(sb))
     .replace(/\{\{year\}\}/g, String(new Date().getFullYear()))
     .replace(/\{\{lang\}\}/g, lang)
-    .replace(/\{\{homeHref\}\}/g, lang === "en" ? "en" : "./")
+    .replace(/\{\{homeHref\}\}/g, routeFor(lang, "") || "./")
+    .replace(/\{\{domain\}\}/g, esc(M.domain))
+    .replace(/\{\{currency\}\}/g, M.currency)
+    .replace(/\{\{currencyLt\}\}/g, M.currency === "GBP" ? "svarais sterlingais" : "eurais")
+    .replace(/\{\{currencyEn\}\}/g, M.currency === "GBP" ? "pounds sterling" : "euros")
+    .replace(/\{\{market\}\}/g, () => JSON.stringify(mkPublic(M)).replace(/</g, "\\u003c"))
     .replace(/\{\{termsHref\}\}/g, routeFor(lang, "salygos"))
     .replace(/\{\{privacyHref\}\}/g, routeFor(lang, "privatumas"))
     .replace(/\{\{(backAria|backLbl|termsLbl|privacyLbl)\}\}/g, (_, k) => PAGE_TX[lang][k])
     .replace(/\{\{logo\}\}/g, () => fs.readFileSync(path.join(src, "partials", "logo.svg"), "utf8").trim());
 };
+// v71: teisiniai tekstai rinkai (administravime Rinkos → Teisė): content.legal.<puslapis>.<kalba> - jei įrašyta, keičia
+// visą puslapio tekstą (eilutė „## …“ - antraštė, tuščia eilutė - pastraipa; {{shipping}}, {{company.*}} - kaip šablone)
+const legalHTML = (title, text) =>
+  `<article class="pgCard pgDoc"><h1>${esc(title)}</h1>${String(text)
+    .split(/\n\s*\n/)
+    .map(b => b.trim())
+    .filter(Boolean)
+    .map(b => (b === "{{shipping}}" ? b : b.startsWith("## ") ? `<h2>${esc(b.slice(3))}</h2>` : `<p>${esc(b).replace(/\n/g, "<br />")}</p>`))
+    .join("")}</article>`;
 for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWith("_") && f.endsWith(".html"))) {
   const slug = f.replace(/\.html$/, "");
   const noindex = slug === "aciu";
   const enSrc = path.join(src, "pages", "en", f);
-  const langs = ["lt", ...(fs.existsSync(enSrc) && routeFor("en", slug) !== slug ? ["en"] : [])];
+  const langs = MK_LANGS.filter(l => l === "lt" || (fs.existsSync(enSrc) && fileFor("en", slug) !== slug));
   for (const lang of langs) {
-    const pg = fs.readFileSync(lang === "lt" ? path.join(src, "pages", f) : enSrc, "utf8");
+    let pg = fs.readFileSync(lang === "lt" ? path.join(src, "pages", f) : enSrc, "utf8");
     const title = (pg.match(/<!-- title: (.*?) -->/) || [])[1] || S.shop;
+    const own = S.legal?.[slug]?.[lang];
+    if (own && String(own).trim()) pg = legalHTML(S.legal?.[slug]?.[`title_${lang}`] || title, own);
     const route = routeFor(lang, slug);
     const hidden = lang === "en" && !EN_PUBLIC;
-    const alt = EN_PUBLIC && langs.length > 1 && !noindex;
-    if (!noindex && !hidden) sitemap.push({ loc: `${SITE}/${route}`, alt: alt ? { lt: `${SITE}/${slug}`, en: `${SITE}/${routeFor("en", slug)}` } : null, images: [], lastmod: "" });
+    const alts = noindex || hidden ? [] : mkAlts(M, slug);
+    if (!noindex && !hidden && !MK_NOINDEX) sitemap.push({ loc: urlOf(route), alts, images: [], lastmod: "" });
     const head = [
       `<base href="${BASE}" />`,
-      `<link rel="canonical" href="${SITE}/${route}" />`,
-      alt ? `<link rel="alternate" hreflang="lt" href="${SITE}/${slug}" />` : "",
-      alt ? `<link rel="alternate" hreflang="en" href="${SITE}/${routeFor("en", slug)}" />` : "",
-      alt ? `<link rel="alternate" hreflang="x-default" href="${SITE}/${routeFor("en", slug)}" />` : "",
-      (noindex || hidden) && !NOINDEX ? `<meta name="robots" content="noindex" />` : "",
+      `<link rel="canonical" href="${urlOf(route)}" />`,
+      ...alts.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${esc(x.href)}" />`),
+      (noindex || hidden) && !MK_NOINDEX ? `<meta name="robots" content="noindex" />` : "",
       robotsMeta,
+      `<script>window.VAIDORE_MARKET={{market}};</script>`,
       analyticsHead
     ]
       .filter(Boolean)
       .join("\n    ");
     const html = fill(layout.replace("{{title}}", esc(title)).replace("{{css}}", css).replace("{{head}}", head).replace("{{body}}", pg), lang);
-    const out = path.join(site, `${route}.html`);
+    const out = path.join(mdir, `${fileFor(lang, slug)}.html`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, html);
   }
 }
 
-// 6. sitemap.xml ir robots.txt
+// 6. sitemap.xml ir robots.txt (v71 - kiekvienai rinkai savi; middleware.js juos parenka pagal domeną)
 // v38: sitemap.xml su kalbų poromis (xhtml:link hreflang) ir prekių nuotraukomis (image:image); lastmod - tik tikra
 // prekės pakeitimo data (products.updated_at; sąrašams - naujausios prekės), ne surinkimo diena (tokią Google ignoruoja)
-const smAlt = a => (a ? ["lt", "en"].map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(a[l])}"/>`).concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${esc(a.en)}"/>`).join("") : "");
+// v71: xhtml:link - visų aktyvių rinkų ir kalbų variantai (tarp domenų), x-default - pagrindinė rinka
+const smAlt = alts => (alts || []).map(a => `<xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${esc(a.href)}"/>`).join("");
+fs.mkdirSync(mdir, { recursive: true });
 fs.writeFileSync(
-  path.join(site, "sitemap.xml"),
+  path.join(mdir, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemap
-    .map(u => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}${smAlt(u.alt)}${(u.images || []).slice(0, 10).map(i => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("")}</url>`)
+    .map(u => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}${smAlt(u.alts)}${(u.images || []).slice(0, 10).map(i => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("")}</url>`)
     .join("\n")}\n</urlset>\n`
 );
+const noRobots = [...new Set(["admin", ...MK_LANGS.flatMap(l => ["paskyra", "krepselis", "aciu"].map(r => routeFor(l, r)))])];
 fs.writeFileSync(
-  path.join(site, "robots.txt"),
-  NOINDEX ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nDisallow: /admin\nDisallow: /paskyra\nDisallow: /krepselis\nDisallow: /aciu\nDisallow: /en/account\nDisallow: /en/cart\nDisallow: /en/thank-you\n\nSitemap: ${SITE}/sitemap.xml\n`
+  path.join(mdir, "robots.txt"),
+  MK_NOINDEX ? "User-agent: *\nDisallow: /\n" : `User-agent: *\n${noRobots.map(r => `Disallow: /${r}`).join("\n")}\n\nSitemap: ${SITE}/sitemap.xml\n`
 );
+return { app, products: products.length, categories: categories.length };
+}
+
+const BUILT_M = {};
+for (const M of MARKETS) if (!MK_FLAT || M.code === MK_FLAT) BUILT_M[M.code] = await buildMarket(M);
+
+// 4. Administravimo skydelis, vieši failai
+const admin = buildAdmin();
+fs.mkdirSync(path.join(site, "assets"), { recursive: true });
+fs.writeFileSync(path.join(site, "assets", "admin.js"), admin.js);
+fs.writeFileSync(path.join(site, "assets", "admin.css"), admin.css);
+fs.cpSync(path.join(src, "public"), site, { recursive: true });
+// v63: senos kopijos (src/public/img/o), kurias pakeitė surinkimo metu paruoštos - nekeliamos į svetainę
+if (imgRun) pruneImages(path.join(site, "img", "o"), imgRun.used);
+fs.writeFileSync(path.join(site, "catalog.json"), JSON.stringify(RAW_CAT));
+// v71: manifestai rinkoms, kurių numatytoji kalba anglų (pradžia „./“) ir lietuvių kalbai jose (pradžia „./lt“)
+{
+  const en = JSON.parse(fs.readFileSync(path.join(src, "public", "manifest.en.webmanifest"), "utf8"));
+  const lt = JSON.parse(fs.readFileSync(path.join(src, "public", "manifest.webmanifest"), "utf8"));
+  fs.writeFileSync(path.join(site, "manifest.en.home.webmanifest"), JSON.stringify({ ...en, start_url: "./" }, null, 2));
+  fs.writeFileSync(path.join(site, "manifest.lt.sub.webmanifest"), JSON.stringify({ ...lt, start_url: "./lt" }, null, 2));
+}
+
+// v71: administravimas - vienas visoms rinkoms (adresas /admin bet kuriame domene), be rinkos (bazinės kainos, EUR)
+{
+  const html = buildApp({ lockers, dpd: dpdLockers.n, dpdCc: dpdLockers.cc, lp: lpLockers, catalog: RAW_CAT, base: BASE, built: BUILT, head: `<meta name="robots" content="noindex" />`, lang: "lt", dicts: ["lt"], appSrc: APP_SRC, dataSrc, cssSrc, imgs: IMGS })
+    .replace(/<title>[^<]*<\/title>/, `<title>Administravimas | ${esc(S.shop)}</title>`)
+    // v61: atskira programėlė telefone („Į pradžios ekraną“ iš /admin → atsidaro skydelis, savas vardas ir spalva)
+    .replace(/href="manifest(\.[a-z.]+)?\.webmanifest"/, 'href="manifest.admin.webmanifest"')
+    .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*"/, '$1Vaidore Admin"')
+    .replace(/(<meta name="theme-color" content=")[^"]*"/, '$1#F2F2F7"');
+  fs.writeFileSync(path.join(site, "admin.html"), html);
+}
+// v71: šaknies 404.html - Vercel ją rodo, kai rinkos medyje failo nėra (pvz. ką tik pridėta prekė, nauja kategorija).
+// Pagal domeną (peržiūroje - slapukas vaidore_mk) parenkama rinka ir jos duomenys; kitaip - kaip rinkos 404.html
+if (!MK_FLAT) {
+  const main = fs.readFileSync(path.join(site, "_m", MAIN, "404.html"), "utf8");
+  const byHost = Object.fromEntries(MARKETS.flatMap(m => [m.domain, ...m.aliases].map(h => [h, m.code])));
+  const pub = Object.fromEntries(MARKETS.map(m => [m.code, mkPublic(m)]));
+  const js = `(function(){var H=${JSON.stringify(byHost)},D=${JSON.stringify(MK_DATA_SRC)},P=${JSON.stringify(pub).replace(/</g, "\\u003c")};var h=location.hostname.replace(/^www\\./,""),q=document.cookie,v=q.match(/(?:^|; )vaidore_mk_pv=([a-z]+)/),c=v&&D[v[1]]?v[1]:H[h];if(!c){var k=q.match(/(?:^|; )vaidore_mk=([a-z]+)/);c=k&&D[k[1]]?k[1]:${JSON.stringify(MAIN)}}window.VAIDORE_MARKET=P[c];document.write('<script src="'+D[c]+'"><\\/script>')})();`;
+  const out = main.replace(/<script src="assets\/data\.[a-f0-9]+\.js" defer><\/script>/, () => `<script>${js}</script>`);
+  if (out === main) throw new Error("404.html: nerasta duomenų žyma");
+  fs.writeFileSync(path.join(site, "404.html"), out);
+}
+// v71: rinkų sąrašas middleware.js (Vercel Edge) - surenkamas iš duomenų bazės, jei ji pasiekiama (kitaip - repozitorijos kopija)
+// seg - pirmieji adreso segmentai (src/i18n/routes.json): seni lietuviški adresai vaidore.com → vaidore.lt / /lt/…
+if (process.env.MK_EDGE !== "0" && !process.env.MARKETS_FILE && !MK_FLAT) {
+  const RJ = JSON.parse(fs.readFileSync(path.join(src, "i18n", "routes.json"), "utf8"));
+  const edge = {
+    main: MAIN,
+    markets: MARKETS.map(m => ({ code: m.code, domain: m.domain, aliases: m.aliases, locale: m.locale, locales: mkLangs(m), active: m.active, countries: m.countries })),
+    seg: { lt: Object.keys(RJ.paths).sort(), en: Object.values(RJ.paths).sort() }
+  };
+  const f = path.join(src, "data", "markets.edge.js");
+  const txt = `// Surenkama automatiškai (tools/build-site.mjs) - rinkos middleware.js (domenas → rinka). Neredaguoti ranka.\nexport default ${JSON.stringify(edge, null, 2)};\n`;
+  if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== txt) fs.writeFileSync(f, txt);
+}
 
 const files = fs.readdirSync(site, { recursive: true }).filter(f => fs.statSync(path.join(site, f)).isFile());
+const BM = BUILT_M[MK_FLAT || MAIN];
 console.log(
-  `${path.relative(root, site) || "."}/ - ${files.length} failai, programėlė ${Math.round(app.length / 1024)} KB, administravimas ${Math.round((admin.js.length + admin.css.length) / 1024)} KB, ${products.length} kvapų ir ${categories.length} kategorijų puslapiai, katalogas - ${fromDb ? "duomenų bazė" : "catalog.json"}, paštomatų: Omniva ${lockers}, DPD ${dpdLockers.n}${dpdLockers.cc.length ? ` (${dpdLockers.cc.join(", ")})` : ""}, LP Express ${lpLockers}, šaknis ${BASE}${NOINDEX ? " · noindex" : ""}`
+  `${path.relative(root, site) || "."}/ - ${files.length} failai, rinkos: ${MARKETS.map(m => `${m.code} (${m.domain}${m.active ? "" : ", neaktyvi"})`).join(", ")}, programėlė ${Math.round(BM.app.length / 1024)} KB, administravimas ${Math.round((admin.js.length + admin.css.length) / 1024)} KB, ${BM.products} prekių ir ${BM.categories} kategorijų puslapiai, katalogas - ${fromDb ? "duomenų bazė" : "catalog.json"}, paštomatų: Omniva ${lockers}, DPD ${dpdLockers.n}${dpdLockers.cc.length ? ` (${dpdLockers.cc.join(", ")})` : ""}, LP Express ${lpLockers}, šaknis ${BASE}${NOINDEX ? " · noindex" : ""}`
 );

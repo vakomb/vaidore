@@ -164,6 +164,10 @@ function localizeSettings(S) {
 function setCatalog(c) {
   CAT_SIG = catalogSig(c);
   plainDeep(c); // v30: įdėtas, išsaugotas telefone ar iš bazės - be ilgų brūkšnių
+  // v71: rinka - turinys, kainos rinkos valiuta, prekių matomumas, nuolaidos (market.js - tas pats kaip serveryje)
+  const raw = c;
+  if (c.market) c = { ...mkCatalog(c, c.market), market: c.market };
+  Object.defineProperty(c, "raw", { value: raw, enumerable: false, configurable: true });
   if (LANG !== "lt") c = localizeCatalog(c);
   CAT = c;
   for (const p of c.products) {
