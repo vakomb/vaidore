@@ -50,6 +50,12 @@
 .pdBlock {
   margin-top: 46px;
 }
+/* v72j: prekės puslapio turinio blokai - atskirti plona linija (kaip susietos prekės ir rinkinys) */
+.pdStory > .pdBlock {
+  margin-top: var(--pd-gap);
+  padding-top: var(--pd-gap);
+  border-top: var(--pd-sep);
+}
 .pbT {
   font-size: 22px;
   font-weight: 600;
@@ -503,6 +509,10 @@
     gap: 0 64px;
     align-items: start;
     margin-top: 76px;
+  }
+  .pdStory > .pdBlock {
+    margin-top: var(--pd-gap-lg);
+    padding-top: var(--pd-gap-lg);
   }
   .pdBlock:first-child {
     margin-top: 32px;

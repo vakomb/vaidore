@@ -400,38 +400,99 @@ input:disabled + .setBox {
 .setItem.sold .setItemGo {
   opacity: 0.45;
 }
-/* v72g: prekės puslapio „Kiti gaminiai su X aromatu“ - tas pats sąrašas, kairėje „+“ (kontūrinis apskritimas kaip
-   rinkinio varnelė, v72i - 1,5 karto didesnis; paspaudus - juoda varnelė) */
-.setAddBtn {
+/* v72j: prekės puslapio „Kiti gaminiai su X aromatu“ - tas pats sąrašas (.setItem), „+“ dešinėje vietoj rodyklės,
+   pavadinimai didžiosiomis; krepšelyje - žalia varnelė; paspaudus - „Įdėta į krepšelį“ eilutėje */
+.pfItem {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+}
+.pfItem .setItemGo {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 12px 0;
+}
+.pfItem .setItemTxt {
+  gap: 4px;
+}
+.pfItem .setItemTxt b {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.pfItem .setItemTxt small {
+  font-size: 14.5px;
+  letter-spacing: 0.02em;
+  transition: color var(--ease);
+}
+.pfItem .setItemTxt small.pfDone {
+  color: var(--added-ink);
+  font-weight: 600;
+}
+.pfItem .setItemPrice b {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.pfItem .setItemPrice b.isSale {
+  color: var(--sale);
+}
+.pfAdd {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 0;
-  background: none;
+  border: 1.5px solid #000;
+  border-radius: 50%;
+  background: #fff;
   color: #000;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease), transform 0.3s var(--spring);
 }
-.setPlus {
-  width: calc(var(--set-check) * 1.5);
-  height: calc(var(--set-check) * 1.5);
+.pfIco {
+  display: grid;
+  place-items: center;
 }
-.setPlus svg {
-  width: 24px;
-  height: 24px;
-  color: #000;
-  opacity: 1;
-  transform: none;
+.pfAdd svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
 }
-.setAddBtn:hover .setPlus {
-  border-color: #000;
+.pfAdd:active {
+  transform: scale(var(--press));
 }
-.setAddBtn.added .setPlus {
-  border-color: #000;
-  background: #000;
-}
-.setAddBtn.added .setPlus svg {
+.pfAdd.in {
+  border-color: var(--added);
+  background: var(--added);
   color: #fff;
 }
-.setAddBtn:focus-visible .setPlus {
+.pfAdd.pop .pfIco {
+  animation: pfPop var(--added-pop);
+}
+@keyframes pfPop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.pfAdd:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
+}
+@media (hover: hover) {
+  .pfAdd:not(.in):hover {
+    background: #000;
+    color: #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pfAdd.pop .pfIco {
+    animation: none;
+  }
 }
 .setBar {
   position: sticky;
@@ -794,22 +855,29 @@ input:disabled + .setBox {
    Viršuje - bendra studijinė nuotrauka (visi gaminiai kartu), apačioje - juodas satinas su auksinėmis linijomis, kaip
    skyrių juostos (--band-satin): „Kvapo rinkinys“, kvapo pavadinimas, sakinys, kas įeina (varnelės), kaina ir baltas
    „Peržiūrėti rinkinį“. Kompiuteryje - per visą turinio plotį (kaip turinio blokai): nuotrauka kairėje, tekstas dešinėje. */
-/* v72e: tarpas iki rinkinio - toks pat kaip tarp kitų blokų (.pdForms - 40 px; + 8 px straipsnio paraštė) */
+/* v72j: rinkinys - atskirtas plona linija kaip kiti prekės puslapio blokai (--pd-sep, --pd-gap) */
 .pdKit {
-  margin-top: 32px;
+  margin-top: calc(var(--pd-gap) - 8px);
+  padding-top: var(--pd-gap);
+  border-top: var(--pd-sep);
 }
 /* v72: antraštė virš rinkinio - kaip „Kiti gaminiai su X aromatu“ (.pbT) */
 .pdKit .pdKitT {
   margin: 0 0 16px;
 }
+/* v72j: šviesi premium kortelė (kaip iOS programėlėje): nuotrauka viduje su apvaliais kampais, po ja - „Aromato
+   rinkinys“ + auksinis „-N %“, didelis pavadinimas, sakinys, kas įeina (auksinės varnelės, talpa dešinėje), suma
+   (sena - perbraukta, nauja - raudona kaip akcijos) ir juodas „Peržiūrėti rinkinį“ per visą plotį */
 .pdKitIn {
   display: grid;
+  gap: 0;
   overflow: hidden;
   isolation: isolate;
+  padding: 10px;
   border-radius: var(--r-set);
-  background: var(--set-bg);
+  background: var(--kit-bg);
   box-shadow: var(--kit-shadow);
-  color: #fff;
+  color: #000;
   transition: box-shadow var(--ease), transform 0.3s var(--spring);
 }
 .pdKitIn:active {
@@ -818,9 +886,11 @@ input:disabled + .setBox {
 .pdKitStage {
   display: grid;
   min-width: 0;
+  overflow: hidden;
+  border-radius: var(--kit-r-in);
 }
 .pdKitStage .setStage {
-  aspect-ratio: 9 / 4;
+  aspect-ratio: 9 / 5;
   border-radius: 0;
 }
 .pdKitBody {
@@ -828,9 +898,7 @@ input:disabled + .setBox {
   grid-template-areas: "intro" "list" "foot";
   align-content: center;
   min-width: 0;
-  padding: 24px 22px 22px;
-  background: var(--band-satin);
-  background-color: var(--satin-base);
+  padding: 20px 12px 12px;
 }
 .pdKitIntro {
   grid-area: intro;
@@ -845,32 +913,41 @@ input:disabled + .setBox {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--kit-ink2);
 }
+.pdKitEye em {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 .pdKitName {
-  margin-top: 6px;
-  font-size: clamp(26px, 7.4vw, 32px);
+  margin-top: 8px;
+  font-size: clamp(30px, 8.6vw, 38px);
   font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: 0.08em;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  text-shadow: var(--satin-text-shadow);
   overflow-wrap: anywhere;
 }
 .pdKitLead {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 17px;
   line-height: 1.45;
   letter-spacing: 0.01em;
-  color: var(--kit-ink2);
+  color: var(--ink2);
 }
-/* Kas įeina - varnelė, gaminys ir talpa dešinėje (telefone - vienas stulpelis, plačiau - du / trys) */
+/* Kas įeina - auksinė varnelė, gaminys ir talpa dešinėje (telefone - vienas stulpelis, plačiau - du) */
 .pdKitList {
   grid-area: list;
   display: grid;
-  gap: 10px 28px;
+  gap: 12px 28px;
   margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid var(--kit-line);
@@ -878,28 +955,27 @@ input:disabled + .setBox {
 .pdKitLi {
   display: flex;
   align-items: baseline;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1.3;
   letter-spacing: 0.01em;
 }
 .pdKitLi svg {
   flex: 0 0 auto;
   align-self: center;
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.8;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  color: var(--gold);
 }
 .pdKitLi small {
   margin-left: auto;
   padding-left: 10px;
-  font-size: 14.5px;
+  font-size: 15px;
   white-space: nowrap;
   color: var(--kit-ink2);
 }
-/* Suma - kaip čekio „Iš viso“ eilutė: kairėje „Visi N gaminiai“, dešinėje kaina; po ja - mygtukas per visą plotį
-   (planšetėje ir kompiuteryje - kaina kairėje, mygtukas dešinėje) */
 .pdKitFoot {
   grid-area: foot;
   display: grid;
@@ -922,17 +998,6 @@ input:disabled + .setBox {
   letter-spacing: 0.02em;
   color: var(--kit-ink2);
 }
-/* Su rinkinio nuolaida - „-N %“ baltame ženkliuke prie „Kvapo rinkinys“ */
-.pdKitEye em {
-  padding: 3px 8px;
-  border-radius: var(--r-pill);
-  background: #fff;
-  color: #000;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
 .pdKitSum {
   display: flex;
   align-items: baseline;
@@ -941,13 +1006,16 @@ input:disabled + .setBox {
   white-space: nowrap;
 }
 .pdKitSum b {
-  font-size: 27px;
+  font-size: 30px;
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 0.02em;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+.pdKitSum s + b {
+  color: var(--sale);
 }
 .pdKitSum s {
-  font-size: 16px;
+  font-size: 17px;
   color: var(--kit-ink2);
 }
 .pdKitCta {
@@ -955,12 +1023,12 @@ input:disabled + .setBox {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 54px;
+  min-height: 56px;
   padding: 0 22px;
   border-radius: var(--r-pill);
-  background: #fff;
-  color: #000;
-  font-size: 16px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -984,17 +1052,14 @@ input:disabled + .setBox {
   }
 }
 @media (min-width: 700px) {
-  .pdKit {
-    margin-top: 32px;
-  }
   .pdKitStage .setStage {
     aspect-ratio: 5 / 2;
   }
   .pdKitBody {
-    padding: 28px 32px 28px;
+    padding: 26px 22px 18px;
   }
   .pdKitName {
-    font-size: 34px;
+    font-size: 38px;
   }
   .pdKitList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1019,56 +1084,48 @@ input:disabled + .setBox {
     letter-spacing: 0.04em;
   }
   .pdKitCta {
-    padding: 0 22px 0 26px;
+    padding: 0 26px 0 30px;
   }
 }
-/* Kompiuteris: per visą turinio plotį (kaip natų ir kiti blokai, iki 1100 px) - panoraminė nuotrauka, po ja satinas:
-   kairėje pavadinimas, dešinėje (už plonos linijos) - kas įeina dviem stulpeliais, apačioje - kaina ir mygtukas */
+/* Kompiuteris: per visą turinio plotį (iki 1100 px) - nuotrauka kairėje, tekstas dešinėje */
 @media (min-width: 1024px) {
   .pdKit {
     max-width: 1100px;
-    margin: 72px auto 0;
+    margin: var(--pd-gap-lg) auto 0;
+    padding-top: var(--pd-gap-lg);
+  }
+  .pdKitIn {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 12px;
   }
   .pdKitStage .setStage {
-    aspect-ratio: 3 / 1;
+    aspect-ratio: 4 / 3;
   }
   .pdKitBody {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
-    grid-template-areas: "intro list" "foot foot";
-    column-gap: 44px;
-    padding: 36px 44px 32px;
+    padding: 28px 32px 22px 40px;
   }
   .pdKitName {
-    font-size: 40px;
+    font-size: 44px;
   }
   .pdKitLead {
     font-size: 18px;
   }
   .pdKitList {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: center;
-    gap: 14px 30px;
-    margin: 0;
-    padding: 4px 0 4px 44px;
-    border-top: 0;
-    border-left: 1px solid var(--kit-line);
+    gap: 14px 28px;
   }
   .pdKitLi {
     font-size: 17px;
   }
-  .pdKitLi small {
-    font-size: 15px;
-  }
   .pdKitFoot {
-    margin-top: 28px;
-    padding-top: 24px;
+    margin-top: 24px;
+    padding-top: 22px;
   }
   .pdKitSum b {
-    font-size: 30px;
+    font-size: 32px;
   }
   .pdKitCta {
-    min-height: 54px;
-    padding: 0 26px 0 30px;
+    min-height: 56px;
     font-size: 17px;
   }
 }

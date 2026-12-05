@@ -226,8 +226,11 @@
 }
 /* „Šis kvapas jūsų namams“ / „Tas pats kvapas kitomis formomis“ (v25): prekės viena po kitos - nuotrauka, pavadinimas,
    forma ir talpa, kaina; dešinėje „+“ - iškart į krepšelį */
+/* v72j: susietų prekių blokai atskirti plona linija ir lygiais tarpais (--pd-sep, --pd-gap) - nebe „skraido“ */
 .pdForms {
-  margin-top: 40px;
+  margin-top: var(--pd-gap);
+  padding-top: var(--pd-gap);
+  border-top: var(--pd-sep);
 }
 /* v60: antraštė („Tas pats kvapas kitomis formomis“, „Tinkamas elektrinis difuzorius“…) - kaip „Kvapo natos“ (.pbT,
    13-story.css: 22 px, kompiuteryje 26 px, pusjuodė) - visoms kategorijoms vienodai */
