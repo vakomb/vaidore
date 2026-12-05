@@ -259,7 +259,8 @@ const familyName = id => L(FAMILY?.get(id), "name") || "";
 // v73: natų pavadinimai puslapio kalba (src/i18n/notes.<kalba>.json → window.VAIDORE_NOTES_EN / _PL)
 const NOTE_EN = window[`VAIDORE_NOTES_${LANG.toUpperCase()}`] || {};
 const noteName = n => (LANG === "lt" ? n : NOTE_EN[fold(n).trim()] || n);
-const attrVal = v => (LANG === "lt" || typeof v !== "string" ? v : DICT[`val.${fold(v).trim()}`] || v);
+// v73: žodyno raktai ir su lietuviškomis raidėmis („val.sojų vaškas“), ir be jų („val.medine“)
+const attrVal = v => (LANG === "lt" || typeof v !== "string" ? v : DICT[`val.${fold(v).trim()}`] || DICT[`val.${v.toLowerCase().trim()}`] || v);
 const dispatchText = () => L(SET, "dispatch") || t("common.dispatchDefault");
 const priceOf = (p, ml) => (ml === SAMPLE_ML ? p.sample : p.sizes.find(s => s.ml === ml)?.price);
 // Talpos vienetas (v15): sizes[].unit - "g" (žvakės), "vnt" (elektrinis difuzorius), kitaip ml

@@ -512,6 +512,17 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
       .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(desc)}" />`)
       .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(desc)}" />`);
   html = html.replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${type}" />`);
+  // v73: kalbų perjungiklis statiniame HTML - šios rinkos kalbos (vaidore.pl - PL | EN, vaidore.com - EN | LT), nuoroda - tas pats
+  // puslapis kita kalba (programėlė jį perpiešia; robotams ir be JavaScript - ne „LT | EN“ lenkų puslapyje)
+  if (MK_LANGS.length > 1)
+    html = html.replace(/(<nav class="langSw" id="langSw"[^>]*>)[\s\S]*?(<\/nav>)/, (_, open, close) => {
+      const links = MK_LANGS.map(l => {
+        const r = route != null ? routeFor(l, route) : null;
+        const href = r != null ? r || "./" : l === M.locale ? "./" : l;
+        return `<a href="${esc(href)}" data-lang-link="${l}" hreflang="${l}" lang="${l}" title="${esc(tr(lang, `lang.${l}`))}"${l === lang ? ' aria-current="true"' : ""}>${esc(tr(lang, `lang.${l}Short`))}</a>`;
+      });
+      return `${open}\n        ${links.join("\n        ")}\n      ${close}`;
+    });
   if (ssr && route != null) html = html.replace('<main class="main" id="main" tabindex="-1">', m => `${m}\n      ${ssrHTML(lang, route, { ...ssr, crumbs })}`);
   const out = path.join(mdir, file);
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -1320,7 +1331,7 @@ const filled = v => v && !/^\[.*\]$/.test(String(v).trim());
 const PAGE_TX = {
   lt: { code: "įm. k.", vat: "PVM k.", backAria: "Į parduotuvę", backLbl: "Parduotuvė", termsLbl: "Pirkimo sąlygos", privacyLbl: "Privatumas", locale: "lt-LT" },
   en: { code: "Company no.", vat: "VAT no.", backAria: "Back to the shop", backLbl: "Shop", termsLbl: "Terms of sale", privacyLbl: "Privacy", locale: "en-GB" },
-  pl: { code: "Nr rej.", vat: "NIP/VAT", backAria: "Wróć do sklepu", backLbl: "Sklep", termsLbl: "Regulamin", privacyLbl: "Prywatność", locale: "pl-PL" }
+  pl: { code: "Nr rej.", vat: "Nr VAT", backAria: "Wróć do sklepu", backLbl: "Sklep", termsLbl: "Regulamin", privacyLbl: "Prywatność", locale: "pl-PL" }
 };
 const companyLine = lang =>
   `© ${new Date().getFullYear()} ${[
@@ -1433,7 +1444,8 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
     ]
       .filter(Boolean)
       .join("\n    ");
-    const html = fill(layout.replace("{{title}}", esc(title)).replace("{{css}}", css).replace("{{head}}", head).replace("{{body}}", pg), lang);
+    // v73: be kūrėjų komentarų (<script> / <style> turinys neliečiamas)
+    const html = fill(layout.replace("{{title}}", esc(title)).replace("{{css}}", css).replace("{{head}}", head).replace("{{body}}", pg), lang).replace(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)|<!--(?!\[if)[\s\S]*?-->\n?/g, (m, keep) => keep || "");
     const out = path.join(mdir, `${fileFor(lang, slug)}.html`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, html);

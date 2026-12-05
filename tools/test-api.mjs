@@ -778,5 +778,39 @@ calls.length = 0;
 r = await res(await shop.account(req(`${F}/account`, { token: "eyJ.user", body: { action: "delete" } })));
 check(r.status === 200 && calls.some(c => c.url === `${SBU}/auth/v1/admin/users/u1` && c.method === "DELETE" && c.headers.apikey === "sb_secret_x"), "account: ištrinama tik savo paskyra (serverio raktu)");
 
+// v73: laiškai pirkėjui lenkiškai (vaidore.pl) - patvirtinimas ir nepavykęs mokėjimas: lenkų kalba, nuorodos - vaidore.pl
+{
+  const keep = { id: session.id, metadata: session.metadata, line_items: session.line_items, currency: session.currency };
+  session.id = "cs_test_pl0000000000PL01";
+  session.currency = "pln";
+  session.metadata = { ...keep.metadata, lang: "pl", market: "pl", gift: "", gift_note: "", user_id: "" };
+  // Stripe eilutės - tokios, kokias sukuria lenkiškas apmokėjimas (prekių pavadinimai lenkiškai)
+  session.line_items = { data: [{ description: "Świeca zapachowa ARVEN · 180 g", quantity: 1, amount_total: 6599, price: { unit_amount: 6599, product: { metadata: { product_id: "arven", ml: "33" } } } }] };
+  const mailedWas = db.orders[0].mailed;
+  db.orders[0].mailed = false; // imitacija: užsakymo laiškai dar nesiųsti
+  calls.length = 0;
+  r = await hook({ type: "checkout.session.completed", data: { object: { id: session.id } } });
+  db.orders[0].mailed = mailedWas;
+  const plMails = calls.filter(c => c.url.includes("resend")).map(c => c.body);
+  const conf = plMails.find(m => m.to?.[0] === "ona@example.com");
+  const own = plMails.find(m => m.to?.[0] === S.company.email);
+  const txt = h => String(h || "").replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/g, " ");
+  // Lietuviškos raidės pirkėjo laiške leidžiamos tik tikruose pavadinimuose (įmonės adresas, paštomatas)
+  const ltOf = h => txt(h).replace(/Kauno paštomatas|Ukmergė|Deltuvos/g, "").match(/[^\s]*[čėįšųūž][^\s]*/gi) || [];
+  const ltLeft = ltOf(conf?.html);
+  check(
+    !!conf && /lang="pl"/.test(conf.html) && /zamówienie/i.test(conf.subject) && /65,99\s?zł/.test(conf.html) && !/€/.test(txt(conf.html).replace(/19,80 €/, "")) && !ltLeft.length && /href="https:\/\/vaidore\.pl\/regulamin"/.test(conf.html) && !!own && /Užsakymas/.test(own.subject),
+    `v73 webhook: patvirtinimas pirkėjui lenkiškai, nuorodos - vaidore.pl (${conf?.subject}; lietuviški žodžiai: ${ltLeft.slice(0, 5).join(", ") || "nėra"}), savininkui - lietuviškai`
+  );
+  calls.length = 0;
+  r = await hook({ type: "checkout.session.async_payment_failed", data: { object: { id: session.id } } });
+  const fm = calls.find(c => c.url.includes("resend"))?.body;
+  check(
+    r.status === 200 && fm?.to?.[0] === "ona@example.com" && !ltOf(fm.html).length && !/[čėįšųūž]/i.test(fm.subject) && /href="https:\/\/vaidore\.pl\/koszyk"/.test(fm.html),
+    `v73 webhook: nepavykęs mokėjimas - laiškas lenkiškai, nuoroda https://vaidore.pl/koszyk (${fm?.subject})`
+  );
+  Object.assign(session, keep);
+}
+
 console.log(failed ? `\n✗ Nepavyko: ${failed}` : "\nServerio testai praėjo");
 process.exit(failed ? 1 : 0);

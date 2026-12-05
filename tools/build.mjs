@@ -147,6 +147,8 @@ export function buildApp(opts = {}) {
   if (opts.head) html = html.replace("</head>", `${opts.head}\n  </head>`);
   const left = html.match(/<!-- @[\w]+[^>]*-->/);
   if (left) throw new Error(`Neišspręsta žyma: ${left[0]}`);
+  // v73: kūrėjų komentarai (lietuviškai) į parduotuvės HTML nepatenka - <script> / <style> turinys neliečiamas
+  html = html.replace(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)|<!--(?!\[if)[\s\S]*?-->\n?/g, (m, keep) => keep || "");
   return html;
 }
 

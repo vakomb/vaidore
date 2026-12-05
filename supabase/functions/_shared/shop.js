@@ -369,7 +369,7 @@ export const ELEMENTS_API = "2026-09-30.endive";
 // Įmonės rekvizitai vienoje eilutėje (laiškų ir sąskaitų poraštei); šablonai „[…]“ - praleidžiami
 const filled = v => (v && !/^\[.*\]$/.test(String(v).trim()) ? String(v).trim() : "");
 // v73: rekvizitų žymės pirkėjo kalba (laiškų poraštė)
-const CO_LBL = { lt: ["į. k.", "PVM k."], en: ["Company no.", "VAT no."], pl: ["Nr rej.", "VAT"] };
+const CO_LBL = { lt: ["į. k.", "PVM k."], en: ["Company no.", "VAT no."], pl: ["Nr rej.", "Nr VAT"] };
 export const companyLine = (S, lang = "lt") => {
   const c = S?.company || {};
   const [code, vat] = CO_LBL[lang] || CO_LBL.lt;
@@ -472,7 +472,8 @@ export function createShop(env) {
     const main = list.find(x => x.domain === host);
     return { site: siteUrl(), def: main ? main.locale : "lt" };
   }
-  const linkTo = (L, lang, lt) => (!L && lang === "pl" ? linkOf("pl", pubPath("pl", lt, "pl")) : `${L?.site || siteUrl()}/${pubPath(lang, lt, L?.def || "lt")}`.replace(/\/$/, ""));
+  // v73: lenkiškos nuorodos - visada lenkų rinkos domenas (kitų rinkų svetainėse /pl/… nėra), net jei rinkų sąrašas nepasiekiamas
+  const linkTo = (L, lang, lt) => (lang === "pl" && L?.def !== "pl" ? linkOf("pl", pubPath("pl", lt, "pl")) : `${L?.site || siteUrl()}/${pubPath(lang, lt, L?.def || "lt")}`.replace(/\/$/, ""));
   // v40: nuolaidos (lentelė promotions; be migracijos - nėra) ir prekių kolekcijos (nuolaidoms pagal kolekciją)
   async function loadPromos() {
     const [rows, links] = await Promise.all([db("promotions?select=*&on=eq.true").catch(() => []), db("product_categories?select=product_id,category_id").catch(() => [])]);

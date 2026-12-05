@@ -1004,13 +1004,13 @@ async function run(viewport) {
 
   // Variantas: išparduota, nuotraukos, atsiliepimai
   const v = await newPage(siteB, viewport, variant);
-  // v28: elektrinio difuzoriaus puslapyje - savybės kortelėmis ir „Aliejai šiam difuzoriui“ (5 + „Rodyti dar 2“)
+  // v28: elektrinio difuzoriaus puslapyje - „Aliejai šiam difuzoriui“ (5 + „Rodyti dar 2“; v72q - eilutės .setItem kaip „Kiti gaminiai“)
   await open(v.page, `${B}elektriniai-difuzoriai/el-difuzorius`);
   await v.page.waitForSelector("#productRoot .pdForms");
   const oilSec = v.page.locator("#productRoot .pdForms").filter({ hasText: "Aliejai šiam difuzoriui" });
   check(
     (await v.page.locator("#productRoot .pdSpecs").count()) === 0 &&
-      (await oilSec.locator(".formRow:visible").count()) === 5 &&
+      (await oilSec.locator(".setItem:visible").count()) === 5 &&
       (await oilSec.locator("[data-more-forms]").textContent()).includes("Rodyti dar 2"),
     "elektrinis difuzorius: be savybių kortelių; „Aliejai šiam difuzoriui“ - 5 ir „Rodyti dar 2“"
   );
@@ -1021,14 +1021,14 @@ async function run(viewport) {
     "aprašymas, prasidedantis pavadinimu: pavadinimas nekartojamas, be paryškinimų"
   );
   await oilSec.locator("[data-more-forms]").click();
-  check((await oilSec.locator(".formRow:visible").count()) === 7 && (await oilSec.locator("[data-more-forms]").count()) === 0, "„Rodyti dar“ - išskleidžia visus 7 aliejus");
-  check(/·\s*10\s*ml/.test(await oilSec.locator(".formRow small").first().textContent()), "aliejaus eilutėje - originalas ir talpa");
+  check((await oilSec.locator(".setItem:visible").count()) === 7 && (await oilSec.locator("[data-more-forms]").count()) === 0, "„Rodyti dar“ - išskleidžia visus 7 aliejus");
+  check(/·\s*10\s*ml/.test(await oilSec.locator(".setItem small").first().textContent()), "aliejaus eilutėje - originalas ir talpa");
   // Aliejaus puslapyje - „Tinkamas elektrinis difuzorius“
   await open(v.page, `${B}aliejai/${OILS[0].id}`);
   await v.page.waitForSelector("#productRoot .pdForms");
   check(
     (await v.page.locator("#productRoot .pdForms .pdLabel").first().textContent()) === "Tinkamas elektrinis difuzorius" &&
-      (await v.page.locator('#productRoot .formRow a[href="elektriniai-difuzoriai/el-difuzorius"]').count()) === 1,
+      (await v.page.locator('#productRoot .setItem a[href="elektriniai-difuzoriai/el-difuzorius"]').count()) === 1,
     "aliejaus puslapyje - „Tinkamas elektrinis difuzorius“"
   );
   // v49: savybių eilučių ir kortelių po aprašymu nebėra

@@ -2,7 +2,7 @@
 //   admin/nuolaidos                 sąrašas: galioja dabar · suplanuotos · išjungtos · pasibaigusios (panaudojimai, kodai)
 //   admin/nuolaidos/nauja[/<šab.>]  šablonai → forma (kvapo rinkinys, daugiau - pigiau, skirtingi kvapai, %, €, perki N,
 //                                   dovana prie pirkinio, nemokamas pristatymas, nuolaidos kodas)
-//   admin/nuolaidos/<id>            forma: užrašas pirkėjui (LT / EN), taisyklė pagal rūšį, kam taikoma, sąlygos
+//   admin/nuolaidos/<id>            forma: užrašas pirkėjui (LT / EN / PL - v73), taisyklė pagal rūšį, kam taikoma, sąlygos
 //                                   (kodas, datos, panaudojimų riba, krepšelio suma, sumuojama), kopijuoti, ištrinti
 // Skaičiuoja supabase/functions/_shared/promo.js (tas pats kodas parduotuvėje ir serveryje - kainas tikrina serveris);
 // peržiūra - VD.promoDesc (tas pats tekstas, kurį mato pirkėjas). Migracija 20261201100000_promotions.sql.
@@ -22,45 +22,45 @@ const PROMO_TPL = [
     ico: "drop",
     name: "Kvapo rinkinys",
     line: "To paties kvapo formos: 2 - -5 %, 3 - -10 %, 4 - -15 %, 5 - -20 %",
-    row: { kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", i18n: { en: { label: "Scent set" } }, rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }, { n: 4, pct: 15 }, { n: 5, pct: 20 }] } }
+    row: { kind: "tiers", name: "Kvapo rinkinys", label: "Kvapo rinkinys", i18n: { en: { label: "Scent set" }, pl: { label: "Zestaw zapachowy" } }, rule: { group: "scent", distinct: "product", tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }, { n: 4, pct: 15 }, { n: 5, pct: 20 }] } }
   },
   {
     id: "kiekis",
     ico: "percent",
     name: "Daugiau - pigiau",
     line: "Perkant 2 prekes -5 %, 3 - -10 % (pasirinktai kategorijai)",
-    row: { kind: "tiers", name: "Daugiau - pigiau", label: "Daugiau - pigiau", i18n: { en: { label: "Buy more, save more" } }, rule: { tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }] } }
+    row: { kind: "tiers", name: "Daugiau - pigiau", label: "Daugiau - pigiau", i18n: { en: { label: "Buy more, save more" }, pl: { label: "Więcej taniej" } }, rule: { tiers: [{ n: 2, pct: 5 }, { n: 3, pct: 10 }] } }
   },
   {
     id: "skirtingi",
     ico: "spark",
     name: "Skirtingi kvapai",
     line: "Pvz. 3 skirtingų kvapų žvakės -15 %",
-    row: { kind: "tiers", name: "3 skirtingų kvapų žvakės", label: "Žvakių trio", i18n: { en: { label: "Candle trio" } }, rule: { target: { types: ["zvakes"] }, distinct: "scent", tiers: [{ n: 3, pct: 15 }] } }
+    row: { kind: "tiers", name: "3 skirtingų kvapų žvakės", label: "Žvakių trio", i18n: { en: { label: "Candle trio" }, pl: { label: "Trio świec" } }, rule: { target: { types: ["zvakes"] }, distinct: "scent", tiers: [{ n: 3, pct: 15 }] } }
   },
-  { id: "procentai", ico: "percent", name: "Nuolaida %", line: "Pvz. visiems difuzoriams -10 %", row: { kind: "percent", name: "Nuolaida", label: "Nuolaida", i18n: { en: { label: "Sale" } }, rule: { pct: 10 } } },
-  { id: "suma", ico: "card", name: "Nuolaida €", line: "Pvz. -5 € nuo 40 € krepšelio", row: { kind: "amount", name: "-5 € nuo 40 €", label: "-5 € krepšeliui", min_total: 40, i18n: { en: { label: "€5 off" } }, rule: { amount: 5 } } },
+  { id: "procentai", ico: "percent", name: "Nuolaida %", line: "Pvz. visiems difuzoriams -10 %", row: { kind: "percent", name: "Nuolaida", label: "Nuolaida", i18n: { en: { label: "Sale" }, pl: { label: "Promocja" } }, rule: { pct: 10 } } },
+  { id: "suma", ico: "card", name: "Nuolaida €", line: "Pvz. -5 € nuo 40 € krepšelio", row: { kind: "amount", name: "-5 € nuo 40 €", label: "-5 € krepšeliui", min_total: 40, i18n: { en: { label: "€5 off" }, pl: { label: "-5 € od koszyka" } }, rule: { amount: 5 } } },
   {
     id: "perki",
     ico: "box",
     name: "Perki N",
     line: "Perki 3 - pigiausia nemokamai, 2 už 20 €, 2 - 5 € pigiau",
-    row: { kind: "bundle", name: "3 už 2", label: "3 už 2", i18n: { en: { label: "3 for 2" } }, rule: { n: 3, reward: "free" } }
+    row: { kind: "bundle", name: "3 už 2", label: "3 už 2", i18n: { en: { label: "3 for 2" }, pl: { label: "3 w cenie 2" } }, rule: { n: 3, reward: "free" } }
   },
   {
     id: "dovana",
     ico: "gift",
     name: "Dovana prie pirkinio",
     line: "Pvz. žvakė + difuzorius - aliejus dovanų (kvapą renkasi pirkėjas)",
-    row: { kind: "gift", name: "Aliejus dovanų", label: "Aliejus dovanų", i18n: { en: { label: "Free oil" } }, rule: { needs: ["zvakes", "difuzoriai"], choices: { types: ["aliejai"] }, qty: 1 } }
+    row: { kind: "gift", name: "Aliejus dovanų", label: "Aliejus dovanų", i18n: { en: { label: "Free oil" }, pl: { label: "Olejek w prezencie" } }, rule: { needs: ["zvakes", "difuzoriai"], choices: { types: ["aliejai"] }, qty: 1 } }
   },
-  { id: "pristatymas", ico: "truck", name: "Nemokamas pristatymas", line: "Pvz. nuo 25 € arba savaitgalį", row: { kind: "ship", name: "Nemokamas pristatymas", label: "Nemokamas pristatymas", min_total: 25, i18n: { en: { label: "Free delivery" } }, rule: {} } },
+  { id: "pristatymas", ico: "truck", name: "Nemokamas pristatymas", line: "Pvz. nuo 25 € arba savaitgalį", row: { kind: "ship", name: "Nemokamas pristatymas", label: "Nemokamas pristatymas", min_total: 25, i18n: { en: { label: "Free delivery" }, pl: { label: "Darmowa dostawa" } }, rule: {} } },
   {
     id: "kodas",
     ico: "tag",
     name: "Nuolaidos kodas",
     line: "Pvz. VAIDORE10 - -10 % visam krepšeliui (pirkėjas įveda krepšelyje)",
-    row: { kind: "percent", name: "Kodas VAIDORE10", label: "Nuolaidos kodas", code: "VAIDORE10", stack: true, i18n: { en: { label: "Promo code" } }, rule: { pct: 10 } }
+    row: { kind: "percent", name: "Kodas VAIDORE10", label: "Nuolaidos kodas", code: "VAIDORE10", stack: true, i18n: { en: { label: "Promo code" }, pl: { label: "Kod rabatowy" } }, rule: { pct: 10 } }
   }
 ];
 const promoIco = r => (r.kind === "tiers" && r.rule?.group === "scent" ? "drop" : r.code ? "tag" : { tiers: "percent", bundle: "box", percent: "percent", amount: "card", gift: "gift", ship: "truck" }[r.kind] || "tag");
@@ -453,6 +453,9 @@ ${groupHTML(
     "Užrašas",
     `<input name="label" maxlength="40" value="${esc(d.label || "")}" placeholder="Kvapo rinkinys" />`
   )}${fieldHTML("Užrašas EN", `<input name="label_en" maxlength="40" value="${esc(d.i18n?.en?.label || "")}" placeholder="Scent set" />`)}${fieldHTML(
+    "Užrašas PL",
+    `<input name="label_pl" maxlength="40" value="${esc(d.i18n?.pl?.label || "")}" placeholder="Zestaw zapachowy" />`
+  )}${fieldHTML(
     "Vidinis pavadinimas",
     `<input name="name" maxlength="80" value="${esc(d.name || "")}" placeholder="Nebūtina" />`
   )}`,
@@ -496,6 +499,7 @@ function readPromo(form, ed) {
   if (f.kind) d.kind = val("kind");
   if (f.label) d.label = val("label").trim();
   if (f.label_en) d.i18n = { ...(d.i18n || {}), en: { ...(d.i18n?.en || {}), label: val("label_en").trim() } };
+  if (f.label_pl) d.i18n = { ...(d.i18n || {}), pl: { ...(d.i18n?.pl || {}), label: val("label_pl").trim() } }; // v73: lenkų kalba (vaidore.pl)
   if (f.name) d.name = val("name").trim();
   if (f.code) d.code = val("code").trim().toUpperCase().replace(/\s+/g, "");
   if (f.min_total) d.min_total = num(val("min_total")) || 0;
@@ -534,13 +538,15 @@ function promoRowOut(d) {
     gift: { needs: r.needs || [], choices: { types: r.choices?.types || [], products: r.choices?.products || [] }, qty: r.qty || 1 },
     ship: { target: tg }
   }[d.kind];
-  const en = (d.i18n?.en?.label || "").trim();
   const i18n = { ...(d.i18n || {}) };
-  if (en) i18n.en = { ...(i18n.en || {}), label: en };
-  else if (i18n.en) {
-    const { label, ...rest } = i18n.en;
-    if (Object.keys(rest).length) i18n.en = rest;
-    else delete i18n.en;
+  for (const l of ["en", "pl"]) {
+    const v = (d.i18n?.[l]?.label || "").trim();
+    if (v) i18n[l] = { ...(i18n[l] || {}), label: v };
+    else if (i18n[l]) {
+      const { label, ...rest } = i18n[l];
+      if (Object.keys(rest).length) i18n[l] = rest;
+      else delete i18n[l];
+    }
   }
   return {
     on: d.on !== false,
