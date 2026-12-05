@@ -10,7 +10,8 @@ import path from "node:path";
 
 export const MARKET = process.env.VAIDORE_MARKET || "eu";
 const xml = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
-const mk = S => S?.growth?.markets?.[MARKET] || {};
+// v71b: rinkų surinkime S - rinkos nustatymai (mkSettings: S.market = rinkos kodas), kitaip - VAIDORE_MARKET / „eu“
+const mk = S => S?.growth?.markets?.[S?.market || MARKET] || {};
 const tool = (S, id) => mk(S).tools?.[id] || {};
 
 // Tie patys nustatymai, kuriuos programėlė perduoda growth.js (growthTagsCfg - 42-growth.js)

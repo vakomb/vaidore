@@ -29,7 +29,10 @@ export function startServer(root, port = 4180, { market = "lt", edge = null } = 
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
     let nf = path.join(root, "404.html");
     const extra = {};
-    if (multi) {
+    // Kaip vercel.json „rewrites“: /admin/… - vienas administravimo puslapis (lietuvių kalba, be rinkos). Be to rinkų
+    // surinkime /admin/vitrina gaudavo šaknies 404.html - pagrindinės rinkos (anglų) parduotuvę.
+    if (/^\/admin\/./.test(p) && fs.existsSync(path.join(root, "admin.html"))) p = "/admin.html";
+    else if (multi) {
       const { routeMarket } = await import("../middleware.js");
       const host = String(req.headers.host || "localhost").replace(/\.localhost(?=:|$)/, "");
       const r = routeMarket(

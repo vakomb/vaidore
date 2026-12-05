@@ -76,9 +76,16 @@ const settled = page => page.waitForFunction(() => document.querySelector("#admM
 const push = (page, name) => page.click(`[data-push="${name}"]`);
 const pop = page => page.locator(".axPop:visible").last().click();
 // Kontekstinis meniu (dešinysis pelės mygtukas) → veiksmas
+// Sąrašas ką tik atidarytas - jei meniu užsidarė dar nespėjus paspausti (sąrašas perpieštas fone), atidaroma iš naujo
 const rowAct = async (page, cell, key) => {
-  await page.locator(cell).locator(".axRow").first().click({ button: "right" });
-  await page.click(`[data-sheet-act="${key}"]`);
+  for (let i = 0; ; i++) {
+    await page.locator(cell).locator(".axRow").first().click({ button: "right" });
+    try {
+      return await page.click(`[data-sheet-act="${key}"]`, { timeout: i < 2 ? 4000 : 30000 });
+    } catch (e) {
+      if (i >= 2) throw e;
+    }
+  }
 };
 const until = async (fn, ms = 4000) => {
   const t0 = Date.now();

@@ -55,9 +55,9 @@ export function routeMarket({ url, host, cookies = "", ua = "", country = "", me
   const p = decodeURIComponent(pathRaw).replace(/^\/+|\/+$/g, "");
   // Bendri failai (programėlė, nuotraukos, administravimas) - vieni visoms rinkoms
   if (SKIP.test(p) || (ASSET.test(p) && !SPECIAL.has(p) && !p.startsWith("feed/"))) return set.length ? { next: true, cookies: set } : null;
+  // www.vaidore.lt ir vaidore.lt - ta pati rinka. v71b: www ↔ be www nukreipia TIK Vercel domenų nustatymai (Settings → Domains):
+  // čia nukreipus į kitą pusę, nei nustatyta Vercel'yje, susidarytų begalinis ratas (vaidore.lt → www.vaidore.lt → vaidore.lt …)
   const own = marketByHost(hostN, list);
-  // www → be www (301), tik savo domenams
-  if (own && /^www\./.test(hostN)) return { redirect: `https://${own.domain}${pathRaw}${u.search}`, status: 301, cookies: set };
   // Peržiūra: ?market=<kodas> (tikrame domene - tik su &preview=1; ?market=off - baigti)
   const qm = u.searchParams.get("market");
   if (qm != null && (!own || u.searchParams.has("preview") || !byCode(qm))) {

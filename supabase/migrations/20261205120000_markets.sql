@@ -150,9 +150,9 @@ select market, product_id, ml, min(price) as low
 from (
   select market, product_id, ml, price from public.price_history where at >= now() - interval '30 days'
   union all
-  select distinct on (market, product_id, ml) market, product_id, ml, price
-  from public.price_history where at < now() - interval '30 days'
-  order by market, product_id, ml, at desc, id desc
+  (select distinct on (market, product_id, ml) market, product_id, ml, price
+   from public.price_history where at < now() - interval '30 days'
+   order by market, product_id, ml, at desc, id desc)
 ) x
 group by market, product_id, ml;
 grant select on public.price_low30 to anon, authenticated;

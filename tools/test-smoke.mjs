@@ -1751,9 +1751,10 @@ await run({ width: 1440, height: 900 });
 {
   console.log("\n- augimo įrankiai (v71) -");
   const gCat = structuredClone(shopCat);
+  // v71b: testų serveris - lietuvių rinka (vaidore.lt, markets-test.json), todėl nustatymai - rinkai „lt“
   gCat.settings.growth = {
     markets: {
-      eu: {
+      lt: {
         tools: {
           usp: { on: true, lt: ["", "Išsiunčiame greitai", ""] },
           social: { on: true, instagram: "https://instagram.com/vaidore", facebook: "javascript:alert(1)", tiktok: "https://tiktok.com/@vaidore" },
@@ -1772,11 +1773,11 @@ await run({ width: 1440, height: 900 });
   build(siteG, { CATALOG: gFile });
   const serverG = await startServer(siteG, 4191);
   const G = "http://localhost:4191/";
-  const idx = fs.readFileSync(path.join(siteG, "index.html"), "utf8");
-  const feed = fs.existsSync(path.join(siteG, "feed/google.xml")) ? fs.readFileSync(path.join(siteG, "feed/google.xml"), "utf8") : "";
-  check(/window\.VD_GROWTH=\{[^<]*"ga4":"G-TEST1234"/.test(idx) && /<script defer src="growth\.js\?v=\d+"><\/script>/.test(idx) && fs.existsSync(path.join(siteG, "growth.js")) && !/src="growth\.js/.test(fs.readFileSync(path.join(siteA, "index.html"), "utf8")), "v71: matavimas - tik įjungus (growth.js ir nustatymai puslapio <head>)");
-  check(/<g:id>/.test(feed) && /<g:price>\d+\.\d\d EUR<\/g:price>/.test(feed) && !fs.existsSync(path.join(siteA, "feed/google.xml")), "v71: prekių srautas feed/google.xml - tik įjungus");
-  check(/growth\.js/.test(fs.readFileSync(path.join(siteG, "aciu.html"), "utf8")) && /vdTags\.event\("purchase"/.test(fs.readFileSync(path.join(siteG, "aciu.html"), "utf8")), "v71: padėkos puslapis - pirkimo įvykis (GA4, Google Ads, Meta)");
+  const idx = fs.readFileSync(P(siteG, "index.html"), "utf8");
+  const feed = fs.existsSync(P(siteG, "feed/google.xml")) ? fs.readFileSync(P(siteG, "feed/google.xml"), "utf8") : "";
+  check(/window\.VD_GROWTH=\{[^<]*"ga4":"G-TEST1234"/.test(idx) && /<script defer src="growth\.js\?v=\d+"><\/script>/.test(idx) && fs.existsSync(path.join(siteG, "growth.js")) && !/src="growth\.js/.test(fs.readFileSync(P(siteA, "index.html"), "utf8")), "v71: matavimas - tik įjungus (growth.js ir nustatymai puslapio <head>)");
+  check(/<g:id>/.test(feed) && /<g:price>\d+\.\d\d EUR<\/g:price>/.test(feed) && !fs.existsSync(P(siteA, "feed/google.xml")), "v71: prekių srautas feed/google.xml - tik įjungus");
+  check(/growth\.js/.test(fs.readFileSync(P(siteG, "aciu.html"), "utf8")) && /vdTags\.event\("purchase"/.test(fs.readFileSync(P(siteG, "aciu.html"), "utf8")), "v71: padėkos puslapis - pirkimo įvykis (GA4, Google Ads, Meta)");
   for (const viewport of [{ width: 430, height: 932 }, { width: 1440, height: 900 }]) {
     const mobile = viewport.width < 800;
     const { page: gp } = await newPage(siteG, viewport, gCat);
