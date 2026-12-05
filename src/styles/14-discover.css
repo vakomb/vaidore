@@ -872,29 +872,21 @@ input:disabled + .setBox {
 /* v72j: šviesi premium kortelė (kaip iOS programėlėje): nuotrauka viduje su apvaliais kampais, po ja - „Aromato
    rinkinys“ + auksinis „-N %“, didelis pavadinimas, sakinys, kas įeina (auksinės varnelės, talpa dešinėje), suma
    (sena - perbraukta, nauja - raudona kaip akcijos) ir juodas „Peržiūrėti rinkinį“ per visą plotį */
+/* v72l: be rėmelio ir kortelės - atvira, plati kompozicija: telefone nuotrauka per visą ekrano plotį (didesnė, 4:3),
+   po ja tekstas puslapio paraštėse; kompiuteryje - didelė nuotrauka kairėje (apvalūs kampai), tekstas dešinėje */
 .pdKitIn {
   display: grid;
   gap: 0;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 10px;
-  border-radius: var(--r-set);
-  background: var(--kit-bg);
-  box-shadow: var(--kit-shadow);
   color: #000;
-  transition: box-shadow var(--ease), transform 0.3s var(--spring);
-}
-.pdKitIn:active {
-  transform: scale(var(--kit-press));
 }
 .pdKitStage {
   display: grid;
   min-width: 0;
   overflow: hidden;
-  border-radius: var(--kit-r-in);
+  margin-inline: calc(-1 * var(--pad));
 }
 .pdKitStage .setStage {
-  aspect-ratio: 9 / 5;
+  aspect-ratio: 4 / 3;
   border-radius: 0;
 }
 .pdKitBody {
@@ -902,7 +894,7 @@ input:disabled + .setBox {
   grid-template-areas: "intro" "list" "foot";
   align-content: center;
   min-width: 0;
-  padding: 20px 12px 12px;
+  padding: 24px 0 0;
 }
 .pdKitIntro {
   grid-area: intro;
@@ -936,7 +928,7 @@ input:disabled + .setBox {
 .pdKitName {
   margin-top: 10px;
   font-size: clamp(36px, 10.4vw, 44px);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.02;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1015,7 +1007,7 @@ input:disabled + .setBox {
 }
 .pdKitSum b {
   font-size: 34px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.01em;
 }
@@ -1049,9 +1041,6 @@ input:disabled + .setBox {
   transition: transform 0.3s var(--spring);
 }
 @media (hover: hover) {
-  .pdKitIn:hover {
-    box-shadow: var(--kit-shadow-hover);
-  }
   .pdKitIn:hover .pdKitCta {
     background: var(--kit-cta-hover);
   }
@@ -1060,11 +1049,15 @@ input:disabled + .setBox {
   }
 }
 @media (min-width: 700px) {
+  .pdKitStage {
+    margin-inline: 0;
+    border-radius: var(--r-set);
+  }
   .pdKitStage .setStage {
-    aspect-ratio: 5 / 2;
+    aspect-ratio: 2 / 1;
   }
   .pdKitBody {
-    padding: 26px 22px 18px;
+    padding: 28px 0 0;
   }
   .pdKitName {
     font-size: 44px;
@@ -1103,15 +1096,14 @@ input:disabled + .setBox {
     padding-top: var(--pd-gap-lg);
   }
   .pdKitIn {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     align-items: center;
-    padding: 12px;
   }
   .pdKitStage .setStage {
     aspect-ratio: 4 / 3;
   }
   .pdKitBody {
-    padding: 28px 32px 22px 40px;
+    padding: 0 0 0 56px;
   }
   .pdKitName {
     font-size: 50px;
