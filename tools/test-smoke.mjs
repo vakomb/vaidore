@@ -552,9 +552,9 @@ async function run(viewport) {
   check(
     (await page.locator("#productRoot .pdSub").count()) === 0 &&
       (await page.locator("#productRoot .pdForms .pdLabel").textContent()).startsWith("Kiti gaminiai su ") &&
-      (await page.locator("#productRoot .formRow").count()) === 2 &&
-      (await page.locator('#productRoot .formRow a.formLink[href="kvepalai/vanor"]').count()) === 1 &&
-      (await page.locator("#productRoot .formRow .formLink .art img, #productRoot .formRow .formLink .art svg").count()) === 2,
+      (await page.locator("#productRoot .pdForms .setItem").count()) === 2 &&
+      (await page.locator('#productRoot .pdForms a.setItemGo[href="kvepalai/vanor"]').count()) === 1 &&
+      (await page.locator("#productRoot .pdForms .setThumb img, #productRoot .pdForms .setThumb svg").count()) === 2,
     "žvakės puslapis: be paantraštės (v48); „Kiti gaminiai su X aromatu“ - 2 prekės su nuotraukomis (v25)"
   );
   // v29b: žvakės turinys - pagrindinės natos (pirmiausia su tikromis nuotraukomis), priežiūros žingsniai, saugos pastaba, kvapo linija

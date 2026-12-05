@@ -400,6 +400,32 @@ input:disabled + .setBox {
 .setItem.sold .setItemGo {
   opacity: 0.45;
 }
+/* v72g: prekės puslapio „Kiti gaminiai su X aromatu“ - tas pats sąrašas, kairėje „+“ (paspaudus - juoda varnelė) */
+.setAddBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #000;
+}
+.setPlus svg {
+  color: #000;
+  opacity: 1;
+  transform: none;
+}
+.setAddBtn:hover .setPlus {
+  border-color: #000;
+}
+.setAddBtn.added .setPlus {
+  border-color: #000;
+  background: #000;
+}
+.setAddBtn.added .setPlus svg {
+  color: #fff;
+}
+.setAddBtn:focus-visible .setPlus {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
 .setBar {
   position: sticky;
   bottom: calc(12px + var(--safeB));

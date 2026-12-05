@@ -48,8 +48,24 @@ function formRowHTML(x, { sub = "", hidden = false, form = false } = {}) {
 }
 // Susietų prekių blokas: antraštė ir sąrašas; daugiau nei „limit“ - „Rodyti dar N“ (išskleidžia likusias).
 // v60: antraštė - tokia pati kaip turinio blokų („Kvapo natos“, .pbT): visoms kategorijoms vienodai
+// v72g: „Kiti gaminiai su X aromatu“ - identiškai kaip rinkinio puslapio „Jūsų rinkinys“ (.setItems / .setItem - 14-discover.css),
+// tik kairėje vietoj varnelės - „+“ (iškart į krepšelį, data-form-add)
+function formItemHTML(x) {
+  const ml = defaultMl(x);
+  const sold = !inStock(x);
+  const was = wasOf(x, ml);
+  const add = sold
+    ? `<span class="setCheck" aria-hidden="true"></span>`
+    : `<button class="setCheck setAddBtn" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}"><span class="setBox setPlus" aria-hidden="true">${glyph("plus")}</span></button>`;
+  return `<li class="setItem${sold ? " sold" : ""}">${add}<a class="setItemGo" href="${productUrl(x)}" data-nav><span class="setThumb">${artImg(x)}</span><span class="setItemTxt"><b>${esc(
+    formName(x) || x.name
+  )}</b><small>${esc(sold ? t("common.soldOut") : sizeLabel(ml, x))}</small></span><span class="setItemPrice">${
+    sold ? "" : `${was ? `<s class="money">${eur(was)}</s>` : ""}<b class="money">${eur(priceOf(x, ml))}</b>`
+  }</span>${glyph("chev-right")}</a></li>`;
+}
 function pickListHTML(title, items, { sub = () => "", limit = 0, after = "", form = false } = {}) {
   if (!items.length) return "";
+  if (form) return `<section class="pdForms pdFormSet"><h2 class="pdLabel pbT">${esc(title)}</h2><ul class="setItems">${items.map(formItemHTML).join("")}</ul>${after}</section>`;
   const more = limit && items.length > limit ? items.length - limit : 0;
   return `<section class="pdForms"><h2 class="pdLabel pbT">${esc(title)}</h2><div class="formList">${items
     .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit, form }))
@@ -310,9 +326,10 @@ function bindProduct() {
       if (!x || !inStock(x)) return;
       const ml = defaultMl(x);
       addToCart(x.id, ml, 1);
+      const ic = fa.querySelector(".setBox") || fa;
       fa.classList.add("added");
-      fa.innerHTML = glyph("check");
-      setTimeout(() => ((fa.innerHTML = glyph("plus")), fa.classList.remove("added")), 1400);
+      ic.innerHTML = glyph("check");
+      setTimeout(() => ((ic.innerHTML = glyph("plus")), fa.classList.remove("added")), 1400);
       openMiniCart({ added: `${x.name} · ${sizeLabel(ml, x)}` });
     }
   });
