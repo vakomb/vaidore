@@ -819,7 +819,7 @@ const SEO_TX = {
     price: "Cena",
     inStock: "Dostępny",
     outStock: "Obecnie wyprzedany",
-    sameScent: "Ten sam zapach w innych formach",
+    sameScent: n => (n ? `Inne produkty o zapachu ${n}` : "Ten sam zapach w innych formach"),
     more: x => `Więcej: ${x.toLowerCase()}`,
     faq: "Najczęściej zadawane pytania",
     sets: "Zestawy zapachowe",

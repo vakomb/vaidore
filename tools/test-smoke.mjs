@@ -658,16 +658,18 @@ async function run(viewport) {
   await open(page, `${A}kvepalai/vanor`);
   await page.waitForSelector("#productRoot h1");
   check((await page.locator("#productRoot h1").textContent()).includes("Vanor"), "kvapo puslapis: pavadinimas");
-  // v49: pavadinimas → originalas → nuotrauka → kaina → aprašymas → talpa → kiekis ir „Į krepšelį“ → kitos formos
+  // v49: pavadinimas → originalas → nuotrauka → kaina → aprašymas → talpa ir kiekis, „Į krepšelį“ (v72d - .pdPick) → kitos formos
   const ord = await page.evaluate(() =>
-    [".pdH1", ".pdInsp", ...(innerWidth < 700 ? [".pdGal"] : []), ".pdPrice", ".pdDesc", ".sizes", ".pdQtyRow", ".pdForms"].map(c => document.querySelector(`#productRoot ${c}`).getBoundingClientRect().top)
+    [".pdH1", ".pdInsp", ...(innerWidth < 700 ? [".pdGal"] : []), ".pdPrice", ".pdDesc", ".pdPick", ".pdForms"].map(c => document.querySelector(`#productRoot ${c}`)?.getBoundingClientRect().top ?? NaN)
   );
-  check(ord.every((y, i) => !i || y > ord[i - 1]), `prekės puslapis (v49): pavadinimas → originalas → nuotrauka → kaina → aprašymas → talpa → kiekis ir „Į krepšelį“ → kitos formos (${ord.map(Math.round).join(" < ")})`);
+  check(ord.every((y, i) => !i || y > ord[i - 1]), `prekės puslapis (v49): pavadinimas → originalas → nuotrauka → kaina → aprašymas → talpa ir kiekis → „Į krepšelį“ → kitos formos (${ord.map(Math.round).join(" < ")})`);
+  // v72d: talpa kairėje, kiekis dešinėje - vienoje eilutėje (lygiomis dalimis), „Į krepšelį“ - po jais
   const qr = await page.evaluate(() => {
-    const q = document.querySelector("#productRoot .pdQtyRow .qty").getBoundingClientRect(), b = document.querySelector("#productRoot .pdQtyRow .pdBuy").getBoundingClientRect();
-    return Math.abs(q.top + q.height / 2 - (b.top + b.height / 2)) < 8 && b.left > q.right;
+    const r = s => document.querySelector(`#productRoot .pdPick ${s}`)?.getBoundingClientRect();
+    const z = r(".pdOptSize .sizes"), q = r(".pdOptQty .qty"), b = r(".pdBuy");
+    return !!(z && q && b) && Math.abs(z.top - q.top) < 2 && Math.abs(z.height - q.height) < 2 && q.left > z.right && b.top >= Math.max(z.bottom, q.bottom);
   });
-  check(qr, "v49: kiekis kairėje, „Į krepšelį“ dešinėje - vienoje eilutėje");
+  check(qr, "v72d: talpa kairėje, kiekis dešinėje - vienoje eilutėje, „Į krepšelį“ po jais");
   {
     const pool = shopCat.products.filter(p => p.id !== "vanor" && p.visible !== false && (p.stock == null || p.stock > 0));
     const sim = await page.locator("#productRoot .pdSimilar .rail > .card").evaluateAll(a => a.map(c => c.querySelector("a.cardLink")?.getAttribute("href") || ""));
@@ -784,14 +786,14 @@ async function run(viewport) {
   await page.waitForTimeout(350);
   await page.click('#productRoot .sizeOpt[data-ml="2"]');
   check(money(await page.locator("#buyBar [data-buy-price]").textContent()) === eur(vanor.sample), "mėginukas 2 ml - kaina");
-  await page.click('#productRoot .pdQtyRow [data-qty-step="1"]');
-  check((await page.locator("#productRoot .pdQtyRow [data-qty]").textContent()) === "2", "kiekis kvapo puslapyje: 2");
+  await page.click('#productRoot .pdPick [data-qty-step="1"]');
+  check((await page.locator("#productRoot .pdPick [data-qty]").textContent()) === "2", "kiekis kvapo puslapyje: 2");
   await page.locator("#productRoot [data-add]").first().click();
   await page.waitForSelector("#miniWrap:not([hidden])");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(350);
   check((await cartBadge(page)) === "3", "2 mėginukai pridėti (3)");
-  check((await page.locator("#productRoot .pdQtyRow [data-qty]").textContent()) === "1", "kiekis po įdėjimo - vėl 1");
+  check((await page.locator("#productRoot .pdPick [data-qty]").textContent()) === "1", "kiekis po įdėjimo - vėl 1");
   check(
     (await page.locator("#productRoot .acc").count()) === (vanor.ingredients ? 3 : 2) && (await page.locator("#productRoot .acc[open]").count()) === 0,
     "kvapo puslapis: išskleidžiamos dalys - Kam skirti, (Ingredientai), Pristatymas"
@@ -1555,19 +1557,19 @@ await run({ width: 1440, height: 900 });
   );
   await open(np, N + "rinkiniai/testore");
   await np.waitForSelector(".setPage [data-set-add]");
-  // v54: pavadinimas, „Kvapo rinkinys“ ir originalas - virš nuotraukos; natos - prekės puslapio blokas (segmentai)
+  // v54: „Aromato rinkinys“ (v72m - virš pavadinimo), pavadinimas ir originalas - virš nuotraukos; natos - prekės puslapio blokas (segmentai)
   check(
     await np.evaluate(() => {
       const y = s => document.querySelector(`.setPage ${s}`)?.getBoundingClientRect().top ?? -1;
       return (
-        y(".setHead .pdH1") >= 0 &&
-        y(".setHead .pdH1") < y(".setHead .setEyebrow") &&
-        y(".setHead .setEyebrow") < y(".setHero") &&
+        y(".setHead .setEyebrow") >= 0 &&
+        y(".setHead .setEyebrow") < y(".setHead .pdH1") &&
+        y(".setHead .pdH1") < y(".setHero") &&
         !document.querySelector(".setPage .setLead, .setPage .setIngr") &&
         (!document.querySelector(".setPage .setNotes") || !!document.querySelector(".setPage .setNotes .pbNotes"))
       );
     }),
-    "v54 rinkinys: pavadinimas → „Kvapo rinkinys“ → originalas virš nuotraukos; natos - kaip prekės puslapyje, be natų žodžiais"
+    "v54 rinkinys: „Aromato rinkinys“ → pavadinimas → originalas virš nuotraukos; natos - kaip prekės puslapyje, be natų žodžiais"
   );
   const money = sel => np.locator(sel).textContent().then(x => x.replace(/\s/g, ""));
   const e3 = expect(unit("z", 1499, "zvakes"), unit("d", 1699, "difuzoriai"), unit("p", 1299, "purskikliai"));
@@ -1640,7 +1642,7 @@ await run({ width: 1440, height: 900 });
     const v = [await np.locator("#productRoot .dcSetLink").getAttribute("href"), await np.locator('#productRoot .promoNotes a[href^="rinkiniai"]').count(), await np.locator("#productRoot .setBack").count()];
     check(v[0] === "rinkiniai/testore" && !v[1] && !v[2], `v40 prekės puslapyje - nuoroda į viso kvapo rinkinį, be rinkinio nuolaidos blokelio ir „Atgal į rinkinį“ (${v.join(", ")})`);
   }
-  // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše): satinas, „Kvapo rinkinys“ ir
+  // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše; v72l - be satino ir rėmelio), „Aromato rinkinys“ ir
   // nuolaida (rinkinio + įvesto kodo), pavadinimas, kas įeina, „Visi N gaminiai“, kaina su nuolaida; susietų prekių
   // antraštė - kaip „Kvapo natos“
   {
@@ -1652,7 +1654,6 @@ await run({ width: 1440, height: 900 });
       const tx = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
       return {
         outside: !!k && !art.contains(k) && !!(art.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING),
-        satin: getComputedStyle(k.querySelector(".pdKitBody")).backgroundImage.includes("gradient"),
         eye: tx(k.querySelector(".pdKitEye")),
         name: tx(k.querySelector(".pdKitName")),
         li: [...k.querySelectorAll(".pdKitLi > span")].map(tx).join(),
@@ -1665,7 +1666,7 @@ await run({ width: 1440, height: 900 });
       };
     });
     check(
-      kit.outside && kit.satin && /^Kvapo rinkinys-\d+ %$/.test(kit.eye) && kit.name === "TESTORE" && kit.li === "Namų kvapų difuzorius,Kvapni žvakė,Namų purškiklis" &&
+      kit.outside && /^Aromato rinkinys-\d+ %$/.test(kit.eye) && kit.name === "TESTORE" && kit.li === "Namų kvapų difuzorius,Kvapni žvakė,Namų purškiklis" &&
         kit.count === "Visi 3 gaminiai" && kit.was === eur(44.97) && Number(kit.eye.match(/(\d+) %/)[1]) === Math.round(100 - (parseFloat(kit.total.replace(",", ".")) / 44.97) * 100) &&
         kit.cta === "Peržiūrėti rinkinį" && kit.shots === 3 && kit.same && (await noHScroll()),
       `v60: rinkinio pasiūlymas po straipsniu - ${kit.eye} · ${kit.name} · ${kit.li} · ${kit.count} · ${kit.was} → ${kit.total}; antraštė kaip „Kvapo natos“ (${kit.same})`
