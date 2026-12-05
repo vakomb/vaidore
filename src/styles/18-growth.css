@@ -1,0 +1,145 @@
+/* v71: augimo įrankiai parduotuvėje (42-growth.js) - kiekvienas rodomas tik įjungus administravime
+   (Rinkodara → Augimo įrankiai). Stilius - toks pat kaip parduotuvės: juoda, balta, pilkos, plonos linijos. */
+
+/* Vertės eilutė po pagrindine skaidre: telefone - trys lygūs stulpeliai (ikona virš teksto), kompiuteryje - viena eilutė
+   su plonomis skiriamosiomis linijomis */
+#homeUsp + .hsec {
+  margin-top: 0;
+}
+.grUsp {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 auto;
+  padding: 14px var(--pad) 2px;
+  max-width: var(--maxW);
+  list-style: none;
+}
+.grUsp li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.grUsp li + li {
+  box-shadow: inset 1px 0 0 var(--line);
+}
+.grUsp svg {
+  width: var(--gr-usp-ico);
+  height: var(--gr-usp-ico);
+  stroke-width: 1.5;
+  color: #000;
+}
+@media (min-width: 700px) {
+  .grUsp {
+    display: flex;
+    justify-content: center;
+    padding-top: 18px;
+  }
+  .grUsp li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 28px;
+    font-size: 15px;
+    text-align: left;
+  }
+}
+
+/* Poraštė: socialiniai tinklai - apvalūs kontūriniai mygtukai po kontaktais */
+.grSocial {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.grSocial a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line2);
+  color: #000;
+  transition: box-shadow var(--ease), background-color var(--ease);
+}
+.grSocial a:hover {
+  box-shadow: inset 0 0 0 1px #000;
+}
+.grSocial a:active {
+  transform: scale(var(--press));
+}
+.grSocial svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+
+/* Mini krepšelis: viena tinkanti prekė su „+“ (sąrašo eilutė kaip prekės puslapyje, tik kompaktiškesnė) */
+.grUp {
+  margin: 14px 0 4px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--gr-upsell-bg);
+}
+.grUpHead {
+  margin: 0 0 8px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.grUp .formRow {
+  padding: 6px 8px 6px 6px;
+  background: var(--bg);
+  box-shadow: none;
+}
+.grUp .formLink {
+  gap: 12px;
+}
+.grUp .formLink .art {
+  flex-basis: 56px;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+}
+.grUp .formTxt b {
+  font-size: 14px;
+}
+.grUp .formTxt small {
+  font-size: 13px;
+  -webkit-line-clamp: 1;
+}
+.grUp .formPrice {
+  font-size: 15px;
+}
+.grUp .formAdd {
+  width: 40px;
+  height: 40px;
+}
+.grUp .formAdd svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Kortelės: talpa / svoris prie kainos */
+.cardPrice .cardSize {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink3);
+}
+
+/* Naujienlaiškis: sveikinimo nuolaida - viena eilutė po įžanga */
+.grNews {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #000;
+}

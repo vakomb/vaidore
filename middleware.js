@@ -54,7 +54,7 @@ export function routeMarket({ url, host, cookies = "", ua = "", country = "", me
   const pathRaw = u.pathname;
   const p = decodeURIComponent(pathRaw).replace(/^\/+|\/+$/g, "");
   // Bendri failai (programėlė, nuotraukos, administravimas) - vieni visoms rinkoms
-  if (SKIP.test(p) || (ASSET.test(p) && !SPECIAL.has(p))) return set.length ? { next: true, cookies: set } : null;
+  if (SKIP.test(p) || (ASSET.test(p) && !SPECIAL.has(p) && !p.startsWith("feed/"))) return set.length ? { next: true, cookies: set } : null;
   const own = marketByHost(hostN, list);
   // www → be www (301), tik savo domenams
   if (own && /^www\./.test(hostN)) return { redirect: `https://${own.domain}${pathRaw}${u.search}`, status: 301, cookies: set };
@@ -75,7 +75,7 @@ export function routeMarket({ url, host, cookies = "", ua = "", country = "", me
   if (!market) return null;
   // Tiesioginiai medžio adresai (/_m/…) - nerodomi
   if (/^_m(?:\/|$)/.test(p)) return { rewrite: `/_m/${market.code}/__404`, market: market.code, lang: market.locale, cookies: set };
-  if (SPECIAL.has(p)) return { rewrite: `/_m/${market.code}/${p}`, market: market.code, lang: market.locale, cookies: set };
+  if (SPECIAL.has(p) || p.startsWith("feed/")) return { rewrite: `/_m/${market.code}/${p}`, market: market.code, lang: market.locale, cookies: set };
   const def = market.locale;
   const langs = market.locales.length ? market.locales : [def];
   const pre = p.match(/^(lt|en)(?:\/|$)/)?.[1] || "";

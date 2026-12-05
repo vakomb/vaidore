@@ -21,6 +21,17 @@
     // v39: krepšelis išvalomas, kai apmokėta (ar patikrinti nepavyko); kol bankas tvirtina - lieka (nepavykus - pirks dar kartą)
     // v41c: „Pirkti dabar“ (Apple Pay / Google Pay prekės puslapyje, k=1) - pirkta tik ta prekė, krepšelis lieka
     var keep = /[?&]k=1(&|$)/.test(location.search);
+    // v71: pirktos prekės matavimui (GA4, Google Ads, Meta - src/public/growth.js) - paimamos prieš išvalant krepšelį
+    var bought = [];
+    try {
+      bought = (JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]") || [])
+        .filter(function (l) {
+          return l && l.id && !l.gift;
+        })
+        .map(function (l) {
+          return { id: l.id, qty: l.qty || 1 };
+        });
+    } catch (e) {}
     function clearCart() {
       try {
         localStorage.removeItem("vaidore_pending_v1");
@@ -45,6 +56,12 @@
         var props = total ? { suma: Math.round(total) } : {};
         if (window.plausible) window.plausible("Apmokėjo", { props: props, revenue: total ? { currency: "{{currency}}", amount: total } : undefined });
         if (window.va) window.va("event", { name: "Apmokėjo", data: props });
+        // Užsakymo id = Stripe sesija: tas pats id Meta Conversions API įvykyje serveryje (dubliai nesiskaičiuoja)
+        var fire = function () {
+          if (window.vdTags && total > 0) window.vdTags.event("purchase", { id: s, value: total, items: keep ? [] : bought });
+        };
+        if (window.vdTags) fire();
+        else window.addEventListener("load", fire);
       } catch (e) {}
     }
     if (!SB || !SB.url) {

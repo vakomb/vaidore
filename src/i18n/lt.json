@@ -339,7 +339,7 @@
   "help.ret2Sub": "Neatidarytą, su nepažeista plėvele - grąžinimo adresą nurodysime atsakyme",
   "help.ret3": "Gaukite pinigus",
   "help.ret3Sub": "Per 14 d. nuo grąžinimo, tuo pačiu mokėjimo būdu",
-  "help.paymentText": "Kortele, Apple Pay arba Google Pay - saugiai per „Stripe“. Kortelės duomenų mes nematome ir nesaugome. Nuolaidos kodą įvesite apmokėjimo lange. Visos kainos - su PVM.",
+  "help.paymentText": "Kortele, Apple Pay arba Google Pay - saugiai per „Stripe“. Kortelės duomenų mes nematome ir nesaugome. Nuolaidos kodą įvesite krepšelyje. Visos kainos - su PVM.",
   "help.faq": "Dažni klausimai",
   "help.replyIn": "Atsakome per 1 d. d.",
   "help.hours": "Darbo dienomis 9-17 val.",
@@ -1054,5 +1054,15 @@
   "mk.region": "Šalis ir valiuta",
   "mk.regionAria": "Pasirinkti parduotuvės šalį",
   "mk.cur.EUR": "eurais",
-  "mk.cur.GBP": "svarais sterlingų"
+  "mk.cur.GBP": "svarais sterlingų",
+  "gr.usp1": "Mėgstamas kvapas - {n} formomis",
+  "gr.usp2": "Išsiunčiame per {d}",
+  "gr.usp3": "Nemokamas pristatymas nuo {price}",
+  "gr.uspAria": "Kodėl Vaidore",
+  "gr.cookies": "Slapukai",
+  "gr.upSame": "Tas pats kvapas - kitai vietai",
+  "gr.upMore": "Jums gali patikti",
+  "gr.newsOffer": "Užsiprenumeravę gausite {offer} nuolaidą pirmam užsakymui",
+  "help.alcoholH": "Namų purškikliuose yra alkoholio (degus skystis), todėl juos siunčiame tik antžeminiu transportu. Į kai kurias salas jų siųsti negalime - tokie būdai pažymėti „be purškiklių“.",
+  "ship.noSpray": "be purškiklių"
 }

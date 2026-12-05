@@ -11,6 +11,7 @@ function boot() {
   hydrateIcons();
   bindHeader();
   renderFooter();
+  growthBoot(); // v71: augimo įrankiai - matavimas, slapukų sutikimas (42-growth.js)
   bindShop();
   bindProduct();
   bindOverlays();

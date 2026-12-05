@@ -227,7 +227,7 @@ function renderProduct(id, params) {
   // Prilipusi pirkimo juosta (telefone ir kompiuteryje): kai pagrindinis mygtukas išslenka viršun
   buyObs?.disconnect();
   const bar = $("#buyBar", root);
-  buyObs = new IntersectionObserver(([en]) => bar.classList.toggle("show", !en.isIntersecting && en.boundingClientRect.top < 0), { threshold: 0 });
+  buyObs = new IntersectionObserver(([en]) => bar.classList.toggle("show", !en.isIntersecting && (en.boundingClientRect.top < 0 || growthStickyEarly())), { threshold: 0 });
   buyObs.observe($("[data-buy-anchor]", root));
   xpProduct(); // v41c: Apple Pay / Google Pay - „Pirkti dabar“
   return true;

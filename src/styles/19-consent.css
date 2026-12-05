@@ -1,0 +1,181 @@
+/* v71: slapukų sutikimo juosta (src/public/growth.js) - ir programėlėje, ir statiniuose puslapiuose (aciu, salygos).
+   Ne iššokantis langas: apačioje, puslapis naudojamas toliau. Telefone - kaip iOS lapas per visą plotį, kompiuteryje -
+   kortelė apačioje kairėje. Trys lygūs mygtukai (Priimti visus / Tik būtini / Nustatymai) - be „tamsių raštų“. */
+.ckBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  padding: 0 0 var(--safeB);
+  background: var(--bg);
+  border-radius: var(--ck-r) var(--ck-r) 0 0;
+  box-shadow: var(--ck-shadow);
+  transform: translateY(110%);
+  transition: transform var(--ck-in);
+  font-family: var(--font);
+  color: var(--ink);
+}
+.ckBar.in {
+  transform: none;
+}
+.ckIn {
+  padding: 18px 20px 16px;
+  max-height: 78vh;
+  overflow-y: auto;
+}
+.ckTitle {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.ckText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+.ckText a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ckSet {
+  margin: 14px 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.ckSet[hidden] {
+  display: none;
+}
+.ckRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.ckRow + .ckRow {
+  border-top: 1px solid var(--line);
+}
+.ckRowTxt {
+  flex: 1;
+  min-width: 0;
+}
+.ckRowTxt b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ckRowTxt small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink3);
+  line-height: 1.4;
+}
+.ckSw {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 31px;
+  background: var(--ck-sw-off);
+  cursor: pointer;
+  transition: background var(--ease);
+}
+.ckSw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--ck-sw-knob);
+  transition: transform var(--ck-in);
+}
+.ckSw:checked {
+  background: var(--brand);
+}
+.ckSw:checked::after {
+  transform: translateX(20px);
+}
+.ckSw:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ckSw:focus-visible,
+.ckBtn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ckActs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ckBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  text-align: center;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 15px/1 var(--font);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background var(--ease), border-color var(--ease);
+}
+.ckBtn:hover {
+  border-color: var(--ink);
+}
+.ckBtn:active {
+  transform: scale(0.98);
+}
+.ckPrimary {
+  grid-column: 1 / -1;
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.ckPrimary:hover {
+  background: var(--brand2);
+}
+@media (min-width: 700px) {
+  .ckBar {
+    left: 24px;
+    right: auto;
+    bottom: 24px;
+    width: 440px;
+    padding: 0;
+    border-radius: var(--ck-r);
+    box-shadow: var(--elev-3);
+    transform: translateY(calc(100% + 40px));
+  }
+  .ckIn {
+    padding: 22px 24px 20px;
+  }
+  .ckActs {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .ckPrimary {
+    grid-column: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ckBar,
+  .ckSw::after {
+    transition: none;
+  }
+}

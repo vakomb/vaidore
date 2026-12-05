@@ -4,7 +4,7 @@
 function newsletterFormHTML(source = "footer") {
   return `<form class="news" data-news="${esc(source)}" novalidate>
 <h2 class="newsTitle">${t("news.h")}</h2>
-<p class="newsLead">${t("news.lead")}</p>
+<p class="newsLead">${t("news.lead")}</p>${growthNewsNote()}
 <div class="newsField"><input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="${t("news.ph")}" aria-label="${t("news.ph")}" /><button type="submit" aria-label="${t("news.submit")}">${glyph("arrow-right")}</button></div>
 <p class="newsMsg" role="status" aria-live="polite" hidden></p>
 <p class="newsNote">${t("news.note")} <a href="privatumas">${t("ftr.privacy")}</a></p>

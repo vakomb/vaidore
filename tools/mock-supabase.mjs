@@ -218,6 +218,8 @@ export function mockSupabase({ url, catalog, fail = {} }) {
       }
       if (name === "admin") {
         if (!isAdmin(user)) return route.fulfill(json(403, { error: "Tik administratoriui" }));
+        // v71: augimo įrankiai - kas paruošta serveryje (paslaptys, paskutinis kas valandą vykdomos užduoties paleidimas)
+        if (b.action === "growth-status") return route.fulfill(json(200, { resend: true, capi: false, cronKey: false, cron: null }));
         // v58: atsiliepimo nuotraukos pašalinimas, atsiliepimo ištrynimas su nuotraukomis
         if (b.action === "review-photo-delete" || b.action === "review-delete") {
           const rv = db.reviews.find(x => x.id === b.review_id);

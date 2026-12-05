@@ -31,6 +31,7 @@ import { EN_PUBLIC, L10N, routeFor as routeForFile, t as tr } from "./i18n.mjs";
 import { mkNorm, mkCatalog, mkTimeOk } from "../supabase/functions/_shared/market.js";
 import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
 import { buildImages, pruneImages } from "./img-build.mjs";
+import { growthHead, writeFeeds } from "./growth-build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
@@ -484,6 +485,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
     `<meta name="twitter:card" content="summary_large_image" />`,
     (noindex || hidden) && !MK_NOINDEX ? `<meta name="robots" content="noindex" />` : robotsMeta,
     analyticsHead,
+    growthHead(S, lang, { built: BUILT }),
     crumbs && crumbs.length > 1 ? ld(crumbsLd(lang, crumbs)) : "",
     ...extra
   ]
@@ -1182,7 +1184,7 @@ for (const f of ["krepselis", "megstami", "paskyra", ...(PERF ? ["testas", "rink
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
 page("404.html", { route: null, title: `${TX.lt.nf} | ${S.shop}`, noindex: true });
 // 5. Statiniai puslapiai - tas pats dizainas (src/pages/_layout.html + src/styles/01, 02, 08)
-const css = ["styles/01-tokens.css", "styles/02-base.css", "styles/08-pages.css"]
+const css = ["styles/01-tokens.css", "styles/02-base.css", "styles/08-pages.css", "styles/19-consent.css"]
   .map(f => fs.readFileSync(path.join(src, f), "utf8"))
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -1297,7 +1299,8 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
       (noindex || hidden) && !MK_NOINDEX ? `<meta name="robots" content="noindex" />` : "",
       robotsMeta,
       `<script>window.VAIDORE_MARKET={{market}};</script>`,
-      analyticsHead
+      analyticsHead,
+      growthHead(S, lang, { built: BUILT })
     ]
       .filter(Boolean)
       .join("\n    ");
@@ -1307,6 +1310,22 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
     fs.writeFileSync(out, html);
   }
 }
+
+// v71: prekių srautas Google Merchant Center / Meta (augimo įrankis „feed“ - tools/growth-build.mjs)
+const feeds = writeFeeds({
+  S,
+  dir: mdir,
+  site: SITE,
+  langs: MK_LANGS.filter(l => l === "lt" || EN_PUBLIC).map(lang => ({
+    lang,
+    title: `${S.shop} - ${lang === "en" ? "products" : "prekės"}`,
+    products: CAT[lang].products.filter(visible),
+    url: p => urlOf(routeFor(lang, prodRoute(p))),
+    typeName: ty => TX[lang].type[ty]?.name || ty,
+    sizeTxt
+  }))
+});
+if (feeds) console.log(`feed/ - prekių srautas: ${Object.entries(feeds).map(([l, n]) => `${l} ${n}`).join(", ")}`);
 
 // 6. sitemap.xml ir robots.txt (v71 - kiekvienai rinkai savi; middleware.js juos parenka pagal domeną)
 // v38: sitemap.xml su kalbų poromis (xhtml:link hreflang) ir prekių nuotraukomis (image:image); lastmod - tik tikra
