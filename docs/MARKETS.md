@@ -61,3 +61,7 @@ kalbą, valiutą, kainas, pristatymą, pradžios puslapį, nuolaidas ir teisiniu
 - Pataisyta po sujungimo su augimo įrankiais: matavimo scenarijus ir prekių srautas imami iš tos rinkos nustatymų,
   kurios puslapiai surenkami (anksčiau visoms rinkoms - EU); `middleware.js` nebenukreipia www → be www (tai daro Vercel),
   kad nesusidarytų ratas, kai Vercel nustatyta priešingai.
+- Rinkos ekrane „Pristatymas“ išsaugojus JK zoną, bendri nustatymai buvo perrašyti (šalys - tik GB, pristatymo sąrašas - JK
+  kurjeriai): surinkime dingo paštomatų sąrašai, prekės puslapyje rodytas JK pristatymo terminas. Pataisyta: rinkos ekrane
+  iš zonų išvesti laukai į bendrus nustatymus nerašomi, pristatymo sąrašas - rinkos turinyje; duomenys atstatyti migracija
+  `20261205160000_markets_restore_shipping.sql`; paštomatų sąrašams surinkime imamos visų zonų šalys.

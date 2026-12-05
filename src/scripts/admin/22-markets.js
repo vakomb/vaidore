@@ -124,10 +124,16 @@ async function mkSaveDraft(code, patch) {
   return content;
 }
 // saveSettingsPatch() rinkos ekrane: rinkos laukai - į juodraštį, bendri - į nustatymus (visoms rinkoms)
+// v71b: iš zonų išvesti laukai (countries, shipping) rinkos ekrane - tik rinkai: anksčiau JK pristatymo išsaugojimas
+// perrašydavo bendrus nustatymus (šalys tik GB, pristatymo terminai - JK), todėl kitur dingdavo paštomatai
+const MK_ZONE_DERIVED = new Set(["countries", "shipping"]);
 async function mkSavePatch(code, next) {
   const mine = {};
   const rest = {};
-  for (const [k, v] of Object.entries(next || {})) (MK_EDIT.has(k) ? mine : rest)[k] = v;
+  for (const [k, v] of Object.entries(next || {})) {
+    if (MK_ZONE_DERIVED.has(k) && next.zones !== undefined && !MK_EDIT.has(k)) continue;
+    (MK_EDIT.has(k) ? mine : rest)[k] = v;
+  }
   const [cur] = (await sbRest("settings?select=data&id=eq.1")) || [];
   let data = cur?.data || VD.SET;
   if (Object.keys(rest).length) {

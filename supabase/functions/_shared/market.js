@@ -23,6 +23,7 @@ export const MK_CONTENT_KEYS = [
   "story",
   "tagline",
   "zones",
+  "shipping",
   "freeShippingFrom",
   "dispatch",
   "returnDays",

@@ -46,6 +46,8 @@ const fromDb = !!dbCat;
 // v30: tekstai be ilgų brūkšnių (kaip programėlėje - plainDeep, 01-util.js)
 const catalog = plainDeep(dbCat || fileCatalog);
 const S = catalog.settings;
+// v71b: paštomatų sąrašams - visų pristatymo zonų šalys (bendras countries gali būti vienos rinkos)
+const SHIP_CC = [...new Set([...(S.countries || []), ...(Array.isArray(S.zones) ? S.zones.flatMap(z => z.countries || []) : [])].map(c => String(c).toUpperCase()))];
 // v50: lengvos nuotraukų kopijos (tools/optimize-images.py → src/public/img/o, src/data/images.json) - kaip 36-img.js
 // v63: kopijos ruošiamos surinkimo metu (sharp, tools/img-build.mjs) - IMGS papildomas žemiau, išvalius site/
 const IMGS_FILE = fs.existsSync(path.join(src, "data", "images.json")) ? JSON.parse(fs.readFileSync(path.join(src, "data", "images.json"), "utf8")) : {};
@@ -191,7 +193,7 @@ async function omniva() {
     console.warn(`! Omniva paštomatų parsiųsti nepavyko (${err.message}) - adresą pirkėjas nurodys Stripe lange`);
     return 0;
   }
-  const cc = new Set(S.countries);
+  const cc = new Set(SHIP_CC);
   const list = raw
     // TYPE 0 - paštomatas (1 - paštas); „1. eelistus“ - Estijos virtualus „pirmasis pasirinkimas“, ne vieta
     .filter(l => String(l.TYPE) === "0" && cc.has(l.A0_NAME) && /^\d{4,6}$/.test(String(l.ZIP)) && !/eelistus/i.test(l.NAME))
@@ -215,7 +217,7 @@ const lockers = await omniva();
 // Šalys parsiunčiamos lygiagrečiai; nepavykus - tos šalies sąrašas iš repozitorijos kopijos src/data/dpd-lockers.json
 // (atnaujinti: DPD_SAVE=1 node tools/build-site.mjs), nėra ir jos - DPD paštomatą pirkėjas įrašo ranka (kaip anksčiau).
 async function dpd() {
-  const want = Object.keys(DPD_PAGES).filter(cc => S.countries?.includes?.(cc));
+  const want = Object.keys(DPD_PAGES).filter(cc => SHIP_CC.includes(cc));
   if (process.env.DPD === "0" || !want.length) return { n: 0, cc: [] };
   const snapFile = path.join(src, "data", "dpd-lockers.json");
   const snap = fs.existsSync(snapFile) ? JSON.parse(fs.readFileSync(snapFile, "utf8")) : null;
@@ -278,7 +280,7 @@ function parseOsmLp(raw, countries) {
 }
 async function lpexpress() {
   if (process.env.LPEXPRESS === "0") return 0;
-  const countries = new Set((S.countries || []).filter(c => c === "LT"));
+  const countries = new Set(SHIP_CC.filter(c => c === "LT"));
   if (!countries.size) return 0;
   let list;
   try {
