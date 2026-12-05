@@ -317,6 +317,7 @@ window.addEventListener("resize", () => {
 
 function renderHome() {
   $("#homeHero").innerHTML = heroHTML();
+  renderGrowthHome(); // v71: vertės eilutė po skaidre (42-growth.js)
   const tiles = homeTiles();
   // v45: kategorijos - iškart po header'iu, be juostos; nuotraukose prekės išlygiuojamos vienoje linijoje (frameTiles)
   $("#homeTiles").innerHTML = tiles.map((x, i) => tileHTML(x, i)).join("");

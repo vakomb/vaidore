@@ -30,6 +30,7 @@ import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
 import { EN_PUBLIC, routeFor, t as tr } from "./i18n.mjs";
 import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
 import { buildImages, pruneImages } from "./img-build.mjs";
+import { growthHead, writeFeeds } from "./growth-build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
@@ -390,6 +391,7 @@ function pageLang(file, { route, title, desc, image = `${SITE}/og/home.jpg`, typ
     `<meta name="twitter:card" content="summary_large_image" />`,
     (noindex || hidden) && !NOINDEX ? `<meta name="robots" content="noindex" />` : robotsMeta,
     analyticsHead,
+    growthHead(S, lang, { built: BUILT }),
     crumbs && crumbs.length > 1 ? ld(crumbsLd(lang, crumbs)) : "",
     ...extra
   ]
@@ -1108,7 +1110,7 @@ if (imgRun) pruneImages(path.join(site, "img", "o"), imgRun.used);
 fs.writeFileSync(path.join(site, "catalog.json"), JSON.stringify(catalog));
 
 // 5. Statiniai puslapiai - tas pats dizainas (src/pages/_layout.html + src/styles/01, 02, 08)
-const css = ["styles/01-tokens.css", "styles/02-base.css", "styles/08-pages.css"]
+const css = ["styles/01-tokens.css", "styles/02-base.css", "styles/08-pages.css", "styles/19-consent.css"]
   .map(f => fs.readFileSync(path.join(src, f), "utf8"))
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -1208,7 +1210,8 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
       alt ? `<link rel="alternate" hreflang="x-default" href="${SITE}/${routeFor("en", slug)}" />` : "",
       (noindex || hidden) && !NOINDEX ? `<meta name="robots" content="noindex" />` : "",
       robotsMeta,
-      analyticsHead
+      analyticsHead,
+      growthHead(S, lang, { built: BUILT })
     ]
       .filter(Boolean)
       .join("\n    ");
@@ -1218,6 +1221,22 @@ for (const f of fs.readdirSync(path.join(src, "pages")).filter(f => !f.startsWit
     fs.writeFileSync(out, html);
   }
 }
+
+// v71: prekių srautas Google Merchant Center / Meta (augimo įrankis „feed“ - tools/growth-build.mjs)
+const feeds = writeFeeds({
+  S,
+  dir: site,
+  site: SITE,
+  langs: ["lt", ...(EN_PUBLIC ? ["en"] : [])].map(lang => ({
+    lang,
+    title: `${S.shop} - ${lang === "en" ? "products" : "prekės"}`,
+    products: CAT[lang].products.filter(visible),
+    url: p => urlOf(routeFor(lang, prodRoute(p))),
+    typeName: ty => TX[lang].type[ty]?.name || ty,
+    sizeTxt
+  }))
+});
+if (feeds) console.log(`feed/ - prekių srautas: ${Object.entries(feeds).map(([l, n]) => `${l} ${n}`).join(", ")}`);
 
 // 6. sitemap.xml ir robots.txt
 // v38: sitemap.xml su kalbų poromis (xhtml:link hreflang) ir prekių nuotraukomis (image:image); lastmod - tik tikra

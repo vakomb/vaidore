@@ -6,6 +6,7 @@
 // SUPABASE_URL ir raktai (SUPABASE_SECRET_KEYS / SUPABASE_SERVICE_ROLE_KEY, SUPABASE_PUBLISHABLE_KEYS / SUPABASE_ANON_KEY) - suteikia Supabase.
 
 import { normPromo, priceCart, promoLive, promoCode } from "./promo.js";
+import { createGrowth } from "./growth.js"; // v71: augimo įrankiai
 
 export const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -656,6 +657,7 @@ export function createShop(env) {
     } else {
       params.shipping_address_collection = { allowed_countries: [cc] };
     }
+    growth().checkoutExtras({ S, body, params, metadata }); // v71: Meta id (su sutikimu), apleisto apmokėjimo atkūrimas
     // Prisijungęs pirkėjas: užsakymas susiejamas su paskyra, Stripe įrašo jo el. paštą ir adresą
     const cu = await custP;
     const user = cu?.user || null;
@@ -672,7 +674,7 @@ export function createShop(env) {
       // „Pirkti dabar“ prekės puslapyje - krepšelis po apmokėjimo neišvalomas (k=1)
       const ep = { ...params, phone_number_collection: { enabled: true }, ui_mode: "elements", return_url: express === "product" ? `${params.success_url}&k=1` : params.success_url };
       if (locker) ep.shipping_options = [rate(method, true)];
-      for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection", "custom_fields"]) delete ep[k];
+      for (const k of ["success_url", "cancel_url", "custom_text", "submit_type", "locale", "consent_collection", "custom_fields", "after_expiration"]) delete ep[k];
       // Paštomatui pristatymo adreso nėra - gavėjo vardas renkamas atskirai (kurjeriui - iš adreso)
       // (Apple Pay / Google Pay - vardą duoda piniginė)
       if (locker && !express) ep.name_collection = { individual: { enabled: true, optional: false } };
@@ -927,6 +929,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
       if (event.type === "checkout.session.async_payment_failed") return json(200, await onPayFailed(obj.id));
       if (event.type === "charge.refunded") return json(200, await onRefunded(obj));
       if (event.type === "charge.dispute.created") return json(200, await onDispute(obj));
+      if (event.type === "checkout.session.expired") return json(200, await growth().onExpired(obj)); // v71
       return json(200, { ok: true, ignored: event.type });
     } catch (err) {
       console.error("webhook", event.type, err.status, err.message);
@@ -940,6 +943,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     const { S } = await loadShop();
     const credit = await ensureCredit(s, S);
     const { inserted, order } = await recordOrder(s, credit);
+    await growth().purchase(s, order, S); // v71: Meta Conversions API (Meta pati atmeta pasikartojančius - event_id)
     // Laiškai - vieną kartą (užsakymą galėjo jau įrašyti padėkos puslapis; Stripe gali pakartoti webhook)
     const [row] = (await db(`orders?stripe_session=eq.${encodeURIComponent(s.id)}&select=id,mailed`)) || [];
     if (row && !row.mailed) {
@@ -1106,6 +1110,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
       return json(200, { ok: true, photos });
     }
     if (body.action === "newsletter-send") return sendNewsletter(S, { ...body, to: user.email });
+    if (body.action === "growth-status") return json(200, await growth().status()); // v71
     if (body.action === "rebuild") {
       const done = [];
       if (env.GITHUB_TOKEN) {
@@ -1144,7 +1149,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
         to: row.email,
         subject: tx(lang, "welcomeSubject", { shop: S.shop || "Vaidore" }),
         html: wrapMail(
-          `<p>${tx(lang, "hello")}!</p><p>${tx(lang, "welcomeBody")}</p><p><a href="${siteUrl()}/${lang === "en" ? "en/perfumes" : "kvepalai"}" style="color:#000;font-weight:700">${tx(lang, "browse")}</a></p>${newsFooter(S, row.token, lang)}`,
+          `<p>${tx(lang, "hello")}!</p><p>${tx(lang, "welcomeBody")}</p><p><a href="${siteUrl()}/${lang === "en" ? "en/perfumes" : "kvepalai"}" style="color:#000;font-weight:700">${tx(lang, "browse")}</a></p>${await growth().welcomeHTML(S, lang, row.market)}${newsFooter(S, row.token, lang)}`,
           lang
         ),
         idem: `vd-news-welcome-${row.id}`
@@ -1154,6 +1159,7 @@ ${btn(`${siteUrl()}/${pathFor(lang, "paskyra/uzsakymai")}`, tx(lang, "myOrders")
     }
     if (body.action === "unsubscribe") {
       const token = String(body.token || "");
+      if (token.startsWith("m.")) return growth().optout(token); // v71: priminimų ir pasiūlymų laiškų atsisakymas
       if (!/^[0-9a-f-]{36}$/i.test(token)) return json(400, { error: "Bloga nuoroda" });
       const rows = await db(`newsletter?token=eq.${token}&unsubscribed_at=is.null`, { method: "PATCH", body: { unsubscribed_at: new Date().toISOString() }, prefer: "return=representation" });
       return json(200, { ok: true, done: !!rows?.length });
@@ -1361,7 +1367,13 @@ ${btn(`${siteUrl()}/admin/atsiliepimai`, "Peržiūrėti ir paskelbti")}`),
     return json(200, { ok: true });
   }
 
-  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, review, ensureCredit, recordOrder };
+  // v71: augimo įrankiai (_shared/growth.js) - sukuriami pirmą kartą prireikus (kai visos pagalbinės jau apibrėžtos)
+  let G = null;
+  const growth = () =>
+    (G ||= createGrowth({ env, db, stripe, sendMail, wrapMail, btn, mailFoot, loadShop, siteUrl, productPath, escHtml, eurTxt, langOf, json, secret: SECRET }));
+  const cron = req => growth().cron(req);
+
+  return { checkout, orderInfo, webhook, admin, account, newsletter, promo, review, cron, ensureCredit, recordOrder };
 }
 
 // Stripe-Signature „t=…,v1=…“: HMAC-SHA256(secret, `${t}.${neapdorotas tekstas}`), ±5 min. Web Crypto - veikia Deno ir Node.

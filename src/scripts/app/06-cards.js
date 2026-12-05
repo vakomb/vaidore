@@ -26,9 +26,10 @@ function cardPriceHTML(p, sample) {
   if (sample) return `<span class="money">${eur(p.sample)}</span><small>· 2 ml</small>`;
   const c = cheapestSize(p);
   const from = p.sizes.length > 1 ? "nuo " : "";
+  // v71: talpa / svoris prie kainos - augimo įrankis „cardSize“ (42-growth.js)
   return c.was > c.price
-    ? `<s class="money">${eur(c.was)}</s><span class="money sale">${from}${eur(c.price)}</span>`
-    : `<span class="money">${from}${eur(c.price)}</span>`;
+    ? `<s class="money">${eur(c.was)}</s><span class="money sale">${from}${eur(c.price)}</span>${growthCardSize(p, c)}`
+    : `<span class="money">${from}${eur(c.price)}</span>${growthCardSize(p, c)}`;
 }
 // Originalas „Įkvėpti …“ (v18) arba šūkis, jei originalo nėra
 const cardInspHTML = p => `<span class="cardInsp">${inspiredHTML(p) || `<span class="cardTag">${esc(p.tagline || keyNotes(p).join(" · "))}</span>`}</span>`;

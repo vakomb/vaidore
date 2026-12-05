@@ -15,6 +15,7 @@
 //               admin/nuolaidos[/<id>|/nauja] nuolaidos: kvapo rinkiniai, pakopos, dovanos, kodai (17-promos.js, v40)
 //               admin/vitrina[/<dalis>]       skaidres, skyriai, plyteles, juosta (su peržiūra), korteles, istorija, puslapiai
 //               admin/naujienlaiskis
+//               admin/augimas[/<įrankis>]?rinka=  augimo įrankiai kiekvienai rinkai (23-growth.js, v71)
 //   Daugiau     admin/daugiau                 paskyra, Klientai, Nustatymai, Svetainė, Atsijungti
 //               admin/atsiliepimai, admin/laukia, admin/nustatymai/<grupė>, admin/zurnalas
 // Paieška visame skydelyje (⌘K, 19-find.js): užsakymai, produktai, kvapai, nuolaidos, skyriai, nustatymai, veiksmai.
@@ -66,6 +67,7 @@ const NAV = {
   nuolaidos: { name: "Nuolaidos", href: "admin/nuolaidos", ico: "percent", tone: "red", words: "akcijos kodai rinkiniai dovanos" },
   vitrina: { name: "Vitrina", href: "admin/vitrina", ico: "store", tone: "gold", words: "pradžios puslapis" },
   naujienlaiskis: { name: "Naujienlaiškis", href: "admin/naujienlaiskis", ico: "mail", tone: "blue", words: "prenumeratoriai" },
+  augimas: { name: "Augimo įrankiai", href: "admin/augimas", ico: "spark", tone: "gold", words: "rinkodara matavimas analytics ga4 meta pixel google ads slapukai srautas merchant laiškai atsiliepimai priminimai" },
   atsiliepimai: { name: "Atsiliepimai", href: "admin/atsiliepimai", ico: "star", tone: "yellow", count: "reviews" },
   laukia: { name: "Laukiantys", href: "admin/laukia", ico: "bell", tone: "teal", count: "restock", words: "pranešti kai bus" },
   nustatymai: { name: "Nustatymai", href: "admin/nustatymai/parduotuve", ico: "gear", tone: "gray", match: "admin/nustatymai" },
@@ -92,6 +94,7 @@ const SECTIONS = {
   nuolaidos: { tab: "rinkodara", name: "Nuolaidos", split: true, render: (m, p, s) => renderPromos(m, p, s) },
   vitrina: { tab: "rinkodara", name: "Vitrina", render: (m, p, s) => renderVitrina(m, p, s) },
   naujienlaiskis: { tab: "rinkodara", name: "Naujienlaiškis", render: (m, p, s) => renderNewsletter(m, p, s) },
+  augimas: { tab: "rinkodara", name: "Augimo įrankiai", render: (m, p, s) => renderGrowth(m, p, s) },
   daugiau: { tab: "daugiau", name: "Daugiau", render: (m, p, s) => renderMore(m, p, s) },
   atsiliepimai: { tab: "daugiau", name: "Atsiliepimai", render: (m, p, s) => renderReviews(m, p, s) },
   laukia: { tab: "daugiau", name: "Laukiantys", render: (m, p, s) => renderRestock(m, p, s) },
@@ -122,7 +125,7 @@ const SET_GROUPS = [
 const SIDE = [
   { items: ["siandien", "uzsakymai"] },
   { head: "Katalogas", items: ["produktai", "kvapai", "kategorijos", "natos"] },
-  { head: "Rinkodara", items: ["nuolaidos", "vitrina", "naujienlaiskis"] },
+  { head: "Rinkodara", items: ["augimas", "nuolaidos", "vitrina", "naujienlaiskis"] },
   { head: "Klientai", items: ["atsiliepimai", "laukia"] },
   { head: "Parduotuvė", items: ["nustatymai", "zurnalas"] }
 ];

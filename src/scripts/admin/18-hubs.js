@@ -5,10 +5,10 @@ async function renderMarketing(main, _param, seq) {
   const paint = (S, promos) =>
     pageHTML({
       title: "Rinkodara",
-      sub: "Nuolaidos, vitrina ir naujienlaiškis",
+      sub: "Augimo įrankiai, nuolaidos, vitrina ir naujienlaiškis",
       actions: `${barLink("eye", "Peržiūrėti parduotuvę", "./")}${barLink("plus", "Nauja nuolaida", "admin/nuolaidos/nauja")}`,
       cls: "axNarrow",
-      body: `${promoHubHTML(promos)}${vitrinaGroupsHTML(S)}${groupHTML(navRow({ href: "admin/naujienlaiskis", ico: "mail", title: "Naujienlaiškis", sub: "Prenumeratoriai, laiškas visiems, CSV" }), {
+      body: `${groupHTML(navRow({ href: "admin/augimas", ico: "spark", tone: "gold", title: "Augimo įrankiai", sub: "Matavimas, reklama, laiškai ir parduotuvės patobulinimai - kiekvienai rinkai" }))}${promoHubHTML(promos)}${vitrinaGroupsHTML(S)}${groupHTML(navRow({ href: "admin/naujienlaiskis", ico: "mail", title: "Naujienlaiškis", sub: "Prenumeratoriai, laiškas visiems, CSV" }), {
         head: "Klientams"
       })}`
     });

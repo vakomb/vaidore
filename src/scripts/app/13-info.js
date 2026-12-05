@@ -29,7 +29,7 @@ function infoHelpHTML() {
         .filter(m => m.on !== false)
         .map(
           m =>
-            `<div class="row"><span class="rowIco">${glyph(isLocker(m) ? "locker" : "truck")}</span><span class="rowTxt">${esc(methodName(m))}<small>${esc(methodDays(m))}${m.perfume === false ? ` · ${t("ship.noPerfume")}` : ""}</small></span><b class="money">${eur(Number(m.price))}</b></div>`
+            `<div class="row"><span class="rowIco">${glyph(isLocker(m) ? "locker" : "truck")}</span><span class="rowTxt">${esc(methodName(m))}<small>${esc(methodDays(m))}${m.perfume === false ? ` · ${t(PERF ? "ship.noPerfume" : "ship.noSpray")}` : ""}</small></span><b class="money">${eur(Number(m.price))}</b></div>`
         )
         .join("");
       return `<p class="groupTitle">${esc(names)}</p><div class="group">${rows}<div class="row"><span class="rowIco" style="background:var(--green)">${glyph("check")}</span><span class="rowTxt">${t("common.free")}<small>${t("help.freeFrom", { price: eurShort(Number(z.freeFrom ?? SET.freeShippingFrom)) })}</small></span></div></div>`;
@@ -41,7 +41,7 @@ function infoHelpHTML() {
 <div class="infoBody">
 <section id="pristatymas" class="infoSec"><h2>${t("help.delivery")}</h2>
 <p class="infoTxt">${t("help.shipIntro", { d: esc(nb(dispatchText())) })}</p>${zones}
-<p class="infoTxt">${t("help.alcohol")}</p></section>
+<p class="infoTxt">${t(PERF ? "help.alcohol" : "help.alcoholH")}</p></section>
 <section id="grazinimas" class="infoSec"><h2>${nb(t("help.returnsIn", { n: days }))}</h2>
 <ol class="group steps">
 <li class="row"><span class="stepNo">1</span><span class="rowTxt">${t("help.ret1")}<small>${t("help.ret1Sub", { email: esc(SET.company.email) })}</small></span></li>
