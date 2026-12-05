@@ -1440,6 +1440,7 @@ input:disabled + .setBox {
    per visą plotį, po ja nuotrauka kairėje ir sąrašas dešinėje. Rinkinio puslapyje - mažiau raudonos: pakopos
    juodos, gaminių kainos juodos, raudona lieka tik galutinė suma su nuolaida (kaip bloke) */
 .pdKitIntro {
+  grid-area: auto; /* buvo „intro“ .pdKitBody viduje - dabar tiesioginis .pdKitIn vaikas */
   justify-items: center;
   padding-bottom: 18px;
   text-align: center;
