@@ -203,6 +203,7 @@ function track(name, props = {}) {
   try {
     window.plausible?.(name, { props });
     window.va?.("event", { name, data: props });
+    window.__vdGrowth?.(name, props); // v71: GA4, Google Ads, Meta Pixel (42-growth.js)
   } catch {
     /* matavimas niekada nestabdo pirkimo */
   }

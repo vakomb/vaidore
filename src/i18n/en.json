@@ -311,7 +311,7 @@
   "help.ret2Sub": "Unopened, with the cellophane intact - we'll reply with the return address",
   "help.ret3": "Get your refund",
   "help.ret3Sub": "Within 14 days of the return, to your original payment method",
-  "help.paymentText": "By card, Apple Pay or Google Pay - securely via Stripe. We never see or store your card details. You can enter a discount code on the payment page. All prices include VAT.",
+  "help.paymentText": "By card, Apple Pay or Google Pay - securely via Stripe. We never see or store your card details. You can enter a discount code in your bag. All prices include VAT.",
   "help.faq": "Frequently asked questions",
   "help.replyIn": "We reply within 1 business day",
   "help.hours": "Weekdays, 9:00-17:00",
@@ -1003,5 +1003,15 @@
   "ab.ctaTitle": "Discover your scent",
   "ab.ctaLine": "Start with the perfume you love and choose the form for your home.",
   "ab.coEye": "Contact",
-  "ab.address": "Lithuania"
+  "ab.address": "Lithuania",
+  "gr.usp1": "Your favourite scent in {n} forms",
+  "gr.usp2": "Ships in {d}",
+  "gr.usp3": "Free delivery from {price}",
+  "gr.uspAria": "Why Vaidore",
+  "gr.cookies": "Cookies",
+  "gr.upSame": "Same scent, another room",
+  "gr.upMore": "You may also like",
+  "gr.newsOffer": "Subscribe and get {offer} off your first order",
+  "help.alcoholH": "Room sprays contain alcohol (a flammable liquid), so we ship them by road only. We can't ship them to some islands - those options are marked 'no room sprays'.",
+  "ship.noSpray": "no room sprays"
 }

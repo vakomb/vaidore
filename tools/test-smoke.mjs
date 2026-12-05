@@ -259,7 +259,9 @@ async function run(viewport) {
       const hero = document.querySelector("#homeHero");
       const tiles = document.querySelector("#homeTiles").closest(".hsec");
       const rails = document.querySelector("#homeRails");
-      return hero.nextElementSibling === tiles && tiles.nextElementSibling === rails && !tiles.querySelector(".band, .bandSub");
+      // v71: tarp nuotraukos ir plytelių - tik vertės eilutė (#homeUsp, augimo įrankis)
+      const next = hero.nextElementSibling.id === "homeUsp" ? hero.nextElementSibling.nextElementSibling : hero.nextElementSibling;
+      return next === tiles && tiles.nextElementSibling === rails && !tiles.querySelector(".band, .bandSub");
     }),
     "pradžia (v45): kategorijų plytelės - iškart po nuotrauka, virš prekių skyrių, be juostos"
   );
@@ -1622,7 +1624,7 @@ await run({ width: 1440, height: 900 });
   await open(np, N + "zvakes/zvake-testore");
   await np.waitForSelector("#productRoot .dcSetLink");
   check(
-    (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && !(await np.locator("#productRoot .promoNotes li").count()) && !(await np.locator("#productRoot .setBack").count()),
+    (await np.locator("#productRoot .dcSetLink").getAttribute("href")) === "rinkiniai/testore" && !(await np.locator("#productRoot .promoNotes li").allTextContents()).some(x => /rinkin|gaminiai/i.test(x)) && !(await np.locator("#productRoot .setBack").count()),
     "v40 prekės puslapyje - nuoroda į viso kvapo rinkinį ir nuolaidos (be „Atgal į rinkinį“)"
   );
   // v60: viso kvapo rinkinio pasiūlymas - atskiras blokas po straipsniu (ne formų sąraše): satinas, „Kvapo rinkinys“ ir
@@ -1728,6 +1730,80 @@ await run({ width: 1440, height: 900 });
   check(rows.length === 6 && rows.some(r => /Vilnius/.test(r)) && rows.every(r => !/Rīga|Tallinn/.test(r)), `v59 LT: Lietuvos DPD paštomatai - kaip anksčiau (${rows.length})`);
   await dp.context().close();
   serverD.close();
+}
+
+// v71: augimo įrankiai (administravime Rinkodara → Augimo įrankiai; 42-growth.js, src/public/growth.js) - vertės eilutė,
+// slapukų sutikimas (be iššokančio lango, be sutikimo - jokių Google / Meta užklausų), pasiūlymas mini krepšelyje, prilipusi
+// pirkimo juosta telefone, socialiniai tinklai ir slapukų nuoroda poraštėje, talpa kortelėse, sveikinimo nuolaida, prekių srautas
+{
+  console.log("\n- augimo įrankiai (v71) -");
+  const gCat = structuredClone(shopCat);
+  gCat.settings.growth = {
+    markets: {
+      eu: {
+        tools: {
+          usp: { on: true, lt: ["", "Išsiunčiame greitai", ""] },
+          social: { on: true, instagram: "https://instagram.com/vaidore", facebook: "javascript:alert(1)", tiktok: "https://tiktok.com/@vaidore" },
+          cardSize: { on: true },
+          tags: { on: true, consent: "basic" },
+          feed: { on: true },
+          welcome: { on: true, promo: "w1", pct: 10 }
+        },
+        ids: { ga4: "G-TEST1234", metaPixel: "1234567" }
+      }
+    }
+  };
+  const gFile = path.join(verify, "catalog-growth.json");
+  fs.writeFileSync(gFile, JSON.stringify(gCat));
+  const siteG = path.join(verify, "site-growth");
+  build(siteG, { CATALOG: gFile });
+  const serverG = await startServer(siteG, 4191);
+  const G = "http://localhost:4191/";
+  const idx = fs.readFileSync(path.join(siteG, "index.html"), "utf8");
+  const feed = fs.existsSync(path.join(siteG, "feed/google.xml")) ? fs.readFileSync(path.join(siteG, "feed/google.xml"), "utf8") : "";
+  check(/window\.VD_GROWTH=\{[^<]*"ga4":"G-TEST1234"/.test(idx) && /<script defer src="growth\.js\?v=\d+"><\/script>/.test(idx) && fs.existsSync(path.join(siteG, "growth.js")) && !/src="growth\.js/.test(fs.readFileSync(path.join(siteA, "index.html"), "utf8")), "v71: matavimas - tik įjungus (growth.js ir nustatymai puslapio <head>)");
+  check(/<g:id>/.test(feed) && /<g:price>\d+\.\d\d EUR<\/g:price>/.test(feed) && !fs.existsSync(path.join(siteA, "feed/google.xml")), "v71: prekių srautas feed/google.xml - tik įjungus");
+  check(/growth\.js/.test(fs.readFileSync(path.join(siteG, "aciu.html"), "utf8")) && /vdTags\.event\("purchase"/.test(fs.readFileSync(path.join(siteG, "aciu.html"), "utf8")), "v71: padėkos puslapis - pirkimo įvykis (GA4, Google Ads, Meta)");
+  for (const viewport of [{ width: 430, height: 932 }, { width: 1440, height: 900 }]) {
+    const mobile = viewport.width < 800;
+    const { page: gp } = await newPage(siteG, viewport, gCat);
+    const ext = [];
+    gp.on("request", r => /googletagmanager|connect\.facebook|facebook\.com\/tr/.test(r.url()) && ext.push(r.url()));
+    await gp.route(/googletagmanager|facebook/, r => r.fulfill({ contentType: "application/javascript", body: "" }));
+    await open(gp, G);
+    await gp.waitForSelector("#homeUsp .grUsp li");
+    const usp = await gp.locator("#homeUsp .grUsp li").allTextContents();
+    check(usp.length === 3 && usp[1] === "Išsiunčiame greitai" && /nuo/.test(usp[2]), `v71 ${mobile ? "tel" : "pc"}: vertės eilutė po nuotrauka - 3 teiginiai (savas + numatyti): ${usp.join(" | ")}`);
+    const uspBox = await gp.locator("#homeUsp .grUsp").boundingBox();
+    check(uspBox && uspBox.height < (mobile ? 110 : 70), `v71 ${mobile ? "tel" : "pc"}: vertės eilutė kompaktiška (${Math.round(uspBox?.height || 0)} px)`);
+    await gp.waitForSelector(".ckBar.in");
+    check(!ext.length && (await gp.locator(".ckBar .ckBtn").count()) >= 3, `v71 ${mobile ? "tel" : "pc"}: slapukų juosta apačioje (3 mygtukai), kol nesutikta - Google / Meta neįkeliami`);
+    await gp.locator(".ckBar .ckBtn", { hasText: /būtini/i }).click();
+    await until(async () => !(await gp.locator(".ckBar.in").count()));
+    const cons = await gp.evaluate(() => JSON.parse(localStorage.getItem("vaidore_consent_v1") || "null"));
+    check(cons && cons.a === false && cons.m === false && !ext.length, `v71 ${mobile ? "tel" : "pc"}: „Tik būtini“ - įsiminta, matavimas neįkeltas`);
+    const soc = await gp.locator("footer .grSocial a").evaluateAll(a => a.map(x => x.getAttribute("href")));
+    check(soc.length === 2 && soc.every(h => h.startsWith("https://")) && (await gp.locator("footer [data-cookie-settings]").count()) === 1, "v71: poraštėje - socialiniai tinklai (tik https) ir „Slapukai“");
+    await gp.locator("footer [data-cookie-settings]").click();
+    await gp.waitForSelector(".ckBar.in");
+    await gp.locator(".ckBar .ckBtn.ckPrimary").first().click();
+    await until(async () => ext.length > 0);
+    check(ext.some(u => /googletagmanager/.test(u)) && ext.some(u => /facebook/.test(u)), "v71: „Slapukai“ → „Priimti visus“ - įkeliami Google ir Meta");
+    check((await gp.locator("#homeRails .cardPrice .cardSize").count()) > 0, "v71: kortelėse prie kainos - talpa");
+    check(/10\s?% nuolaidą/.test((await gp.locator(".grNews").first().textContent().catch(() => "")) || ""), "v71: naujienlaiškis - sveikinimo nuolaida po įžanga");
+    // Pasiūlymas mini krepšelyje
+    await open(gp, G + `zvakes/${CANDLE.id}`);
+    await gp.waitForSelector("#productRoot [data-add]");
+    if (mobile) check(await until(async () => (await gp.locator("#buyBar.show").count()) === 1), "v71 tel: prilipusi „Į krepšelį“ juosta - nuo pat pradžių");
+    await gp.click("#productRoot [data-add]");
+    await gp.waitForSelector(".mini .grUp [data-gr-add]");
+    const before = await gp.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").length);
+    await gp.click(".mini .grUp [data-gr-add]");
+    await until(async () => (await gp.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").length)) === before + 1);
+    check((await gp.evaluate(() => JSON.parse(localStorage.getItem("vaidore_cart_v1") || "[]").length)) === before + 1, "v71: mini krepšelyje - pasiūlymas su „+“ įdeda prekę");
+    await gp.context().close();
+  }
+  serverG.close();
 }
 await browser.close();
 serverA.close();

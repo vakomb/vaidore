@@ -7,6 +7,7 @@
 //   POST /functions/v1/shop/newsletter      - naujienlaiškis: sveikinimo laiškas, atsisakymas
 //   POST /functions/v1/shop/promo           - v40: nuolaidos kodo patikra (krepšelyje)
 //   POST /functions/v1/shop/review          - v57: atsiliepimas (rašyti gali visi; skelbiama po peržiūros)
+//   POST /functions/v1/shop/cron            - v71: kas valandą - prašymai parašyti atsiliepimą, priminimai papildyti
 // Logika - ../_shared/shop.js (ta pati testuojama tools/test-api.mjs). Diegimas: supabase functions deploy shop --no-verify-jwt
 import { createShop, serve, json } from "../_shared/shop.js";
 
@@ -19,7 +20,8 @@ const routes: Record<string, (req: Request) => Promise<Response>> = {
   account: shop.account,
   newsletter: shop.newsletter,
   promo: shop.promo,
-  review: shop.review
+  review: shop.review,
+  cron: shop.cron
 };
 Deno.serve(
   serve(req => {

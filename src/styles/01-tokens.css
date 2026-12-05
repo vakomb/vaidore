@@ -341,4 +341,18 @@
   /* Jost - geometrinis šriftas (SIL OFL, src/public/fonts), kol įsikelia - sistemos šriftas */
   --font: "Jost", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --track: 0.04em; /* bendras raidžių tarpas (Jost - oriau su šiek tiek erdvės) */
+
+  /* v71: augimo įrankiai - slapukų juosta (19-consent.css), vertės eilutė po skaidre, pasiūlymas mini krepšelyje (18-growth.css) */
+  --ck-shadow: 0 -1px 0 rgba(15, 23, 42, 0.06), 0 -12px 36px -10px rgba(15, 23, 42, 0.22);
+  --ck-r: 22px;
+  --ck-sw-off: #e3e3e3;
+  --ck-sw-knob: 0 1px 3px rgba(0, 0, 0, 0.22);
+  --ck-in: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --gr-usp-ico: 22px;
+  --gr-upsell-bg: #f7f7f7;
+  /* v71: administravimas - Augimo įrankiai (23-growth.js) */
+  --ax-gr-ring-on: var(--ax-ic-green);
+  --ax-gr-ring-off: var(--ax-sep);
+  --ax-gr-warn: #ff9500;
+  --ax-gr-ok: #34c759;
 }

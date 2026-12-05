@@ -25,6 +25,7 @@ function checkoutBody(inShop) {
     shipping: { country: state.ship.country, method: state.ship.method, locker: shipLocker(), phone: needLocker() ? state.ship.phone : undefined },
     gift: state.gift.on ? { on: true, note: state.gift.note.trim() } : null,
     site: SITE_ROOT.replace(/\/$/, ""),
+    track: growthCheckoutIds() || undefined, // v71: Meta Conversions API (tik su rinkodaros sutikimu)
     ...(inShop ? { ui: "elements" } : {})
   };
 }

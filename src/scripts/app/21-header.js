@@ -441,10 +441,10 @@ ${grp("Vaidore", [a("apie-mus", t("nav.story")), a("atsiliepimai", t("pd.reviews
 <div class="ftrBrand"><a class="logo" href="./" data-nav aria-label="${esc(t("nav.homeAria", { shop: SET.shop }))}"><span>${logoHTML()}</span></a>
 <ul class="ftrContact"><li>${glyph("mail")}<a href="mailto:${esc(SET.company.email)}">${esc(SET.company.email)}</a></li>${
     ph ? `<li>${glyph("phone")}<a href="tel:${esc(ph.replace(/\s+/g, ""))}">${esc(ph)}</a></li>` : ""
-  }<li>${glyph("truck")}<span>${esc(nb(t("pd.dispatch", { d: dispatchText() })))} · ${t("ftr.freeFrom", { price: eurShort(freeFrom()) })}</span></li></ul></div>
+  }<li>${glyph("truck")}<span>${esc(nb(t("pd.dispatch", { d: dispatchText() })))} · ${t("ftr.freeFrom", { price: eurShort(freeFrom()) })}</span></li></ul>${growthSocialHTML()}</div>
 </div>
 <div class="ftrPay" aria-label="${t("ftr.payAria")}">${PAY_MARKS}</div>
-<div class="ftrBottom"><small>${companyLine()}</small><small class="ftrLegal">${a("salygos", t("ftr.terms"), false)}${a("privatumas", t("ftr.privacy"), false)}</small>${langFooterHTML()}</div>`;
+<div class="ftrBottom"><small>${companyLine()}</small><small class="ftrLegal">${a("salygos", t("ftr.terms"), false)}${a("privatumas", t("ftr.privacy"), false)}${growthCookieLink()}</small>${langFooterHTML()}</div>`;
   syncFooterGroups();
 }
 // Kompiuteryje grupės visada atskleistos (stulpeliai), telefone - suskleistos, atsidaro paspaudus

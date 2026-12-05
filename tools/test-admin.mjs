@@ -1047,11 +1047,51 @@ await guest.waitForSelector("#adminRoot .empty");
 check((await guest.locator("#adminRoot").textContent()).includes("Prisijunkite"), "neprisijungusiam - prisijungti");
 await guest.context().close();
 
+// ── v71: Augimo įrankiai - kiekvienai rinkai, jungikliai iškart, įrankio ekranas su paaiškinimais ir patikra ──
+{
+  console.log("\n- augimo įrankiai (v71) -");
+  page = await newPage({ width: 1440, height: 900 }, ADMIN.token);
+  await page.goto(`${BASE}admin/augimas`);
+  await page.waitForSelector("[data-gr-toggle]:not([disabled])");
+  check(
+    (await page.locator(".axNav a[href=\"admin/augimas\"]").count()) === 1 && (await page.locator("#admMain .grRow").count()) === 12 && (await page.locator("#admMain .grSeg a").count()) >= 1 && (await page.locator("#admMain .igHead").count()) >= 4,
+    "augimo įrankiai: meniu, 12 įrankių 4 grupėse, rinkų pasirinkimas"
+  );
+  await page.locator('[data-gr-toggle="usp"]').click();
+  const gData = () => sb.db.settings[0].data.growth?.markets || {};
+  check(await until(() => gData().eu?.tools?.usp?.on === false), "augimo įrankiai: jungiklis išsaugomas iškart (vertės eilutė išjungta rinkoje „eu“)");
+  await page.locator('[data-gr-toggle="tags"]').click();
+  check(await until(() => gData().eu?.tools?.tags?.on === true), "augimo įrankiai: matavimas įjungtas");
+  check(await until(async () => (await page.locator("#admMain .grRow.on").filter({ has: page.locator(".grDot.warn") }).count()) >= 1), "augimo įrankiai: įjungtas be ID - pažymėta „reikia sutvarkyti“");
+  await page.click('#admMain a.grRowLink[href^="admin/augimas/tags"]');
+  await page.waitForSelector("#grForm");
+  check((await page.locator(".grExplain section").count()) === 2 && (await page.locator(".grCheckRow .grChk.warn").count()) >= 1, "įrankio ekranas: „Kaip veikia“, „Kodėl tai didina pardavimus“, nepadaryti žingsniai pažymėti");
+  await page.fill('#grForm [name="gr_ids.ga4"]', "neteisingas");
+  await page.click('.axSave[form="grForm"]');
+  check(await until(async () => /GA4 ID/.test((await page.locator("#grForm .formErr").textContent()) || "")), "įrankio ekranas: neteisingas GA4 ID - klaida, neišsaugoma");
+  await page.fill('#grForm [name="gr_ids.ga4"]', "g-abc12345");
+  await page.fill('#grForm [name="gr_ids.metaPixel"]', "1234567");
+  await page.click('.axSave[form="grForm"]');
+  check(await until(() => gData().eu?.ids?.ga4 === "G-ABC12345" && gData().eu?.ids?.metaPixel === "1234567"), "įrankio ekranas: ID išsaugoti (GA4 - didžiosiomis)");
+  check(await until(async () => (await page.locator(".grCheckRow .grChk.ok").count()) >= 1), "įrankio ekranas: po išsaugojimo - žingsnis pažymėtas atliktu");
+  // Kita rinka - atskiri nustatymai; kopijavimas iš kitos rinkos
+  await page.evaluate(() => window.VD.navigate("admin/augimas?rinka=lt"));
+  await page.waitForFunction(() => location.search === "?rinka=lt" && document.querySelector("[data-gr-toggle]:not([disabled])"));
+  check(!(await page.locator('[data-gr-toggle="tags"]').isChecked()), "kita rinka (lt) - savi nustatymai (matavimas neįjungtas)");
+  await page.click("[data-gr-copy]");
+  await page.click('[data-sheet-act="eu"]');
+  check(await until(() => gData().lt?.tools?.tags?.on === true && gData().lt?.ids?.ga4 === "G-ABC12345"), "„Kopijuoti iš kitos rinkos“ - nustatymai ir ID nukopijuoti");
+  await shot(page, "augimas");
+  await go(page, "admin/rinkodara");
+  check((await page.locator('#admMain a.axRow[href="admin/augimas"]').count()) === 1, "Rinkodara: „Augimo įrankiai“");
+  await page.context().close();
+}
+
 // ── Telefonas ───────────────────────────────────────────
 console.log("\n- telefonas 430×932 -");
 seed();
 page = await newPage({ width: 430, height: 932 }, ADMIN.token);
-for (const sec of ["admin", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/vanor", "admin/kvapai/naujas", "admin/nuolaidos", "admin/nuolaidos/nauja/dovana", "admin/vitrina", "admin/vitrina/skaidres", "admin/kategorijos", "admin/daugiau", "admin/nustatymai/pristatymas"]) {
+for (const sec of ["admin", "admin/augimas", "admin/augimas/tags", "admin/uzsakymai", "admin/kvapai", "admin/kvapai/vanor", "admin/kvapai/naujas", "admin/nuolaidos", "admin/nuolaidos/nauja/dovana", "admin/vitrina", "admin/vitrina/skaidres", "admin/kategorijos", "admin/daugiau", "admin/nustatymai/pristatymas"]) {
   await page.goto(BASE + sec);
   await page.waitForSelector("#admTitle");
   await settled(page);

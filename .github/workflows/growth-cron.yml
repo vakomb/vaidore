@@ -1,0 +1,31 @@
+# v71: augimo įrankiai - kas valandą paleidžia serverio užduotį shop/cron (supabase/functions/_shared/growth.js):
+# prašymai parašyti atsiliepimą ir priminimai papildyti (tik jei įjungta administravime: Rinkodara → Augimo įrankiai).
+# Užduotis saugi kartoti: kiekvienas užsakymas gauna po vieną laišką. Jei Supabase paslaptyse nustatytas CRON_SECRET -
+# tą pačią reikšmę įrašykite GitHub → Settings → Secrets → Actions → CRON_SECRET.
+name: Augimo laiškai
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: src/data/supabase.json
+          sparse-checkout-cone-mode: false
+      - name: shop/cron
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          URL=$(node -p "require('./src/data/supabase.json').url")
+          KEY=$(node -p "require('./src/data/supabase.json').key")
+          curl -fsS --retry 3 --retry-delay 20 -X POST "$URL/functions/v1/shop/cron" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -H "x-cron-key: ${CRON_SECRET:-}" -d '{}'
