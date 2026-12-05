@@ -407,22 +407,26 @@ input:disabled + .setBox {
   gap: 14px;
 }
 .pfItem .setItemGo {
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
   gap: 14px;
   padding: 12px 0;
+}
+.pfItem .setThumb {
+  width: 72px;
+  height: 72px;
 }
 .pfItem .setItemTxt {
   gap: 4px;
 }
 .pfItem .setItemTxt b {
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 .pfItem .setItemTxt small {
-  font-size: 14.5px;
+  font-size: 16px;
   letter-spacing: 0.02em;
   transition: color var(--ease);
 }
@@ -431,7 +435,7 @@ input:disabled + .setBox {
   font-weight: 600;
 }
 .pfItem .setItemPrice b {
-  font-size: 17px;
+  font-size: 19px;
   letter-spacing: 0.02em;
 }
 .pfItem .setItemPrice b.isSale {
@@ -440,8 +444,8 @@ input:disabled + .setBox {
 .pfAdd {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 1.5px solid #000;
   border-radius: 50%;
@@ -454,8 +458,8 @@ input:disabled + .setBox {
   place-items: center;
 }
 .pfAdd svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   stroke-width: 2;
 }
 .pfAdd:active {
@@ -906,39 +910,41 @@ input:disabled + .setBox {
   align-content: center;
   min-width: 0;
 }
+/* v72k: „Aromato rinkinys“ - aiškiai (15 px, juoda), „-N %“ - raudonas kaip akcijos kaina */
 .pdKitEye {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  gap: 12px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--kit-ink2);
+  color: #000;
 }
 .pdKitEye em {
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: var(--r-pill);
-  background: var(--gold-soft);
-  color: var(--gold-ink);
-  font-size: 14px;
+  background: var(--sale);
+  color: #fff;
+  font-size: 15px;
   font-style: normal;
   font-weight: 600;
+  line-height: 1.1;
   letter-spacing: 0.02em;
 }
 .pdKitName {
-  margin-top: 8px;
-  font-size: clamp(30px, 8.6vw, 38px);
-  font-weight: 500;
-  line-height: 1.05;
-  letter-spacing: 0.06em;
+  margin-top: 10px;
+  font-size: clamp(36px, 10.4vw, 44px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .pdKitLead {
-  margin-top: 10px;
-  font-size: 17px;
+  margin-top: 12px;
+  font-size: 18px;
   line-height: 1.45;
   letter-spacing: 0.01em;
   color: var(--ink2);
@@ -957,22 +963,23 @@ input:disabled + .setBox {
   align-items: baseline;
   gap: 10px;
   min-width: 0;
-  font-size: 16.5px;
+  font-size: 18px;
+  font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.01em;
 }
 .pdKitLi svg {
   flex: 0 0 auto;
   align-self: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   stroke-width: 2;
   color: var(--gold);
 }
 .pdKitLi small {
   margin-left: auto;
   padding-left: 10px;
-  font-size: 15px;
+  font-size: 16.5px;
   white-space: nowrap;
   color: var(--kit-ink2);
 }
@@ -993,7 +1000,8 @@ input:disabled + .setBox {
   min-width: 0;
 }
 .pdKitPrice small {
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.02em;
   color: var(--kit-ink2);
@@ -1006,7 +1014,7 @@ input:disabled + .setBox {
   white-space: nowrap;
 }
 .pdKitSum b {
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: 0.01em;
@@ -1015,7 +1023,7 @@ input:disabled + .setBox {
   color: var(--sale);
 }
 .pdKitSum s {
-  font-size: 17px;
+  font-size: 18px;
   color: var(--kit-ink2);
 }
 .pdKitCta {
@@ -1023,12 +1031,12 @@ input:disabled + .setBox {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 58px;
   padding: 0 22px;
   border-radius: var(--r-pill);
   background: var(--brand);
   color: #fff;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -1059,7 +1067,7 @@ input:disabled + .setBox {
     padding: 26px 22px 18px;
   }
   .pdKitName {
-    font-size: 38px;
+    font-size: 44px;
   }
   .pdKitList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1080,8 +1088,8 @@ input:disabled + .setBox {
     margin-left: 0;
   }
   .pdKitPrice small {
-    font-size: 14px;
-    letter-spacing: 0.04em;
+    font-size: 16px;
+    letter-spacing: 0.02em;
   }
   .pdKitCta {
     padding: 0 26px 0 30px;
@@ -1106,27 +1114,27 @@ input:disabled + .setBox {
     padding: 28px 32px 22px 40px;
   }
   .pdKitName {
-    font-size: 44px;
+    font-size: 50px;
   }
   .pdKitLead {
-    font-size: 18px;
+    font-size: 19px;
   }
   .pdKitList {
     gap: 14px 28px;
   }
   .pdKitLi {
-    font-size: 17px;
+    font-size: 18px;
   }
   .pdKitFoot {
     margin-top: 24px;
     padding-top: 22px;
   }
   .pdKitSum b {
-    font-size: 32px;
+    font-size: 36px;
   }
   .pdKitCta {
-    min-height: 56px;
-    font-size: 17px;
+    min-height: 58px;
+    font-size: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
