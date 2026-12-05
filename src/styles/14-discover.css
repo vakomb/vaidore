@@ -1427,9 +1427,84 @@ input:disabled + .setBox {
   .setNotes .ntGrid[data-n] .ntArt {
     max-width: 120px;
   }
+}
 /* v72n: rinkinio nuotrauka (prekės puslapio blokas ir rinkinio puslapis) - baltame fone be pilkos „studijos“,
    aukštis pagal pačią kompoziciją (data-shot-tight, fitRatio - 31-discover.js): be tuščių tarpų viršuje ir apačioje */
 .setStage[data-shot-tight] {
   border-radius: 0;
   background: #fff;
+}
+
+/* v72o: rinkinio blokas prekės puslapyje - „Aromato rinkinys“, pavadinimas ir sakinys virš nuotraukos, centre
+   (pavadinimas 5 % mažesnis), nuotrauka baltame fone, po ja - kas įeina, suma ir mygtukas; kompiuteryje antraštė
+   per visą plotį, po ja nuotrauka kairėje ir sąrašas dešinėje. Rinkinio puslapyje - mažiau raudonos: pakopos
+   juodos, gaminių kainos juodos, raudona lieka tik galutinė suma su nuolaida (kaip bloke) */
+.pdKitIntro {
+  justify-items: center;
+  padding-bottom: 18px;
+  text-align: center;
+}
+.pdKitEye {
+  justify-content: center;
+}
+.pdKitName {
+  font-size: clamp(34px, 9.9vw, 42px);
+}
+.pdKitLead {
+  max-width: 34em;
+}
+.pdKitBody {
+  grid-template-areas: "list" "foot";
+  padding: 20px 0 0;
+}
+.pdKitList {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.pdKitStage {
+  border-radius: 0;
+}
+.setLadder li,
+.setLadder li.done,
+.setLadder li.next {
+  border: 1.5px solid transparent;
+  background: var(--bg-soft);
+  box-shadow: none;
+  color: #000;
+}
+/* Raudonas tik galiojantis (pagal pasirinktų gaminių skaičių) - raudonas kontūras ir tekstas, ne užpildytas blokas */
+.setLadder li.on {
+  border-color: var(--sale);
+  background: #fff;
+  color: var(--sale);
+}
+.setPage .setItemPrice s + b {
+  color: #000;
+}
+.setSave {
+  color: var(--ink2);
+}
+@media (min-width: 700px) {
+  .pdKitName {
+    font-size: 42px;
+  }
+  .pdKitIntro {
+    padding-bottom: 22px;
+  }
+  .pdKitBody {
+    padding: 24px 0 0;
+  }
+}
+@media (min-width: 1024px) {
+  .pdKitIntro {
+    grid-column: 1 / -1;
+    padding-bottom: 30px;
+  }
+  .pdKitName {
+    font-size: 48px;
+  }
+  .pdKitBody {
+    padding: 0 0 0 56px;
+  }
 }

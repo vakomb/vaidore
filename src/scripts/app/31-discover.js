@@ -179,11 +179,14 @@ function setLinkHTML(p) {
   const count = tn("kit.all", items.length);
   const lead = t(items.some(x => typeOf(x) === "automobiliu-kvapai") ? "kit.leadCar" : "kit.lead");
   const aria = `${t("dc.sets.single")} ${s.name}. ${count}, ${eur(pr.total)}. ${t("kit.cta")}`;
-  return `<section class="pdKit"><h2 class="pdLabel pbT pdKitT">${esc(t("kit.title", { name: s.name }))}</h2><a class="pdKitIn dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(aria)}"><span class="pdKitStage">${setStageHTML(s, {
+  // v72o: „Aromato rinkinys“, pavadinimas ir sakinys - virš nuotraukos, centre (atskiros antraštės virš bloko nebėra)
+  return `<section class="pdKit"><a class="pdKitIn dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(aria)}"><span class="pdKitIntro"><span class="pdKitEye">${esc(t("dc.sets.single"))}${
+    pr.save ? `<em>${esc(t("kit.off", { pct: pr.pct }))}</em>` : ""
+  }</span><span class="pdKitName" role="heading" aria-level="2">${esc(s.name)}</span><span class="pdKitLead">${esc(nb(lead))}</span></span><span class="pdKitStage">${setStageHTML(s, {
     all: true,
     link: false,
     tight: true
-  })}</span><span class="pdKitBody"><span class="pdKitIntro"><span class="pdKitEye">${esc(t("dc.sets.single"))}${pr.save ? `<em>${esc(t("kit.off", { pct: pr.pct }))}</em>` : ""}</span><b class="pdKitName">${esc(s.name)}</b><span class="pdKitLead">${esc(nb(lead))}</span></span><span class="pdKitList">${items
+  })}</span><span class="pdKitBody"><span class="pdKitList">${items
     .map(x => `<span class="pdKitLi">${glyph("check")}<span>${esc(formName(x))}</span><small>${esc(sizeLabel(defaultMl(x), x))}</small></span>`)
     .join("")}</span><span class="pdKitFoot"><span class="pdKitPrice"><small>${esc(count)}</small><span class="pdKitSum">${
     pr.save ? `<s class="money">${eur(pr.full)}</s>` : ""
