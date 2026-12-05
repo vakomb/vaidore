@@ -253,8 +253,10 @@
   .hdr {
     position: relative;
   }
+  /* v72: apačioje - tamsi meniu juosta, todėl be šviesios 1 px linijos (ji matėsi tarp meniu ir pagrindinės nuotraukos) */
+  .hdr,
   .hdr.scrolled {
-    box-shadow: 0 1px 0 var(--line);
+    box-shadow: none;
   }
   /* Header'is (v17): kairėje - visada matomas paieškos laukas (☰ ir paieškos piktograma - tik telefone / planšetėje),
      logotipas centre, dešinėje - Paskyra · Mėgstami · Krepšelis su užrašais; 2 eilutė - tamsi kategorijų juosta */

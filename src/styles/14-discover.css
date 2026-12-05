@@ -457,20 +457,25 @@ input:disabled + .setBox {
 .setNotes .pbBody {
   margin-top: 14px;
 }
-/* v50: rinkinio natos - pastovaus pločio langeliai (siaurame stulpelyje pavadinimai nebelūžta per žodžio vidurį) */
+/* v50: rinkinio natos - pastovaus pločio langeliai (siaurame stulpelyje pavadinimai nebelūžta per žodžio vidurį);
+   v72: natų nuotraukos ir pavadinimai - tokio pat dydžio kaip prekės puslapyje (104 px, kompiuteryje 116 px, 16 px) */
 .setNotes .ntGrid,
 .setNotes .ntGrid[data-n] {
   gap: 18px 6px;
   justify-content: center;
 }
 .setNotes .nt {
-  flex: 0 0 108px;
+  flex: 0 0 min(124px, calc((100% - 12px) / 3));
 }
-.setNotes .ntArt {
-  max-width: 84px;
+.setNotes .ntArt,
+.setNotes .ntGrid[data-n] .ntArt {
+  max-width: 104px;
 }
-.setNotes .nt b {
-  font-size: 15px;
+@media (min-width: 1024px) {
+  .setNotes .ntArt,
+  .setNotes .ntGrid[data-n] .ntArt {
+    max-width: 116px;
+  }
 }
 .setMore {
   margin-top: 36px;

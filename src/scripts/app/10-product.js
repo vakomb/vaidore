@@ -53,6 +53,11 @@ function pickListHTML(title, items, { sub = () => "", limit = 0, after = "" } = 
     .map((x, i) => formRowHTML(x, { sub: sub(x), hidden: more && i >= limit }))
     .join("")}</div>${more ? `<button class="formMore" type="button" data-more-forms>${esc(t("pd.showMore", { n: more }))}${glyph("chev-down")}</button>` : ""}${after}</section>`;
 }
+// v72: „Kiti gaminiai su CREEDORE aromatu“ / „More in the CREEDORE scent“ - kvapo pavadinimas iš bendro kvapo (scents)
+const formsTitle = p => {
+  const name = p.scent && (L(SCENT_INFO.get(p.scent), "name") || p.scent.toUpperCase());
+  return name ? t("pd.formsScent", { name }) : t("pd.forms");
+};
 // Originalas eilutėje („Paco Rabanne One Million · 10 ml“) - renkantis aliejų pagal kvapą
 const inspLine = x => {
   const insp = inspiredOf(x);
@@ -172,7 +177,7 @@ ${
 }
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}
-${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : t("pd.forms"), forms)}
+${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : formsTitle(p), forms)}
 </div>
 </article>
 ${isPerfume(p) ? "" : setLinkHTML(p)}

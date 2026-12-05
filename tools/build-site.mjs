@@ -615,9 +615,9 @@ const HOME_TX = {
     saleNone: () => `Namų kvapų nuolaidos ${S.shop}. Nuolaidas skelbiame naujienlaiškyje.`,
     biz: "Verslui - namų kvapai įmonių dovanoms",
     bizDesc: "Kvapnios žvakės, difuzoriai ir kvapo rinkiniai įmonių dovanoms, renginiams ir partneriams. Pasiūlymas per 1 d. d.",
-    sets: "Kvapo rinkiniai - vienas kvapas visuose namuose",
-    setsDesc: n => `${n} kvapo rinkinių: tas pats prabangaus kvepalo įkvėptas kvapas žvakėje, difuzoriuje, aliejuje ir purškiklyje.`,
-    set: (name, insp) => `${name} kvapo rinkinys${insp ? ` - įkvėpta ${insp}` : ""}`,
+    sets: "Aromatų rinkiniai - vienas aromatas visuose namuose",
+    setsDesc: n => `${n} aromatų rinkinių: tas pats prabangaus kvepalo įkvėptas aromatas žvakėje, difuzoriuje, aliejuje ir purškiklyje.`,
+    set: (name, insp) => `${name} aromato rinkinys${insp ? ` - įkvėpta ${insp}` : ""}`,
     setDesc: (name, forms) => `${name}: ${forms}. Sudarykite rinkinį - kuo daugiau formų, tuo didesnė nuolaida.`,
     orig: "Pagal mėgstamą kvepalą - originalų kvapai namams",
     origDesc: brands => `Raskite mėgstamo kvepalo kvapą savo namams: ${brands}.`,
@@ -655,17 +655,17 @@ const SEO_TX = {
     price: "Kaina",
     inStock: "Yra sandėlyje",
     outStock: "Šiuo metu išparduota",
-    sameScent: "Tas pats kvapas kitomis formomis",
+    sameScent: n => (n ? `Kiti gaminiai su ${n} aromatu` : "Tas pats kvapas kitomis formomis"),
     more: x => `Daugiau: ${x}`,
     faq: "Dažni klausimai",
-    sets: "Kvapo rinkiniai",
+    sets: "Aromatų rinkiniai",
     collections: "Kolekcijos",
     freeShip: () => `Nemokamas pristatymas nuo ${fmtMoney("lt", S.freeShippingFrom)}.`,
     links: {
       "visos-prekes": "Visos prekės",
       bestselleriai: "Bestselleriai",
       nuolaidos: "Nuolaidos",
-      rinkiniai: "Kvapo rinkiniai",
+      rinkiniai: "Aromatų rinkiniai",
       originalai: "Pagal mėgstamą kvepalą",
       "kambariu-gidas": "Kambarių gidas",
       pagalba: "Pagalba: pristatymas ir grąžinimas",
@@ -704,7 +704,7 @@ const SEO_TX = {
     price: "Price",
     inStock: "In stock",
     outStock: "Currently sold out",
-    sameScent: "The same scent in other formats",
+    sameScent: n => (n ? `More in the ${n} scent` : "The same scent in other formats"),
     more: x => `More ${x.toLowerCase()}`,
     faq: "Frequently asked questions",
     sets: "Scent sets",
@@ -1069,7 +1069,7 @@ for (const p0 of products)
         h1,
         intro: insp.trim(),
         body: `${imgs}${priceRows ? `<p><b>${esc(Z.price)}:</b></p><ul>${priceRows}</ul>` : ""}<p>${esc(inStock(p) ? Z.inStock : Z.outStock)}</p>${paras(p.desc)}${storyText(p, ty, lang)}${
-          same.length ? `<h2>${esc(Z.sameScent)}</h2>${ssrList(lang, same)}` : ""
+          same.length ? `<h2>${esc(Z.sameScent(p.scent && ((C.scents || []).find(s => s.id === p.scent)?.name || p.scent.toUpperCase())))}</h2>${ssrList(lang, same)}` : ""
         }${more.length ? `<h2><a href="${esc(hrefOf(lang, ty))}">${esc(Z.more(X.type[ty].name))}</a></h2>${ssrList(lang, more)}` : ""}`
       }
     };
