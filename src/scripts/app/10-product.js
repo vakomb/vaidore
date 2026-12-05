@@ -56,7 +56,7 @@ function formItemHTML(x) {
   const was = wasOf(x, ml);
   const add = sold
     ? `<span class="setCheck" aria-hidden="true"></span>`
-    : `<button class="setCheck setAddBtn" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}"><span class="setBox setPlus" aria-hidden="true">${glyph("plus")}</span></button>`;
+    : `<button class="setCheck setAddBtn" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}"><span class="setPlus" aria-hidden="true">${glyph("plus")}</span></button>`;
   return `<li class="setItem${sold ? " sold" : ""}">${add}<a class="setItemGo" href="${productUrl(x)}" data-nav><span class="setThumb">${artImg(x)}</span><span class="setItemTxt"><b>${esc(
     formName(x) || x.name
   )}</b><small>${esc(sold ? t("common.soldOut") : sizeLabel(ml, x))}</small></span><span class="setItemPrice">${
@@ -326,7 +326,7 @@ function bindProduct() {
       if (!x || !inStock(x)) return;
       const ml = defaultMl(x);
       addToCart(x.id, ml, 1);
-      const ic = fa.querySelector(".setBox") || fa;
+      const ic = fa.querySelector(".setPlus") || fa;
       fa.classList.add("added");
       ic.innerHTML = glyph("check");
       setTimeout(() => ((ic.innerHTML = glyph("plus")), fa.classList.remove("added")), 1400);
