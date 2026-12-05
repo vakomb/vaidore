@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DPD_MIN, parseDpd, splitEeAddr, sortDpd } from "./dpd-lockers.mjs";
+import { DPD_MIN, parseDpd, splitEeAddr, sortDpd, parseDpdPl } from "./dpd-lockers.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fx = cc => fs.readFileSync(path.join(root, "tools", "fixtures", `dpd-${cc.toLowerCase()}.html`), "utf8");
@@ -59,6 +59,15 @@ check(
   `kopija: LT ${by("LT").length}, LV ${by("LV").length}, EE ${by("EE").length} paštomatų (${snap.updated})`
 );
 check(by("EE").every(r => /^EE9\d{4}$/.test(r[0])) && by("LT").every(r => /^LT9\d{4}$/.test(r[0])) && new Set(snap.list.map(r => r[0] || `${r[1]}|${r[2]}`)).size === snap.list.length, "kopija: numeriai teisingi, be dublikatų");
+
+// v73b: Lenkija - DPD Polska puslapių žemėlapis (tik automatai, miestas su lenkiškomis raidėmis iš tools/pl-cities.json)
+const pl = parseDpdPl(fs.readFileSync(path.join(root, "tools/fixtures/dpd-pl-sitemap.xml"), "utf8"), JSON.parse(fs.readFileSync(path.join(root, "tools/pl-cities.json"), "utf8")));
+const plId = id => pl.find(r => r[0] === id) || [];
+check(pl.length === 6 && !pl.some(r => r[0] === "PL16148" || r[0] === "PL16150"), `PL: tik automatai (${pl.length}), punktai praleidžiami`);
+check(plId("PL85681").join("|") === "PL85681|Aleja Wladyslawa Reymonta|PL85681|Warszawa|PL", `PL: Warszawa, gatvė (${plId("PL85681").join("|")})`);
+check(plId("PL88094")[3] === "Łódź" && plId("PL17813")[3] === "Nowe Miasto nad Pilicą" && plId("PL83650")[3] === "Grodzisk Wielkopolski" && plId("PL86583")[3] === "Ostrołęka", "PL: miestai su lenkiškomis raidėmis, keli žodžiai");
+check(plId("PL16149")[3] === "Makoszyce" && plId("PL16149")[1] === "Makoszyce", "PL: kaimas be miestų sąrašo");
+check(pl[0][3] === "Grodzisk Wielkopolski" && pl[pl.length - 1][3] === "Warszawa", "PL: rikiavimas pagal miestą");
 
 console.log(failed ? `\n${failed} patikrinimai nepavyko` : "\nDPD paštomatų testai praėjo");
 process.exit(failed ? 1 : 0);

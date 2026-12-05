@@ -11,11 +11,14 @@ const DPD_CC = String(window.VAIDORE_DPD_CC ?? (DPD_N ? "LT" : ""))
 // v42i: LP Express / Unisend paštomatai (LT, LV, EE) - data/lpexpress.json, įrašas kaip Omniva (su koordinatėmis)
 const LP_N = Number(window.VAIDORE_LP) || 0;
 const lockersP = {};
+// v73b: DPD Lenkijoje - atskiras sąrašas data/dpd-pl.json (~12 500 automatų, kitų šalių pirkėjai jo nesiunčia)
+const lockerFile = (carrier, cc = state.ship.country) => (carrier === "dpd" && cc === "PL" ? "dpd-pl" : carrier === "dpd" || carrier === "lpexpress" ? carrier : "omniva");
 function loadLockers(carrier = "omniva") {
   const dpd = carrier === "dpd";
+  const file = lockerFile(carrier);
   // v59: ?v=<surinkimo laikas> - po naujo paskelbimo naršyklė nenaudoja vakarykštės kopijos (data/ talpinama parai)
   const v = Number(window.VAIDORE_BUILT) || 0;
-  lockersP[carrier] ||= fetch(`data/${carrier === "dpd" || carrier === "lpexpress" ? carrier : "omniva"}.json${v ? `?v=${v}` : ""}`)
+  lockersP[file] ||= fetch(`data/${file}.json${v ? `?v=${v}` : ""}`)
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then(d =>
       (d.list || []).map((row, i) => {
@@ -25,10 +28,10 @@ function loadLockers(carrier = "omniva") {
       })
     )
     .catch(err => {
-      delete lockersP[carrier];
+      delete lockersP[file];
       throw err;
     });
-  return lockersP[carrier];
+  return lockersP[file];
 }
 // Ar šio vežėjo paštomatą galima pasirinkti iš sąrašo (Omniva ir DPD - visos Baltijos šalys, v59)
 const lockerList = m =>

@@ -46,8 +46,15 @@ function ZONES() {
         }
       ];
 }
+// v73b: vienos šalies rinka (vaidore.pl - Lenkija, vaidore.co.uk - Jungtinė Karalystė) - pristatymo šalis parinkta
+// iš karto ir nekeičiama (krepšelyje be pasirinkimo); vaidore.com (be šalių) - visos zonų šalys
+function FIXED_CC() {
+  const cs = MARKET.countries || [];
+  return cs.length === 1 && ZONES().some(z => (z.countries || []).includes(cs[0])) ? cs[0] : null;
+}
 function ALL_COUNTRIES() {
-  return [...new Set(ZONES().flatMap(z => z.countries || []))];
+  const cc = FIXED_CC();
+  return cc ? [cc] : [...new Set(ZONES().flatMap(z => z.countries || []))];
 }
 function zoneOf(cc) {
   return ZONES().find(z => (z.countries || []).includes(cc)) || null;
@@ -75,7 +82,7 @@ const ccFlag = cc => (/^[A-Z]{2}$/.test(cc || "") ? `<img src="img/flags/${cc.to
 const methodDays = m => (m?.days ? nb(t("ship.days", { d: m.days })) : "");
 function sanitizeShip(v) {
   const all = ALL_COUNTRIES();
-  const country = all.includes(v?.country) ? v.country : guessCountry();
+  const country = FIXED_CC() || (all.includes(v?.country) ? v.country : guessCountry());
   const ms = (zoneOf(country)?.methods || []).filter(m => m.on !== false);
   // v42c: pristatymo būdas parenkamas tik paties pirkėjo (picked) - automatiškai nepasirenkamas
   const method = v?.picked && ms.some(o => o.id === v?.method) ? v.method : null;

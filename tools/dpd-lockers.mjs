@@ -116,3 +116,66 @@ export function parseDpd(html, cc = "LT") {
 }
 // Rikiavimas: šalis, miestas, pavadinimas (kaip anksčiau Lietuvai)
 export const sortDpd = list => list.sort((a, b) => a[4].localeCompare(b[4]) || a[3].localeCompare(b[3], "lt") || a[1].localeCompare(b[1], "lt"));
+
+// ── v73b: DPD Pickup automatai Lenkijoje - oficialus DPD Polska puslapių žemėlapis (blisko.dpd.com.pl/sitemap1-4.xml,
+// ~12 500 automatų). Adresas „automat-paczkowy-PL85681-warszawa-aleja-wladyslawa-reymonta/“ → numeris, miestas, gatvė.
+// Adrese - be lietuviškų / lenkiškų raidžių, tad miestas atpažįstamas pagal Lenkijos miestų sąrašą (tools/pl-cities.json -
+// tikri pavadinimai su raidėmis: „Łódź“), kitur (kaimai) - ilgiausia dažnai pasikartojanti pradžia; gatvė - didžiosiomis
+// pirmosiomis raidėmis. Įrašas: [id, gatvė, id, miestas, „PL“] (adreso laukas - automato numeris, matomas sąraše).
+export const DPD_PL_SITEMAPS = [1, 2, 3, 4].map(n => `https://blisko.dpd.com.pl/sitemap${n}.xml`);
+export const DPD_PL_MIN = 1000;
+const plFold = s =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+const SMALL = new Set(["nad", "pod", "w", "i", "na", "z", "ze", "przy", "u", "do", "od", "im", "gen", "ks", "sw", "al", "ul", "pl", "os"]);
+const titleCase = slug =>
+  slug
+    .split("-")
+    .filter(Boolean)
+    .map((w, i) => (i && SMALL.has(w) ? w : /^\d/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    .join(" ");
+export function parseDpdPl(xml, cities = []) {
+  const slugs = [...String(xml || "").matchAll(/<loc>https?:\/\/blisko\.dpd\.com\.pl\/([a-z-]+?)-(PL\d{4,6})-([a-z0-9-]+?)\/?<\/loc>/gi)].map(m => ({ kind: m[1].toLowerCase(), id: m[2].toUpperCase(), rest: m[3].toLowerCase() }));
+  // žinomi miestai (aplanko adreso forma → tikras pavadinimas); ilgiausi - pirmi („nowe-miasto-nad-pilica“, ne „nowe“)
+  const known = new Map(cities.map(c => [plFold(c), c]));
+  const knownKeys = [...known.keys()].sort((a, b) => b.length - a.length);
+  // pradžių dažnis visuose adresuose (ir „punkt-…“) - kaimų pavadinimams
+  const freq = new Map();
+  for (const s of slugs) {
+    const w = s.rest.split("-");
+    for (let k = 1; k < w.length; k++) {
+      const p = w.slice(0, k).join("-");
+      freq.set(p, (freq.get(p) || 0) + 1);
+    }
+  }
+  const out = new Map();
+  for (const s of slugs) {
+    if (s.kind !== "automat-paczkowy" || out.has(s.id)) continue;
+    let city = "";
+    let street = "";
+    const hit = knownKeys.find(k => s.rest.startsWith(`${k}-`) || s.rest === k);
+    if (hit) {
+      city = known.get(hit);
+      street = s.rest.slice(hit.length + 1);
+    } else {
+      const w = s.rest.split("-");
+      let k = 1;
+      // ilgesnė pradžia - tik jei ji tikrai kartojasi (bent 3 adresai) ir nėra gatvės žodis
+      for (let j = 2; j < w.length; j++) {
+        const p = w.slice(0, j).join("-");
+        if ((freq.get(p) || 0) >= 3 && !SMALL.has(w[j - 1]) && !/^(aleja|ulica|plac|osiedle|rondo)$/.test(w[j - 1])) k = j;
+        else break;
+      }
+      city = titleCase(w.slice(0, k).join("-"));
+      street = w.slice(k).join("-");
+    }
+    const name = titleCase(street) || city;
+    out.set(s.id, [s.id, name, s.id, city, "PL"]);
+  }
+  return [...out.values()].sort((a, b) => a[3].localeCompare(b[3], "pl") || a[1].localeCompare(b[1], "pl") || a[0].localeCompare(b[0]));
+}

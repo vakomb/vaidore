@@ -29,7 +29,7 @@ import { buildApp, buildAdmin, appJs } from "./build.mjs";
 import { dbCatalog, plain, plainDeep } from "./db-catalog.mjs";
 import { EN_PUBLIC, L10N, LANGS, routeFor as routeForFile, t as tr } from "./i18n.mjs";
 import { mkNorm, mkCatalog, mkTimeOk } from "../supabase/functions/_shared/market.js";
-import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd } from "./dpd-lockers.mjs";
+import { DPD_PAGES, DPD_MIN, parseDpd, sortDpd, DPD_PL_SITEMAPS, DPD_PL_MIN, parseDpdPl } from "./dpd-lockers.mjs";
 import { buildImages, pruneImages } from "./img-build.mjs";
 import { growthHead, writeFeeds } from "./growth-build.mjs";
 
@@ -254,6 +254,37 @@ async function dpd() {
   return { n: list.length, cc };
 }
 const dpdLockers = await dpd();
+
+// 1b-PL. v73b: DPD Pickup automatai Lenkijoje - oficialus DPD Polska puslapių žemėlapis (tools/dpd-lockers.mjs parseDpdPl)
+// → atskiras failas data/dpd-pl.json (~12 500 automatų; kitų šalių pirkėjai jo nesiunčia). Nepavyko - automatą pirkėjas
+// įrašo ranka (kaip anksčiau). DPD_PL_FILE=kelias - XML iš failo (testai), DPD_PL=0 - nesiųsti.
+async function dpdPl() {
+  if (!SHIP_CC.includes("PL") || process.env.DPD_PL === "0" || (!process.env.DPD_PL_FILE && process.env.DPD === "0")) return 0;
+  try {
+    const xml = process.env.DPD_PL_FILE
+      ? fs.readFileSync(process.env.DPD_PL_FILE, "utf8")
+      : (
+          await Promise.all(
+            DPD_PL_SITEMAPS.map(u =>
+              fetch(u, { headers: { "user-agent": "Mozilla/5.0 (compatible; VaidoreBuild/1.0)", accept: "application/xml" }, signal: AbortSignal.timeout(30000) }).then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+            )
+          )
+        ).join("\n");
+    const cities = JSON.parse(fs.readFileSync(path.join(root, "tools", "pl-cities.json"), "utf8"));
+    const list = parseDpdPl(xml, cities);
+    if (list.length < (process.env.DPD_PL_FILE ? 1 : DPD_PL_MIN)) throw new Error(`tik ${list.length} automatų`);
+    fs.writeFileSync(path.join(site, "data", "dpd-pl.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "blisko.dpd.com.pl", list }));
+    return list.length;
+  } catch (err) {
+    console.warn(`! DPD automatų Lenkijoje parsiųsti nepavyko (${err.message}) - pirkėjas įrašys automatą ranka`);
+    return 0;
+  }
+}
+const dpdPlN = await dpdPl();
+if (dpdPlN) {
+  dpdLockers.n += dpdPlN;
+  dpdLockers.cc = [...dpdLockers.cc, "PL"];
+}
 
 // 1c. v42k: LP Express / Unisend paštomatai (LT, LV, EE) - iš OpenStreetMap (Overpass API, ODbL licencija - parduotuvėje
 // rodoma „© OpenStreetMap“). LP Express savitarnos sąrašas atiduodamas tik jų svetainei (v42i - HTTP 400), oficialus

@@ -599,6 +599,14 @@
 .dSelect:hover {
   border-color: var(--ink3);
 }
+/* v73b: vienos šalies rinka (PL, UK) - šalis nekeičiama */
+.dSelect.dFixed {
+  cursor: default;
+  background: var(--bg-soft);
+}
+.dSelect.dFixed:hover {
+  border-color: var(--line2);
+}
 .dSelect > svg:last-child {
   flex: none;
   width: 20px;

@@ -30,7 +30,7 @@ const fixture = path.join(root, "tools/fixtures/omniva-sample.json");
 const marketsFixture = path.join(root, "tools/fixtures/markets-test.json");
 const P = (site, rel, mk = "lt") => path.join(site, "_m", mk, rel);
 const build = (out, extra = {}) => {
-  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: fixture, DPD: "0", LPEXPRESS: "0", MARKETS_FILE: marketsFixture, ...extra }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [path.join(root, "tools/build-site.mjs")], { env: { ...process.env, OUT: out, NO_DB: "1", OMNIVA_FILE: fixture, DPD: "0", DPD_PL_FILE: path.join(root, "tools/fixtures/dpd-pl-sitemap.xml"), LPEXPRESS: "0", MARKETS_FILE: marketsFixture, ...extra }, encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
 };
 const cat = JSON.parse(fs.readFileSync(path.join(root, "src/data/catalog.json"), "utf8"));
@@ -1685,7 +1685,7 @@ await run({ width: 1440, height: 900 });
   build(siteD, { CATALOG: shopFile, DPD: "1", DPD_MIN: "1", DPD_LT_FILE: fx("lt"), DPD_LV_FILE: fx("lv"), DPD_EE_FILE: fx("ee") });
   const dj = JSON.parse(fs.readFileSync(path.join(siteD, "data", "dpd.json"), "utf8")).list;
   const nOf = cc => dj.filter(r => r[4] === cc).length;
-  check(nOf("LT") === 6 && nOf("LV") === 10 && nOf("EE") === 8 && /VAIDORE_DPD_CC="LT,LV,EE"/.test(fs.readFileSync(P(siteD, "index.html"), "utf8")), `v59 surinkimas: DPD paštomatai LT ${nOf("LT")}, LV ${nOf("LV")}, EE ${nOf("EE")} viename sąraše`);
+  check(nOf("LT") === 6 && nOf("LV") === 10 && nOf("EE") === 8 && /VAIDORE_DPD_CC="LT,LV,EE,PL"/.test(fs.readFileSync(P(siteD, "index.html"), "utf8")), `v59 surinkimas: DPD paštomatai LT ${nOf("LT")}, LV ${nOf("LV")}, EE ${nOf("EE")} viename sąraše`);
   const serverD = await startServer(siteD, 4188);
   const D = "http://localhost:4188/";
   const { page: dp } = await newPage(siteD, { width: 430, height: 932 }, shopCat);
@@ -1851,6 +1851,20 @@ await run({ width: 1440, height: 900 });
   await pp.waitForSelector("#cartRoot [data-line]");
   const cartTxt = await pp.locator("#cartRoot").textContent();
   check(/Polska/.test(cartTxt) && (await pp.locator("#cartRoot [data-ship-kind]").count()) === 2, "v73 tel: krepšelis - šalis Polska, Atsiėmimo punktas / Kurjeris");
+  // v73b: vienos šalies rinka - šalis parinkta ir nekeičiama
+  check((await pp.locator("#cartRoot [data-ship-country]").count()) === 0 && /Polska/.test(await pp.locator("#cartRoot .dFixed").textContent()), "v73b tel: krepšelis - šalis Polska fiksuota (be pasirinkimo)");
+  // v73b: DPD Pickup Lenkijoje - automatas pasirenkamas iš oficialaus DPD sąrašo (data/dpd-pl.json)
+  await pp.click('#cartRoot [data-ship-kind="locker"]');
+  await pp.waitForSelector('#cartRoot [data-ship="dpd-locker"]');
+  if ((await pp.locator('#cartRoot [data-ship="dpd-locker"]').getAttribute("aria-checked")) !== "true") await pp.click('#cartRoot [data-ship="dpd-locker"]');
+  await pp.waitForSelector("#lkIn");
+  if (!(await pp.locator("#lkIn").isVisible())) await pp.click("#cartRoot [data-lk-toggle]");
+  await pp.fill("#lkIn", "warszawa reymonta");
+  await pp.waitForSelector("#lkRes [data-lk-pick]");
+  check((await pp.locator("#lkRes [data-lk-pick]").count()) === 1 && /PL85681/.test(await pp.locator("#lkRes").textContent()), "v73b tel: DPD automatai Lenkijoje - paieška sąraše (Warszawa, PL85681)");
+  await pp.click("#lkRes [data-lk-pick]");
+  await pp.waitForSelector("#cartRoot .dPicked");
+  check(/Reymonta/.test(await pp.locator("#cartRoot .dPicked").textContent()) && /Warszawa/.test(await pp.locator("#cartRoot .dPicked").textContent()), "v73b tel: DPD automatas Lenkijoje pasirinktas");
   await pp.click('#cartRoot [data-ship-kind="courier"]');
   await pp.waitForSelector('#cartRoot [data-ship="dpd"]');
   check(/53,99\s?zł/.test(await pp.locator('#cartRoot [data-ship="dpd"]').textContent()), "v73 tel: DPD kurjeris - 53,99 zł");

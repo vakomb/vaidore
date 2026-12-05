@@ -59,9 +59,12 @@ function deliveryHTML() {
   const kind = m ? (isLocker(m) ? "locker" : "courier") : kinds.includes(shipKindUI) ? shipKindUI : null;
   const tick = `<i class="dTick" aria-hidden="true">${glyph("check")}</i>`;
   const sec = (title, body) => `<div class="dSec"><p class="dTitle"><span>${title}</span></p>${body}</div>`;
+  // v73b: vienos šalies rinkoje (PL, UK) - šalis rodoma, bet nekeičiama
   const country = sec(
     t("ship.countryTitle"),
-    `<button class="dSelect" type="button" data-ship-country>${cc ? `<span class="ccFlag" aria-hidden="true">${ccFlag(cc)}</span>` : ""}<span class="dSelTxt${cc ? "" : " warn"}">${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</span>${glyph("chev-down")}</button>`
+    FIXED_CC() && cc
+      ? `<div class="dSelect dFixed" id="shipCountry"><span class="ccFlag" aria-hidden="true">${ccFlag(cc)}</span><span class="dSelTxt">${esc(regionName(cc))}</span></div>`
+      : `<button class="dSelect" type="button" data-ship-country>${cc ? `<span class="ccFlag" aria-hidden="true">${ccFlag(cc)}</span>` : ""}<span class="dSelTxt${cc ? "" : " warn"}">${esc(cc ? regionName(cc) : t("ship.chooseCountry"))}</span>${glyph("chev-down")}</button>`
   );
   if (!cc || !ms.length) return `${country}<p class="groupNote">${esc(!cc ? t("ship.chooseCountryNote") : t("ship.noMethods"))}</p>`;
   const kindBtn = k =>
@@ -121,10 +124,10 @@ async function drawLockers() {
         : "";
     return;
   }
-  if (!lk.lists[carrier]) {
+  if (!lk.lists[lockerFile(carrier)]) {
     res.innerHTML = `<p class="dHint">${t("locker.loading")}</p>`;
     try {
-      lk.lists[carrier] = await loadLockers(carrier);
+      lk.lists[lockerFile(carrier)] = await loadLockers(carrier);
     } catch (err) {
       logError("lockers", err);
       // DPD sąrašas nepasiekiamas - paštomatą pirkėjas įrašo ranka (ta pati lentelė)
@@ -137,7 +140,7 @@ async function drawLockers() {
     }
     if (!res.isConnected) return;
   }
-  const all = lk.lists[carrier].filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
+  const all = lk.lists[lockerFile(carrier)].filter(l => !state.ship.country || !l.cc || l.cc === state.ship.country);
   // v59: šios šalies paštomatų sąraše nėra (pvz. sena kopija) - DPD / LP Express paštomatas įrašomas ranka
   if (!all.length && carrier !== "omniva") {
     lk.fail[`${carrier}:${state.ship.country}`] = true;
@@ -216,6 +219,7 @@ function focusPoint() {
 // Pristatymo šalies pasirinkimas (visos zonų šalys, pagal pavadinimą kalba, su paieška). v57: pastovaus aukščio langas,
 // paieška prilipusi viršuje, rasti - iškart po ja (nuo viršaus), telefone - virš klaviatūros; pasirinkta šalis - pirma
 function openCountryPicker() {
+  if (FIXED_CC()) return;
   const cur = state.ship.country;
   const list = ALL_COUNTRIES()
     .map(cc => ({ cc, name: regionName(cc) }))
@@ -405,7 +409,7 @@ function bindCart() {
     const pick = tx?.closest("[data-lk-pick]");
     if (pick) {
       const carrier = curMethod()?.carrier || "omniva";
-      const l = (lk.lists[carrier] || []).find(x => x.key === pick.dataset.lkPick);
+      const l = (lk.lists[lockerFile(carrier)] || []).find(x => x.key === pick.dataset.lkPick);
       if (!l) return;
       lk.edit = false;
       lk.near = null;
@@ -443,7 +447,7 @@ function bindCart() {
         async pos => {
           nearBtn.disabled = false;
           const carrier = curMethod()?.carrier || "omniva";
-          const all = lk.lists[carrier] || (lk.lists[carrier] = await loadLockers(carrier).catch(() => null)) || [];
+          const all = lk.lists[lockerFile(carrier)] || (lk.lists[lockerFile(carrier)] = await loadLockers(carrier).catch(() => null)) || [];
           const { latitude: la, longitude: lo } = pos.coords;
           const k = Math.cos((la * Math.PI) / 180);
           lk.near = all
