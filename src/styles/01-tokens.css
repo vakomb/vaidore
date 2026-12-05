@@ -296,7 +296,7 @@
   --ds-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* v40: kvapo rinkiniai (31-discover.js, 14-discover.css) - bendra nuotrauka ir pasirinkimai */
-  --set-bg: #f6f5f3; /* rinkinio „studija“: produktų nuotraukų baltas fonas susilieja (multiply) į šiltą pilką */
+  --set-bg: #fff; /* v72r: rinkinių nuotraukos visur baltame fone (produktų nuotraukų baltas fonas susilieja, multiply) */
   --set-move: 0.75s cubic-bezier(0.22, 1, 0.36, 1); /* produktai persitvarko, nuėmus / uždėjus varnelę */
   --set-fade: 0.4s ease;
   --r-set: 24px;
