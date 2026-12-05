@@ -40,7 +40,7 @@ function formRowHTML(x, { sub = "", hidden = false, form = false } = {}) {
   // v72c: to paties kvapo sąraše (antraštėje jau yra kvapas) - kaip rinkinio puslapyje: gaminys („Kvapni žvakė“) ir talpa
   const line = sub || (form ? sizeLabel(ml, x) : `${TYPE.get(typeOf(x)).one} · ${sizeLabel(ml, x)}`);
   const name = form ? formName(x) || x.name : x.name;
-  return `<div class="formRow"${hidden ? " hidden data-more-row" : ""}><a class="formLink" href="${productUrl(x)}" data-nav><span class="art${x.images?.length ? " hasPhoto" : ""}" style="--tint:${x.look.tint}">${artImg(
+  return `<div class="formRow${form ? " isForm" : ""}"${hidden ? " hidden data-more-row" : ""}><a class="formLink" href="${productUrl(x)}" data-nav><span class="art${x.images?.length ? " hasPhoto" : ""}" style="--tint:${x.look.tint}">${artImg(
     x
   )}</span><span class="formTxt"><b>${esc(name)}</b><small>${esc(line)}</small><span class="formPrice money">${sold ? t("common.soldOut") : eur(priceOf(x, ml))}</span></span></a>${
     sold ? "" : `<button class="formAdd" type="button" data-form-add="${esc(x.id)}" aria-label="${t("cart.addNamed", { name: esc(L(x, "name")) })}">${glyph("plus")}</button>`
@@ -85,7 +85,8 @@ function priceBlockHTML(p, ml) {
   const now = priceOf(p, ml);
   const pct = was ? Math.round((1 - now / was) * 100) : 0;
   // v71: Omnibus - mažiausia kaina per 30 d. šioje rinkoje (price_low30), rodoma prie akcijos
-  const low = was ? p.sizes.find(x => x.ml === ml)?.low : 0;
+  // v72e: rodymą išjungia administravime Vitrina → Prekių kortelės → „Mažiausia kaina per 30 d.“ (settings.cards.low30)
+  const low = was && SET.cards?.low30 !== false ? p.sizes.find(x => x.ml === ml)?.low : 0;
   const lowHTML = low > 0 ? `<span class="pdLow">${esc(t("pd.low30", { price: eur(low) }))}</span>` : "";
   return `${was ? `<span class="pdWas"><s class="money" data-buy-was aria-label="${esc(t("pd.wasPrice", { price: eur(was) }))}">${eur(was)}</s>${pct > 0 ? `<span class="pdOff">-${pct}\u00a0%</span>` : ""}</span>` : ""}<span class="pdNow"><b class="money${was ? " sale" : ""}" data-buy-price>${eur(now)}</b><span class="pdVat">${t(MARKET.incl ? "pd.vat" : "pd.vatEx")}</span></span>${lowHTML}`;
 }

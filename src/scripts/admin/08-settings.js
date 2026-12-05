@@ -235,13 +235,17 @@ ${groupHTML(sswitch("payTerms", "Privalomas sutikimas su sąlygomis", p.terms ==
 ${groupHTML(`${sswitch("insShow", "Rodyti originalą", ins.show !== false)}${sswitch("insPhoto", "Rodyti originalo nuotrauką", ins.photo !== false)}${sarea("insNote", "Pastaba apie prekių ženklus", ins.note, { rows: 3 })}`, {
   head: "Originalas („Įkvėpti …“)",
   foot: "Kortelėse - vietoj natų, produkto puslapyje - po pavadinimu. Nuotraukos įkeliamos kvape. Pastaba - produkto puslapyje."
+})}
+${groupHTML(sswitch("cardLow30", "Mažiausia kaina per 30 d.", S.cards?.low30 !== false), {
+  head: "Kainos",
+  foot: "Prekės puslapyje po akcijos kaina rodoma mažiausia kaina per 30 d. (Omnibus). Išjungus - nerodoma."
 })}`;
     },
     read: (f, S) => ({
-      next: { cards: { ...(S.cards || {}), heart: f.cardHeart.checked, badges: f.cardBadges.checked }, inspired: { ...(S.inspired || {}), show: f.insShow.checked, photo: f.insPhoto.checked, note: f.insNote.value.trim() } },
+      next: { cards: { ...(S.cards || {}), heart: f.cardHeart.checked, badges: f.cardBadges.checked, low30: f.cardLow30.checked }, inspired: { ...(S.inspired || {}), show: f.insShow.checked, photo: f.insPhoto.checked, note: f.insNote.value.trim() } },
       errors: []
     }),
-    sum: S => [S.cards?.heart !== false && "širdelė", S.cards?.badges !== false && "ženkliukai", S.inspired?.show !== false && "originalas"].filter(Boolean).join(", ") || "-"
+    sum: S => [S.cards?.heart !== false && "širdelė", S.cards?.badges !== false && "ženkliukai", S.inspired?.show !== false && "originalas", S.cards?.low30 !== false && "30 d. kaina"].filter(Boolean).join(", ") || "-"
   },
   istorija: {
     title: "Mūsų istorija",

@@ -761,8 +761,9 @@ input:disabled + .setBox {
    Viršuje - bendra studijinė nuotrauka (visi gaminiai kartu), apačioje - juodas satinas su auksinėmis linijomis, kaip
    skyrių juostos (--band-satin): „Kvapo rinkinys“, kvapo pavadinimas, sakinys, kas įeina (varnelės), kaina ir baltas
    „Peržiūrėti rinkinį“. Kompiuteryje - per visą turinio plotį (kaip turinio blokai): nuotrauka kairėje, tekstas dešinėje. */
+/* v72e: tarpas iki rinkinio - toks pat kaip tarp kitų blokų (.pdForms - 40 px; + 8 px straipsnio paraštė) */
 .pdKit {
-  margin-top: 44px;
+  margin-top: 32px;
 }
 /* v72: antraštė virš rinkinio - kaip „Kiti gaminiai su X aromatu“ (.pbT) */
 .pdKit .pdKitT {
@@ -951,7 +952,7 @@ input:disabled + .setBox {
 }
 @media (min-width: 700px) {
   .pdKit {
-    margin-top: 56px;
+    margin-top: 32px;
   }
   .pdKitStage .setStage {
     aspect-ratio: 5 / 2;
