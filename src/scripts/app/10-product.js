@@ -157,6 +157,8 @@ function productPageHTML(p, ml) {
     accHTML("truck", t("pd.shipReturns"), ship)
   ].join("");
   const sizeLab = unitOf(p, ml) === "g" ? t("pd.weight") : t("pd.size");
+  // v72: talpa / svoris ir kiekis - vienoje dėžutėje šalia (antraštėlės virš), po jais - „Įdėti į krepšelį“ per visą plotį
+  const sizesHTML = `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" role="radiogroup" aria-label="${sizeLab}">${sizes.map(sizeBtn).join("")}</div>`;
   // v56: įvertinimas - kainos eilutėje dešinėje: žvaigždutės ir „(N)“ (kaip kortelėse); paspaudus - į atsiliepimus
   const rateHTML = rate
     ? `<button class="pdRate" type="button" data-scroll-to="pdReviews" aria-label="${esc(tn("pd.reviews", rate.n))}">${starsHTML(rate.avg)}<span class="pdRateN">(${rate.n})</span></button>`
@@ -169,11 +171,12 @@ ${galleryHTML(p)}
 <div class="pdInfo">
 ${sold ? "" : `<div class="pdPriceRow${wasOf(p, ml) ? " hasWas" : ""}"><div class="pdPrice">${priceBlockHTML(p, ml)}</div>${rateHTML}</div>`}
 ${descHTML(p)}
-${device ? "" : `<p class="pdLabel pdLabSize">${sizeLab}</p><div class="sizes" role="radiogroup" aria-label="${sizeLab}">${sizes.map(sizeBtn).join("")}</div>`}
 ${
   sold
-    ? `<p class="pdSold">${t("pd.tempSold")}</p><div class="pdBuy" data-buy-anchor>${buyBtn}</div>`
-    : `<div class="pdQtyRow">${qtyHTML()}<div class="pdBuy" data-buy-anchor>${buyBtn}</div></div>${promoNoteHTML(p)}`
+    ? `${device ? "" : sizesHTML}<p class="pdSold">${t("pd.tempSold")}</p><div class="pdBuy" data-buy-anchor>${buyBtn}</div>`
+    : device
+      ? `<div class="pdQtyRow">${qtyHTML()}<div class="pdBuy" data-buy-anchor>${buyBtn}</div></div>${promoNoteHTML(p)}`
+      : `<div class="pdPick"><div class="pdPickRow"><div class="pdOpt pdOptSize">${sizesHTML}</div><div class="pdOpt pdOptQty"><p class="pdCap">${t("common.qty")}</p>${qtyHTML()}</div></div><div class="pdBuy" data-buy-anchor>${buyBtn}</div></div>${promoNoteHTML(p)}`
 }
 <div data-note-slot>${ml === SAMPLE_ML && !sold ? sampleNoteHTML() : ""}</div>
 ${pairsHTML}

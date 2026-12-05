@@ -907,6 +907,8 @@
   "kit.all.many": "Visi {n} gaminio",
   "kit.all.other": "Visi {n} gaminių",
   "kit.cta": "Peržiūrėti rinkinį",
+  "kit.title": "{name} aromato gaminių rinkinys",
+  "kit.titleSave": "{name} aromato gaminių rinkinys pigiau",
   "kit.off": "-{pct} %",
   "promo.all": "visoms prekėms",
   "promo.kind.tiers": "Daugiau - pigiau",

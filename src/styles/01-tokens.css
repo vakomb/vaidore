@@ -11,6 +11,7 @@
   --ink3: #6b6b6b; /* ≥ 4,5:1 ant balto ir --bg-soft (WCAG AA) */
   --ink4: #a3a3a3; /* tik ikonoms ir skyrikliams, ne tekstui */
   --line: #ececec; /* plonos skiriamosios linijos */
+  --pick-line: rgba(0, 0, 0, 0.14); /* v72: prekės pirkimo dėžutė (talpa / kiekis) */
   --line2: #d6d6d6; /* laukų ir mygtukų kontūras */
   /* v41l: vežėjų logotipų spalvos (Omniva, DPD, LP Express) - vienintelė spalvų išimtis šalia --live ir --badge */
   --carrier-omniva: #ff6600;

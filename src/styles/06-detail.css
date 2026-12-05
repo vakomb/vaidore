@@ -483,6 +483,77 @@
   letter-spacing: 0.02em;
   color: var(--ink3);
 }
+/* v72: pirkimo blokas - talpa / svoris ir kiekis vienoje dėžutėje šalia (mažos antraštėlės virš, plona skiriamoji linija),
+   po jais - „Įdėti į krepšelį“ per visą plotį */
+.pdPick {
+  margin-top: 22px;
+}
+.pdPickRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--pick-line);
+}
+.pdOpt {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+}
+.pdOptQty {
+  justify-items: start;
+  border-left: 1px solid var(--pick-line);
+}
+.pdPick .pdLabel,
+.pdCap {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.pdPick .sizes {
+  gap: 6px;
+}
+.pdPick .sizeOpt {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+}
+.pdPick .sizeOpt b {
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+.pdPick .qty {
+  height: 46px;
+  border-radius: 14px;
+}
+.pdPick .qty button {
+  width: 42px;
+  height: 46px;
+}
+.pdPick .qty output {
+  min-width: 26px;
+  font-size: 18px;
+}
+.pdPick .pdBuy {
+  margin-top: 12px;
+}
+@media (max-width: 379.98px) {
+  .pdOpt {
+    padding: 12px 12px 14px;
+  }
+  .pdPick .sizeOpt {
+    padding: 0 14px;
+  }
+  .pdPick .qty button {
+    width: 36px;
+  }
+}
 /* Kiekis ir „Įdėti į krepšelį“ - vienoje eilutėje (v49) */
 .pdQtyRow {
   display: flex;

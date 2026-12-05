@@ -764,6 +764,10 @@ input:disabled + .setBox {
 .pdKit {
   margin-top: 44px;
 }
+/* v72: antraštė virš rinkinio - kaip „Kiti gaminiai su X aromatu“ (.pbT) */
+.pdKit .pdKitT {
+  margin: 0 0 16px;
+}
 .pdKitIn {
   display: grid;
   overflow: hidden;
