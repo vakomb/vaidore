@@ -174,7 +174,7 @@ function setLinkHTML(p) {
   const count = tn("kit.all", items.length);
   const lead = t(items.some(x => typeOf(x) === "automobiliu-kvapai") ? "kit.leadCar" : "kit.lead");
   const aria = `${t("dc.sets.single")} ${s.name}. ${count}, ${eur(pr.total)}. ${t("kit.cta")}`;
-  return `<section class="pdKit"><h2 class="pdLabel pbT pdKitT">${esc(t(pr.save ? "kit.titleSave" : "kit.title", { name: s.name }))}</h2><a class="pdKitIn dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(aria)}"><span class="pdKitStage">${setStageHTML(s, {
+  return `<section class="pdKit"><h2 class="pdLabel pbT pdKitT">${esc(t("kit.title", { name: s.name }))}</h2><a class="pdKitIn dcSetLink" href="rinkiniai/${esc(s.id)}" data-nav aria-label="${esc(aria)}"><span class="pdKitStage">${setStageHTML(s, {
     all: true,
     link: false,
     fit: true
