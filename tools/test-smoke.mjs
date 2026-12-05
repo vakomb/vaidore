@@ -1819,6 +1819,48 @@ await run({ width: 1440, height: 900 });
   }
   serverG.close();
 }
+// v73: Lenkijos rinka (vaidore.pl, markets-test.json) - lenkų kalba be priešdėlio, kainos zł (EUR × 4,449, ,99),
+// pristatymas Lenkijoje (DPD), teisiniai puslapiai lenkiškai, apmokėjimas - lang pl, rinka pl
+{
+  console.log("\n- Lenkijos rinka (v73) -");
+  const plIdx = fs.readFileSync(P(siteA, "pl/index.html", "pl"), "utf8");
+  check(
+    /<html lang="pl"/.test(plIdx) && /hreflang="pl-PL" href="https:\/\/vaidore\.pl"/.test(plIdx) && /hreflang="en-PL" href="https:\/\/vaidore\.pl\/en"/.test(plIdx) && /\d,99\szł/.test(plIdx),
+    "v73: vaidore.pl pradžia - lang=pl, hreflang pl-PL / en-PL, kainos zł"
+  );
+  const reg = fs.existsSync(P(siteA, "pl/regulamin.html", "pl")) ? fs.readFileSync(P(siteA, "pl/regulamin.html", "pl"), "utf8") : "";
+  check(/Regulamin/.test(reg) && /odstąpienia/i.test(reg) && /BLIK/.test(reg) && !/\{\{/.test(reg), "v73: regulamin lenkiškai (odstąpienie, BLIK, be neužpildytų {{…}})");
+  check(
+    ["pl/polityka-prywatnosci.html", "pl/dziekujemy.html", "pl/koszyk.html", `pl/swiece/${CANDLE.id}.html`, "en/index.html"].every(f => fs.existsSync(P(siteA, f, "pl"))),
+    "v73: polityka prywatności, dziękujemy, koszyk, świeca ir /en - rinkos medyje"
+  );
+  const { page: pp, sb: psb } = await newPage(siteA, { width: 430, height: 932 }, shopCat);
+  await open(pp, A + "?market=pl");
+  await pp.waitForSelector("#homeRails .cardPrice");
+  check(
+    (await pp.evaluate(() => document.documentElement.lang)) === "pl" && /zł/.test(await pp.locator("#homeRails .cardPrice").first().textContent()),
+    "v73 tel: programėlė lenkiškai, kainos zł"
+  );
+  await open(pp, A + `swiece/${CANDLE.id}`);
+  await pp.waitForSelector("#productRoot [data-add]");
+  const plPrice = (await pp.locator("#productRoot .pdPriceRow").first().textContent()) || "";
+  check(/65,99\s?zł/.test(plPrice) && /Dodaj do koszyka/.test(await pp.locator("#productRoot [data-add]").first().textContent()), `v73 tel: świeca 14,90 € → 65,99 zł, „Dodaj do koszyka“ (${plPrice.replace(/\s+/g, " ").trim()})`);
+  await pp.click("#productRoot [data-add]");
+  await open(pp, A + "koszyk");
+  await pp.waitForSelector("#cartRoot [data-line]");
+  const cartTxt = await pp.locator("#cartRoot").textContent();
+  check(/Polska/.test(cartTxt) && (await pp.locator("#cartRoot [data-ship-kind]").count()) === 2, "v73 tel: krepšelis - šalis Polska, Atsiėmimo punktas / Kurjeris");
+  await pp.click('#cartRoot [data-ship-kind="courier"]');
+  await pp.waitForSelector('#cartRoot [data-ship="dpd"]');
+  check(/53,99\s?zł/.test(await pp.locator('#cartRoot [data-ship="dpd"]').textContent()), "v73 tel: DPD kurjeris - 53,99 zł");
+  // vienintelis kurjeris pasirenkamas pats (v42c); paspaudus dar kartą - atžymima (v56)
+  if ((await pp.locator('#cartRoot [data-ship="dpd"]').getAttribute("aria-checked")) !== "true") await pp.click('#cartRoot [data-ship="dpd"]');
+  await pp.click("#payBtn");
+  check(await until(() => psb.calls.some(c => c.name === "checkout")), "v73 tel: apmokėjimas - serveriui siunčiama");
+  const plCk = psb.calls.filter(c => c.name === "checkout").pop();
+  check(plCk?.body.lang === "pl" && plCk?.body.market === "pl" && plCk?.body.shipping?.country === "PL" && plCk?.body.shipping?.method === "dpd", `v73 tel: apmokėjimas - lang pl, rinka pl, šalis PL, DPD (${JSON.stringify({ lang: plCk?.body.lang, market: plCk?.body.market, cc: plCk?.body.shipping?.country })})`);
+  await pp.context().close();
+}
 await browser.close();
 serverA.close();
 serverB.close();

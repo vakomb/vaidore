@@ -73,5 +73,71 @@
   ],
   "ltOnly": [
     "admin"
-  ]
+  ],
+  "pl": {
+    "paths": {
+      "kvepalai": "perfumy",
+      "zvakes": "swiece",
+      "aliejai": "olejki-zapachowe",
+      "difuzoriai": "dyfuzory",
+      "elektriniai-difuzoriai": "dyfuzory-elektryczne",
+      "moterims": "dla-kobiet",
+      "vyrams": "dla-mezczyzn",
+      "unisex": "unisex",
+      "meginukai": "probki",
+      "bestselleriai": "bestsellery",
+      "nuolaidos": "promocje",
+      "visos-prekes": "wszystkie-produkty",
+      "kategorija": "kolekcje",
+      "krepselis": "koszyk",
+      "megstami": "ulubione",
+      "paskyra": "konto",
+      "pagalba": "pomoc",
+      "apie-mus": "o-nas",
+      "atsiliepimai": "opinie",
+      "verslui": "dla-firm",
+      "naujienlaiskis": "newsletter",
+      "testas": "quiz-zapachowy",
+      "rinkinys": "zestaw-probek",
+      "salygos": "regulamin",
+      "privatumas": "polityka-prywatnosci",
+      "aciu": "dziekujemy",
+      "purskikliai": "spraye-do-pomieszczen",
+      "vaskai": "woski-zapachowe",
+      "aromalempos": "kominki-do-woskow",
+      "automobiliu-kvapai": "zapachy-do-samochodu",
+      "rinkiniai": "zestawy-zapachowe",
+      "originalai": "wedlug-perfum",
+      "kambariu-gidas": "przewodnik-po-pokojach"
+    },
+    "sub": {
+      "paskyra": {
+        "uzsakymai": "zamowienia",
+        "profilis": "profil",
+        "adresai": "adresy",
+        "nustatymai": "ustawienia",
+        "kodai": "kody"
+      }
+    },
+    "params": {
+      "tipas": "typ",
+      "seima": "rodzina",
+      "natos": "nuty",
+      "originalas": "inspiracja",
+      "konc": "stezenie",
+      "formatas": "format",
+      "kaina": "cena",
+      "likutis": "dostepnosc",
+      "rikiuoti": "sortuj",
+      "atsisakyti": "wypisz",
+      "kambarys": "pokoj"
+    },
+    "hash": {
+      "pristatymas": "dostawa",
+      "grazinimas": "zwroty",
+      "apmokejimas": "platnosci",
+      "duk": "faq",
+      "kontaktai": "kontakt"
+    }
+  }
 }

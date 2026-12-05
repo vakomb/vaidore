@@ -4,6 +4,9 @@
 //   • produktų sąraše - žymė „be EN“ ir filtras „Vertimas“;
 //   • šeimos ir kolekcijos - EN pavadinimas ir aprašymas (05-categories.js);
 //   • Nustatymai → „Anglų kalba (EN)“ - visi parduotuvės tekstai vienoje vietoje (settings.data.i18n.en, pagal stabilius raktus).
+// v73: lenkų kalba (PL, vaidore.pl) - tas pats: produktas → „Lenkų kalba (PL)“ + „Užpildyti automatiškai“ (natos -
+//   src/i18n/notes.pl.json → NOTES_PL), sąraše - „be PL“, filtras „Vertimas“ → „Trūksta PL“, šeimos ir kolekcijos - PL laukai,
+//   Nustatymai → „Lenkų kalba (PL)“ (settings.data.i18n.pl).
 // Neišversti laukai parduotuvėje rodomi lietuviškai (atsarginis variantas), todėl nieko nesugenda.
 const EN_NOTE = new Map(Object.entries(typeof NOTES_EN === "object" ? NOTES_EN : {}).map(([k, v]) => [fold(k).trim(), v]));
 const enNote = n => EN_NOTE.get(fold(n).trim()) || n;
@@ -88,20 +91,25 @@ ${groupHTML(
 ${groupHTML(`<button class="axRow" type="button" data-en-auto><span class="axRowTxt"><b>Užpildyti automatiškai</b><small>Iš lietuviškų laukų ir natų - tik tuščius laukus</small></span></button>`)}
 </div>`;
 }
-// Formos EN laukai → products.i18n (kitos kalbos ir nežinomi laukai išlieka)
+// Formos EN ir PL laukai → products.i18n (kitos kalbos ir nežinomi laukai išlieka)
 function readEnFields(form, p) {
   const f = form.elements;
-  const en = { ...(p.i18n?.en || {}) };
-  for (const k of ["name", "tagline", "description", "subtitle", "ingredients"]) {
-    const el = f[`en_${k}`];
-    if (!el) continue;
-    const v = el.value.trim();
-    if (v) en[k] = v;
-    else delete en[k];
-  }
   const out = { ...(p.i18n || {}) };
-  if (Object.keys(en).length) out.en = en;
-  else delete out.en;
+  for (const lang of ["en", "pl"]) {
+    const tr = { ...(p.i18n?.[lang] || {}) };
+    let seen = false;
+    for (const k of ["name", "tagline", "description", "subtitle", "ingredients"]) {
+      const el = f[`${lang}_${k}`];
+      if (!el) continue;
+      seen = true;
+      const v = el.value.trim();
+      if (v) tr[k] = v;
+      else delete tr[k];
+    }
+    if (!seen) continue;
+    if (Object.keys(tr).length) out[lang] = tr;
+    else delete out[lang];
+  }
   return out;
 }
 function enSumHTML(form, p) {
@@ -118,19 +126,106 @@ function enSumHTML(form, p) {
 }
 function bindEnAuto(form, markDirty) {
   form.addEventListener("click", e => {
-    if (!(e.target instanceof Element) || !e.target.closest("[data-en-auto]")) return;
+    if (!(e.target instanceof Element)) return;
+    const btn = e.target.closest("[data-en-auto], [data-pl-auto]");
+    if (!btn) return;
+    const lang = btn.hasAttribute("data-pl-auto") ? "pl" : "en";
     const f = form.elements;
     const list = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
-    const r = enAutoFill({ type: f.type?.value, name: f.name.value, tagline: f.tagline.value, conc: f.conc.value, gender: f.gender.value, top: list(f.top.value), heart: list(f.heart.value), base: list(f.base.value) });
+    const v = { type: f.type?.value, name: f.name.value, tagline: f.tagline.value, conc: f.conc?.value, gender: f.gender?.value, top: list(f.top?.value), heart: list(f.heart?.value), base: list(f.base?.value) };
+    const r = lang === "pl" ? plAutoFill(v) : enAutoFill(v);
     let n = 0;
-    for (const [k, v] of Object.entries(r))
-      if (v && f[`en_${k}`] && !f[`en_${k}`].value.trim()) {
-        f[`en_${k}`].value = v;
+    for (const [k, val] of Object.entries(r))
+      if (val && f[`${lang}_${k}`] && !f[`${lang}_${k}`].value.trim()) {
+        f[`${lang}_${k}`].value = val;
         n++;
       }
     markDirty();
-    toast(n ? "EN laukai užpildyti - peržiūrėkite ir pataisykite" : "Visi EN laukai jau užpildyti", { icon: n ? "check" : "info" });
+    const L = lang.toUpperCase();
+    toast(n ? `${L} laukai užpildyti - peržiūrėkite ir pataisykite` : `Visi ${L} laukai jau užpildyti`, { icon: n ? "check" : "info" });
   });
+}
+
+// ── v73: lenkų kalba (PL) - produkto laukai ir automatinis užpildymas ──
+const PL_NOTE = new Map(Object.entries(typeof NOTES_PL === "object" ? NOTES_PL : {}).map(([k, v]) => [fold(k).trim(), v]));
+const plNote = n => PL_NOTE.get(fold(n).trim()) || n;
+const plJoin = arr => (arr.length > 1 ? `${arr.slice(0, -1).join(", ")} i ${arr[arr.length - 1]}` : arr[0] || "");
+const PL_TYPE = {
+  kvepalai: "",
+  zvakes: "Świeca zapachowa",
+  aliejai: "Olejek zapachowy",
+  difuzoriai: "Dyfuzor zapachowy",
+  "elektriniai-difuzoriai": "Dyfuzor elektryczny",
+  purskikliai: "Spray do pomieszczeń",
+  "automobiliu-kvapai": "Zapach do samochodu",
+  vaskai: "Wosk zapachowy",
+  aromalempos: "Kominek do wosków"
+};
+// Kategorijos sakinys - kaip migracijoje 20261205171000_pl_market.sql (v49 šablonas)
+const PL_SENT = {
+  zvakes: "Drewniany knot pali się równomiernie z delikatnym trzaskiem.",
+  aliejai: "Przeznaczony do dyfuzorów elektrycznych i nawilżaczy powietrza.",
+  difuzoriai: "Patyczki równomiernie uwalniają zapach - bez ognia i bez prądu.",
+  purskikliai: "Natychmiast odświeża powietrze i tkaniny.",
+  "automobiliu-kvapai": "Flakon z przydymionego szkła 8 ml z zakrętką z czarnego drewna wystarcza na 30-45 dni.",
+  vaskai: "Roślinny wosk sojowy do kominka zapachowego.",
+  kvepalai: "Stężenie Eau de Parfum zapewnia długotrwały ślad."
+};
+const PL_FOR = { moterims: "dla kobiet", vyrams: "dla mężczyzn", unisex: "unisex" };
+// Ar produktui trūksta PL vertimo (kaip enMissing)
+function plMissing(p) {
+  const pl = p.i18n?.pl || {};
+  if (p.description?.trim() && !pl.description?.trim()) return true;
+  if (p.tagline?.trim() && !pl.tagline?.trim()) return true;
+  return (p.type || "kvepalai") !== "kvepalai" && LT_PREFIX.test(p.name || "") && !pl.name?.trim();
+}
+// Automatinis PL užpildymas: pavadinimas su tipu, šūkis (jei visos natos žinomos), aprašymas - 3 pagrindinės natos
+function plAutoFill(v) {
+  const type = v.type || "kvepalai";
+  const core = String(v.name || "").replace(LT_PREFIX, "").trim();
+  const name = PL_TYPE[type] ? `${PL_TYPE[type]} ${core}` : "";
+  const main = [v.top?.[0], v.heart?.[0], v.base?.[0]].filter(Boolean).map(n => plNote(n).toLowerCase());
+  const parts = String(v.tagline || "").split(/\s*,\s*|\s+ir\s+/).filter(Boolean);
+  const known = parts.length && parts.every(x => PL_NOTE.has(fold(x).trim()));
+  const tagline = known ? capFirst(plJoin(parts.map(x => plNote(x).toLowerCase()))) : capFirst(plJoin(main));
+  const head = type === "kvepalai" ? `${core || v.name} - zapach ${PL_FOR[v.gender] || ""}`.trim() : `${name}`;
+  const desc =
+    type === "elektriniai-difuzoriai"
+      ? `${name} - cichy dyfuzor, który równomiernie rozprowadza ulubiony zapach w całym domu.`
+      : type === "aromalempos"
+        ? `${name} - kominek do wosków zapachowych i olejków, ogrzewany płomieniem podgrzewacza.`
+        : [`${head}${main.length ? `. Nuty: ${plJoin(main)}.` : "."}`, PL_SENT[type] || ""].filter(Boolean).join(" ");
+  return { name, tagline, description: desc };
+}
+// Produkto formos vidinis ekranas „Lenkų kalba (PL)“
+function plPaneHTML(p) {
+  const pl = p.i18n?.pl || {};
+  const f = (k, label, input) => fieldHTML(label, input, { stack: true });
+  return `<div data-pane="lenku" data-title="Lenkų kalba (PL)" data-focus="no" hidden>
+${groupHTML(
+  `${f("name", "Pavadinimas", `<input name="pl_name" maxlength="90" value="${esc(pl.name || "")}" placeholder="Tuščias - kaip lietuviškai" />`)}${f(
+    "tagline",
+    "Trumpas aprašymas",
+    `<input name="pl_tagline" maxlength="90" value="${esc(pl.tagline || "")}" />`
+  )}${f("description", "Aprašymas", `<textarea name="pl_description" rows="7" maxlength="1500">${esc(pl.description || "")}</textarea>`)}${
+    "subtitle" in p ? f("subtitle", "Paantraštė", `<input name="pl_subtitle" maxlength="80" value="${esc(pl.subtitle || "")}" />`) : ""
+  }${"ingredients" in p ? f("ingredients", "Sudėtis", `<textarea name="pl_ingredients" rows="3" maxlength="1500">${esc(pl.ingredients || "")}</textarea>`) : ""}`,
+  { head: "Lenkiška parduotuvė (vaidore.pl)", foot: "Neužpildyti laukai rodomi lietuviškai." }
+)}
+${groupHTML(`<button class="axRow" type="button" data-pl-auto><span class="axRowTxt"><b>Užpildyti automatiškai</b><small>Iš lietuviškų laukų ir natų - tik tuščius laukus</small></span></button>`)}
+</div>`;
+}
+function plSumHTML(form, p) {
+  const f = form.elements;
+  if (!f.pl_tagline) return "";
+  const probe = {
+    type: f.type?.value || p.type,
+    name: f.name.value,
+    tagline: f.tagline.value,
+    description: f.description.value,
+    i18n: { pl: { name: f.pl_name.value, tagline: f.pl_tagline.value, description: f.pl_description.value } }
+  };
+  return plMissing(probe) ? `<span class="axWarn">Trūksta</span>` : `<span class="axMuted2">Išversta</span>`;
 }
 
 // ── Nustatymai → Anglų kalba (EN): visi parduotuvės tekstai (settings.data.i18n.en) ──
@@ -189,10 +284,11 @@ function enGroups(S) {
   }
   return g;
 }
-SET_PAGES.vertimai = {
-  title: "Anglų kalba (EN)",
+// Nustatymų vertimų puslapis kalbai (EN - „vertimai“, PL - „vertimai-pl“, v73): laukų vardai „<kalba>__<kelias>“
+const langSetPage = (lang, title) => ({
+  title,
   html: S => {
-    const en = S.i18n?.en || {};
+    const tr = S.i18n?.[lang] || {};
     const groups = enGroups(S);
     if (!groups.length) return `<p class="igFoot">Lietuviškų tekstų nustatymuose dar nėra.</p>`;
     return groups
@@ -203,8 +299,8 @@ SET_PAGES.vertimai = {
               fieldHTML(
                 `${esc(label)}<small class="axEnLt">${esc(String(lt))}</small>`,
                 long
-                  ? `<textarea name="en__${esc(path)}" rows="3" maxlength="1500">${esc(enGet(en, path) || "")}</textarea>`
-                  : `<input name="en__${esc(path)}" maxlength="300" value="${esc(enGet(en, path) || "")}" />`,
+                  ? `<textarea name="${lang}__${esc(path)}" rows="3" maxlength="1500">${esc(enGet(tr, path) || "")}</textarea>`
+                  : `<input name="${lang}__${esc(path)}" maxlength="300" value="${esc(enGet(tr, path) || "")}" />`,
                 { stack: true }
               )
             )
@@ -215,22 +311,24 @@ SET_PAGES.vertimai = {
       .join("");
   },
   read: (f, S, form) => {
-    const en = JSON.parse(JSON.stringify(S.i18n?.en || {}));
-    for (const el of form.querySelectorAll("[name^='en__']")) {
-      const path = el.name.slice(4);
+    const tr = JSON.parse(JSON.stringify(S.i18n?.[lang] || {}));
+    for (const el of form.querySelectorAll(`[name^='${lang}__']`)) {
+      const path = el.name.slice(lang.length + 2);
       const v = el.value.trim();
-      if (v) enSet(en, path, v);
-      else if (enGet(en, path) != null) enSet(en, path, undefined);
+      if (v) enSet(tr, path, v);
+      else if (enGet(tr, path) != null) enSet(tr, path, undefined);
     }
     // Prekių puslapių punktų sąrašai: piktogramos - iš lietuviškų
-    for (const [type, o] of Object.entries(en.pdp || {}))
+    for (const [type, o] of Object.entries(tr.pdp || {}))
       for (const [blk, b] of Object.entries(o || {}))
         if (Array.isArray(b?.items)) b.items = b.items.map((it, i) => ({ ico: S.pdp?.[type]?.[blk]?.items?.[i]?.ico, ...(it || {}) }));
-    return { next: { i18n: { ...(S.i18n || {}), en: JSON.parse(JSON.stringify(en)) } }, errors: [] };
+    return { next: { i18n: { ...(S.i18n || {}), [lang]: JSON.parse(JSON.stringify(tr)) } }, errors: [] };
   },
   sum: S => {
     const rows = enGroups(S).flatMap(([, r]) => r);
-    const done = rows.filter(([p]) => String(enGet(S.i18n?.en || {}, p) || "").trim()).length;
+    const done = rows.filter(([p]) => String(enGet(S.i18n?.[lang] || {}, p) || "").trim()).length;
     return rows.length ? `${done} iš ${rows.length}` : "-";
   }
-};
+});
+SET_PAGES.vertimai = langSetPage("en", "Anglų kalba (EN)");
+SET_PAGES["vertimai-pl"] = langSetPage("pl", "Lenkų kalba (PL)");

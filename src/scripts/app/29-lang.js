@@ -6,8 +6,9 @@ const LANG_KEY = "vaidore_lang_v1"; // naujas raktas (v33); senieji localStorage
 const LANG_COOKIE = "vaidore_lang"; // funkcinis slapukas: jį perskaito serveris (Vercel), kad pasirinkta kalba nebūtų keičiama
 // Perjungiklis matomas anglų puslapyje visada, lietuviškame - kai angliška versija paskelbta (src/i18n/config.json „enPublic“)
 // v71: tik rinkoje įjungtos kalbos (administravime Rinkos → Bendra → Kalbos); viena kalba - perjungiklio nėra
-const LANGS_ON = ["lt", "en"].filter(l => MARKET.locales.includes(l));
-const langSwitchOn = () => LANGS_ON.length > 1 && (LANG === "en" || EN_PUBLIC);
+// v73: rinkos kalbos jos tvarka (vaidore.pl - PL | EN)
+const LANGS_ON = ["pl", "lt", "en"].filter(l => MARKET.locales.includes(l));
+const langSwitchOn = () => LANGS_ON.length > 1 && (LANG !== "lt" || EN_PUBLIC);
 // v71: adresai keičiami ties riba, kai rinkos ir kalbos adresai skiriasi nuo vidinių (lietuviškų, be priešdėlio)
 const MAP_URLS = !(LANG === "lt" && MK_DEF === "lt");
 // 404.html - viena abiem kalboms: <html lang> pagal adresą
@@ -63,6 +64,8 @@ function updateLangSwitch() {
   const sw = $("#langSw");
   if (!sw) return;
   sw.hidden = !langSwitchOn();
+  // v73: header'yje surinktos LT | EN nuorodos; kitos rinkos kalbos (vaidore.pl - PL | EN) - perpiešiama
+  if ($$("a[data-lang-link]", sw).map(a => a.dataset.langLink).join() !== LANGS_ON.join()) sw.innerHTML = langLinksHTML();
   $$("a[data-lang-link]", sw).forEach(a => {
     a.href = altUrl(a.dataset.langLink);
     a.toggleAttribute("aria-current", a.dataset.langLink === LANG);

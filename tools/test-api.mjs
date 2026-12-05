@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createShop, verifySignature, EN_PATHS, tx } from "../supabase/functions/_shared/shop.js";
+import { createShop, verifySignature, EN_PATHS, PL_PATHS, pubPath, tx } from "../supabase/functions/_shared/shop.js";
 import { normPromo, priceCart, promoLive, promoCode } from "../supabase/functions/_shared/promo.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -328,7 +328,7 @@ check(
   cb.get("automatic_tax[enabled]") === "true" && cb.get("line_items[0][price_data][tax_behavior]") === "inclusive" && cb.get("billing_address_collection") === "required" && !cb.has("tax_id_collection[enabled]"),
   "v39 Stripe Tax: kainos su PVM (inclusive), paštomatui - mokėtojo adresas privalomas"
 );
-check(cb.get("invoice_creation[enabled]") === "true" && /Vako Group, MB · į. k. 123456789/.test(cb.get("invoice_creation[invoice_data][footer]")), "v39 sąskaita faktūra: įjungta, poraštėje - rekvizitai (be šablonų)");
+check(cb.get("invoice_creation[enabled]") === "true" && /Vako Group, MB · Company no. 123456789/.test(cb.get("invoice_creation[invoice_data][footer]")), "v39 sąskaita faktūra: įjungta, poraštėje - rekvizitai pirkėjo kalba (be šablonų)");
 check(cb.get("consent_collection[terms_of_service]") === "required" && /\(https:\/\/vaidore\.com\/en\/terms\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39 sutikimas: privalomas langelis, nuoroda į en/terms");
 check(/\(https:\/\/vaidore\.com\/en\/privacy\)/.test(cb.get("custom_text[terms_of_service_acceptance][message]")), "v39c sutikimas EN: privatumo nuoroda - en/privacy");
 check(/^Secure payment • Ships in \d+(-\d+)? business days$/.test(cb.get("custom_text[submit][message]") || "") && ![...cb.keys()].some(k => /\[images\]/.test(k)), "v43 EN: pasitikėjimo žinutė angliškai, be nuotraukų");
@@ -453,6 +453,27 @@ check(Z.every(z => z.methods.every(m => (m.carrier === "lpexpress" ? m.perfume =
 
 const routesEn = JSON.parse(fs.readFileSync(path.join(root, "src/i18n/routes.json"), "utf8")).paths;
 check(Object.entries(EN_PATHS).every(([lt, en]) => routesEn[lt] === en), "serverio angliški prekių adresai sutampa su src/i18n/routes.json");
+// v73: lenkų kalba - serverio adresai sutampa su programėlės, rinkos numatytoji kalba - be priešdėlio
+const routesPl = JSON.parse(fs.readFileSync(path.join(root, "src/i18n/routes.json"), "utf8")).pl.paths;
+check(Object.entries(PL_PATHS).every(([lt, pl]) => routesPl[lt] === pl), "serverio lenkiški prekių adresai sutampa su src/i18n/routes.json");
+check(
+  pubPath("pl", "aciu", "pl") === "dziekujemy" && pubPath("en", "aciu", "pl") === "en/thank-you" && pubPath("lt", "aciu", "pl") === "lt/aciu" && pubPath("pl", "krepselis") === "pl/koszyk",
+  "v73: adresai vaidore.pl - lenkiškai be priešdėlio, angliškai en/…, lietuviškai lt/…"
+);
+calls.length = 0;
+db.products.find(p => p.id === "arven").i18n = { ...db.products.find(p => p.id === "arven").i18n, pl: { name: "Świeca zapachowa ARVEN" } };
+await shop.checkout(req(`${F}/checkout`, { body: { lang: "pl", items: [{ id: "arven", ml: 33, qty: 1 }], shipping: { method: "dpd" }, site: "https://vakomb.github.io/vaidore" } }));
+cb = calls.find(c => c.url.endsWith("/checkout/sessions"))?.body;
+check(
+  cb.get("locale") === "pl" && cb.get("success_url") === "https://vakomb.github.io/vaidore/pl/dziekujemy?s={CHECKOUT_SESSION_ID}" && cb.get("cancel_url") === "https://vakomb.github.io/vaidore/pl/koszyk" && cb.get("metadata[lang]") === "pl",
+  "checkout PL: Stripe lenkiškai (locale pl), grįžimas į pl/dziekujemy ir pl/koszyk"
+);
+check(
+  String(cb.get("line_items[0][price_data][product_data][name]")).startsWith("Świeca zapachowa ARVEN") && cb.get("shipping_options[0][shipping_rate_data][display_name]") === "Kurier DPD pod drzwi",
+  "checkout PL: prekė ir pristatymo būdas - lenkiškai"
+);
+r = await res(await shop.checkout(req(`${F}/checkout`, { body: { lang: "pl", items: [{ id: "arven", ml: 33, qty: 99 }] } })));
+check(r.status === 400 && r.body.code === "bad_qty" && !/[ąčęėįšųūž]/i.test(r.body.error.replace(/[ąęż]/gi, "")), `checkout PL: klaida lenkiškai (${r.body.error})`);
 
 // ── order (padėkos puslapis) ──
 calls.length = 0;

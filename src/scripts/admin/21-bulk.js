@@ -40,7 +40,7 @@ const selectHTML = (opts, cur) => `<select data-bi="v">${opts.map(([v, l]) => `<
 // k, label, group, ico, tone, hint; ok(p) - ar taikoma produktui; w - stulpelio plotis kompiuteryje; stack - telefone
 // pavadinimas virš reikšmės; val(p) - palyginimui (kas pakeista); cols - stulpeliai duomenų bazėje; cell(p) - redaktorius;
 // read(cell, p) - iš laukų į produktą; mass - „Keisti visiems“ (modes, form, apply, check, sum); check(p) - klaidos.
-function textField(k, label, { get, set, col, group = "Tekstai", ok = () => true, long = false, max = 1500, ph = "", en = "", ico = "doc", tone = "blue", hint = "" }) {
+function textField(k, label, { get, set, col, group = "Tekstai", ok = () => true, long = false, max = 1500, ph = "", en = "", lang = "en", ico = "doc", tone = "blue", hint = "" }) {
   return {
     k,
     label,
@@ -75,23 +75,25 @@ function textField(k, label, { get, set, col, group = "Tekstai", ok = () => true
         if (v.mode === "set") set(p, v.text.trim());
         if (v.mode === "replace") set(p, cur.replace(new RegExp(reEsc(v.find), "gi"), v.to).replace(/ {2,}/g, " ").trim());
         if (v.mode === "append") set(p, cur ? `${cur.trimEnd()} ${v.text.trim()}` : v.text.trim());
-        if (v.mode === "auto" && !cur.trim()) set(p, enAutoOf(p)[en] || "");
+        if (v.mode === "auto" && !cur.trim()) set(p, (lang === "pl" ? plAutoOf(p) : enAutoOf(p))[en] || "");
       }
     }
   };
 }
-const enGetter = key => p => p.i18n?.en?.[key] || "";
-const enSetter = key => (p, v) => {
+const enGetter = (key, lang = "en") => p => p.i18n?.[lang]?.[key] || "";
+const enSetter = (key, lang = "en") => (p, v) => {
   const i18n = { ...(p.i18n || {}) };
-  const en = { ...(i18n.en || {}) };
+  const en = { ...(i18n[lang] || {}) };
   if (v) en[key] = v;
   else delete en[key];
-  if (Object.keys(en).length) i18n.en = en;
-  else delete i18n.en;
+  if (Object.keys(en).length) i18n[lang] = en;
+  else delete i18n[lang];
   p.i18n = i18n;
 };
 const enAutoOf = p =>
   enAutoFill({ type: p.type, name: p.name, tagline: p.tagline, conc: p.conc, gender: p.gender, top: p.notes?.top || [], heart: p.notes?.heart || [], base: p.notes?.base || [] });
+const plAutoOf = p =>
+  plAutoFill({ type: p.type, name: p.name, tagline: p.tagline, conc: p.conc, gender: p.gender, top: p.notes?.top || [], heart: p.notes?.heart || [], base: p.notes?.base || [] });
 const selectField = (k, label, { col, opts, ok = () => true, group = "Priskyrimas", ico, tone, hint = "" }) => ({
   k,
   label,
@@ -352,6 +354,10 @@ const BULK_FIELDS = [
   textField("en_name", "Pavadinimas (EN)", { col: "i18n", get: enGetter("name"), set: enSetter("name"), max: 90, en: "name", ico: "globe", tone: "teal", hint: "Angliška parduotuvė" }),
   textField("en_tagline", "Trumpas aprašymas (EN)", { col: "i18n", get: enGetter("tagline"), set: enSetter("tagline"), max: 90, en: "tagline", ico: "globe", tone: "teal", hint: "Angliška parduotuvė" }),
   textField("en_description", "Aprašymas (EN)", { col: "i18n", get: enGetter("description"), set: enSetter("description"), long: true, en: "description", ico: "globe", tone: "teal", hint: "Angliška parduotuvė" }),
+  // v73: lenkiška parduotuvė (vaidore.pl)
+  textField("pl_name", "Pavadinimas (PL)", { col: "i18n", get: enGetter("name", "pl"), set: enSetter("name", "pl"), max: 90, en: "name", lang: "pl", ico: "globe", tone: "teal", hint: "Lenkiška parduotuvė" }),
+  textField("pl_tagline", "Trumpas aprašymas (PL)", { col: "i18n", get: enGetter("tagline", "pl"), set: enSetter("tagline", "pl"), max: 90, en: "tagline", lang: "pl", ico: "globe", tone: "teal", hint: "Lenkiška parduotuvė" }),
+  textField("pl_description", "Aprašymas (PL)", { col: "i18n", get: enGetter("description", "pl"), set: enSetter("description", "pl"), long: true, en: "description", lang: "pl", ico: "globe", tone: "teal", hint: "Lenkiška parduotuvė" }),
   textField("ingredients", "Sudėtis", {
     col: "ingredients",
     get: p => p.ingredients,

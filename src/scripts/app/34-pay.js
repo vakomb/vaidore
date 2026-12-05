@@ -304,7 +304,7 @@ async function openPay(data, btn) {
   try {
     const Stripe = await loadStripeJs();
     if (pay.data !== data) return;
-    const stripe = Stripe(data.pk, { locale: LANG === "en" ? "en-GB" : "lt" });
+    const stripe = Stripe(data.pk, { locale: { en: "en-GB", pl: "pl" }[LANG] || "lt" });
     const fontUrl = new URL("fonts/jost-vf.woff2", document.baseURI).href;
     const co = stripe.initCheckoutElementsSdk({
       clientSecret: data.client_secret,

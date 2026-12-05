@@ -57,7 +57,7 @@ function revItemHTML(r, { hidden = false } = {}) {
 <header class="revItemHead"><span class="revAva" aria-hidden="true">${esc((nm[0] || "?").toUpperCase())}</span><span class="revWho"><span class="revName"><b>${esc(nm)}</b>${r.verified ? verifiedHTML() : ""}</span><span class="revMeta">${
     r.rating ? starsHTML(r.rating) : ""
   }${r.date ? `<time datetime="${esc(r.date)}">${esc(revDate(r))}</time>` : ""}</span></span></header>
-<p class="revText">${esc(r.text)}</p>${(r.lang || "lt") !== LANG ? `<p class="revLang">${t(`reviews.lang.${r.lang === "en" ? "en" : "lt"}`)}</p>` : ""}
+<p class="revText">${esc(r.text)}</p>${(r.lang || "lt") !== LANG ? `<p class="revLang">${t(`reviews.lang.${["en", "pl"].includes(r.lang) ? r.lang : "lt"}`)}</p>` : ""}
 ${pics.length ? `<div class="revPics" data-pv-set>${pics.map((u, i) => revPicHTML(u, cap, i, pics.length)).join("")}</div>` : ""}
 ${revProdHTML(r)}
 </article>`;

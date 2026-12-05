@@ -90,11 +90,19 @@ function openTaxo(kind, item) {
 </div>
 ${
   "i18n" in x || (isNew && taxoState[kind].some(y => "i18n" in y))
-    ? `<h2 class="igHead">Anglų kalba (EN)</h2><div class="ig"><label class="field axField"><span>Pavadinimas</span><input name="en_name" maxlength="60" value="${esc(x.i18n?.en?.name || "")}" placeholder="Tuščias - kaip lietuviškai" /></label><label class="field axField stack"><span>${T.text[1]}</span>${
-        kind === "categories"
-          ? `<textarea name="en_text" rows="3" maxlength="300">${esc(x.i18n?.en?.[T.text[0]] || "")}</textarea>`
-          : `<input name="en_text" maxlength="120" value="${esc(x.i18n?.en?.[T.text[0]] || "")}" />`
-      }</label></div>`
+    ? [
+        ["en", "Anglų kalba (EN)"],
+        ["pl", "Lenkų kalba (PL)"]
+      ]
+        .map(
+          ([l, head]) =>
+            `<h2 class="igHead">${head}</h2><div class="ig"><label class="field axField"><span>Pavadinimas</span><input name="${l}_name" maxlength="60" value="${esc(x.i18n?.[l]?.name || "")}" placeholder="Tuščias - kaip lietuviškai" /></label><label class="field axField stack"><span>${T.text[1]}</span>${
+              kind === "categories"
+                ? `<textarea name="${l}_text" rows="3" maxlength="300">${esc(x.i18n?.[l]?.[T.text[0]] || "")}</textarea>`
+                : `<input name="${l}_text" maxlength="120" value="${esc(x.i18n?.[l]?.[T.text[0]] || "")}" />`
+            }</label></div>`
+        )
+        .join("")
     : ""
 }
 <p class="igFoot">${kind === "categories" ? "vaidore.com/kategorija/" : "Filtro reikšmė: "}<span data-id-prev>${esc(x.id || "…")}</span>${isNew ? "" : " - nebekeičiamas"}</p>
@@ -159,14 +167,18 @@ ${isNew ? "" : `<button class="btn ghost block axDangerBtn" type="button" data-t
       const err = $(".formErr", form);
       const row = { id: f.id.value.trim(), name: f.name.value.trim(), sort: Math.round(Number(f.sort.value) || 0), visible: f.visible.checked, [T.text[0]]: f.text.value.trim() };
       if (T.image) row.image = image;
-      // v33d: vertimai (kitos kalbos ir laukai išlieka)
+      // v33d: vertimai (kitos kalbos ir laukai išlieka); v73 - ir lenkų
       if (f.en_name) {
-        const en = { ...(x.i18n?.en || {}) };
-        const put = (k, v) => (v ? (en[k] = v) : delete en[k]);
-        put("name", f.en_name.value.trim());
-        put(T.text[0], f.en_text.value.trim());
-        row.i18n = { ...(x.i18n || {}), en };
-        if (!Object.keys(en).length) delete row.i18n.en;
+        row.i18n = { ...(x.i18n || {}) };
+        for (const l of ["en", "pl"]) {
+          if (!f[`${l}_name`]) continue;
+          const tr = { ...(x.i18n?.[l] || {}) };
+          const put = (k, v) => (v ? (tr[k] = v) : delete tr[k]);
+          put("name", f[`${l}_name`].value.trim());
+          put(T.text[0], f[`${l}_text`].value.trim());
+          if (Object.keys(tr).length) row.i18n[l] = tr;
+          else delete row.i18n[l];
+        }
       }
       const problems = [
         !row.name && "Įrašykite pavadinimą",

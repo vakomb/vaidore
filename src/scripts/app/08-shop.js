@@ -1,4 +1,6 @@
 // 08 - Katalogas: /kvepalai, /moterims, /vyrams, /unisex, /meginukai, /kategorija/<id>, /visos-prekes (?tipas=), /bestselleriai, /nuolaidos.
+// v73: kainos filtro žymė („nuo 10 € iki 20 €“) kalba
+const PRICE_WORDS = { en: ["from", "to"], pl: ["od", "do"] }[LANG] || ["nuo", "iki"];
 // Filtrai ir paieška - adreso parametruose (?q=&seima=&natos=&originalas=&konc=&formatas=&kaina=nuo-iki&likutis=&rikiuoti=),
 // todėl nuorodą galima nukopijuoti ir pasidalinti. Kaip parfumada.lt: Pagal lytį · Kategorija · Kvapo pobūdis · Natos ·
 // Originalo kvapas · Kaina (nuo-iki) · Likutis (+ koncentracija, formatas).
@@ -261,7 +263,7 @@ function renderShop() {
     ...[...shop.fmt].map(id => ["fmt", id, id]),
     ...[...shop.conc].map(id => ["conc", id, id]),
     ...[...shop.stock].map(id => ["stock", id, STOCK_NAME[id] || id]),
-    ...(shop.pmin != null || shop.pmax != null ? [["price", "", `${shop.pmin != null ? `nuo ${eurShort(shop.pmin)}` : ""}${shop.pmin != null && shop.pmax != null ? " " : ""}${shop.pmax != null ? `iki ${eurShort(shop.pmax)}` : ""}`]] : [])
+    ...(shop.pmin != null || shop.pmax != null ? [["price", "", `${shop.pmin != null ? `${PRICE_WORDS[0]} ${eurShort(shop.pmin)}` : ""}${shop.pmin != null && shop.pmax != null ? " " : ""}${shop.pmax != null ? `${PRICE_WORDS[1]} ${eurShort(shop.pmax)}` : ""}`]] : [])
   ];
   $("#shopActive").innerHTML = chips
     .map(([k, id, name]) => `<button class="chip" type="button" data-unset="${k}" data-id="${esc(id)}">${esc(name)} <span class="x" aria-hidden="true">✕</span><span class="sr">- ${t("shop.removeFilter")}</span></button>`)

@@ -4,7 +4,7 @@ const $ = (s, root = document) => root.querySelector(s);
 // v33: kalba - iš adreso („en/…“ - anglų, visa kita - lietuvių); žodynas įdėtas į puslapį (tools/build.mjs, src/i18n/)
 const BASE_PATH = new URL(document.baseURI).pathname.replace(/[^/]*$/, "");
 const SITE_ROOT = new URL(BASE_PATH, location.origin).href;
-const L10N = window.VAIDORE_L10N || { enRel: r => r, ltRel: r => r, isEn: () => false };
+const L10N = window.VAIDORE_L10N || { enRel: r => r, ltRel: r => r, toRel: r => r, fromRel: r => r, isEn: () => false };
 const pathRel = () => {
   const p = decodeURIComponent(location.pathname);
   return p.startsWith(BASE_PATH) ? p.slice(BASE_PATH.length) : p.replace(/^\//, "");
@@ -18,7 +18,8 @@ const MARKET = (() => {
 })();
 const MK_DEF = MARKET.locale;
 const LANG = L10N.fromPub ? L10N.fromPub(pathRel(), MK_DEF).lang : L10N.isEn(pathRel()) ? "en" : "lt";
-const LOCALE = LANG === "en" ? "en-GB" : "lt-LT";
+// v73: lenkų kalba - pl-PL („49,99 zł“, „05.12.2026“)
+const LOCALE = { en: "en-GB", pl: "pl-PL" }[LANG] || "lt-LT";
 const I18N_ALL = window.VAIDORE_I18N || {};
 const DICT = I18N_ALL[LANG] || {};
 const DICT_LT = I18N_ALL.lt || {};
@@ -53,7 +54,7 @@ const plainDeep = v => {
 const esc = v =>
   plain(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // Nelaužomi tarpai: „1-2 d. d.“, „30 d.“, „2 ml“, „5 val.“ niekada nelūžta per eilutę
-const nb = tx => plain(tx).replace(/(\d) (?=d\.|ml\b|val\.|vnt\.|g\b|h\b|pcs\b|weeks?\b|days?\b|business\b|working\b)/g, "$1\u00a0").replace(/d\. d\./g, "d.\u00a0d.").replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2");
+const nb = tx => plain(tx).replace(/(\d) (?=d\.|ml\b|val\.|vnt\.|g\b|h\b|pcs\b|weeks?\b|days?\b|business\b|working\b|dni\b|dzie|szt\.|godz\.|tyg|zł|min\b)/g, "$1\u00a0").replace(/d\. d\./g, "d.\u00a0d.").replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2");
 const fold = s =>
   String(s || "")
     .toLowerCase()
@@ -91,19 +92,19 @@ const store = {
 };
 // Svetainės šaknis: <base href> (Vercel - „/“, GitHub Pages - „/vaidore/“, nustato tools/build-site.mjs BASE_PATH) - BASE_PATH viršuje.
 // v33: programėlė viduje naudoja lietuviškus kelius; anglų versijoje jie verčiami tik čia - ties adreso riba.
-const urlRel = rel => (L10N.pubRel ? L10N.pubRel(rel, LANG, MK_DEF) : LANG === "en" ? L10N.enRel(rel) : rel);
+const urlRel = rel => (L10N.pubRel ? L10N.pubRel(rel, LANG, MK_DEF) : LANG !== "lt" && L10N.toRel ? L10N.toRel(rel, LANG) : rel);
 const absUrl = rel => new URL(urlRel(rel), SITE_ROOT).href;
 // Adreso parametrai ir inkaras - vidiniais (lietuviškais) pavadinimais („type“ → „tipas“, „#delivery“ → „#pristatymas“)
-const urlParams = () => new URLSearchParams(LANG === "en" ? L10N.ltRel(`en${location.search}`).replace(/^[^?]*/, "") : location.search);
-const urlHash = () => (LANG === "en" ? L10N.ltRel(`en${location.hash}`).replace(/^[^#]*#?/, "") : location.hash.slice(1));
+const urlParams = () => new URLSearchParams(LANG !== "lt" ? L10N.ltRel(`${LANG}${location.search}`).replace(/^[^?]*/, "") : location.search);
+const urlHash = () => (LANG !== "lt" ? L10N.ltRel(`${LANG}${location.hash}`).replace(/^[^#]*#?/, "") : location.hash.slice(1));
 // Kokios kalbos adresas (santykinis nuo šaknies)
 const langOfRel = rel => (L10N.fromPub ? L10N.fromPub(rel, MK_DEF).lang : L10N.isEn(rel) ? "en" : "lt");
 // Viešas adresas → vidinis (lietuviškas) kelias su parametrais
-const pubToRel = rel => (L10N.fromPub ? L10N.fromPub(rel, MK_DEF).rel : LANG === "en" ? L10N.ltRel(rel) : rel);
+const pubToRel = rel => (L10N.fromPub ? L10N.fromPub(rel, MK_DEF).rel : LANG !== "lt" ? L10N.ltRel(rel) : rel);
 // Tas pats puslapis kita kalba (perjungiklis): vidinis kelias + parametrai + inkaras → kitos kalbos adresas (ta pati rinka)
 function altUrl(lang, internal) {
   const rel = internal ?? `${currentPath()}${urlParams().toString() ? `?${urlParams()}` : ""}${urlHash() ? `#${urlHash()}` : ""}`;
-  return new URL(L10N.pubRel ? L10N.pubRel(rel, lang, MK_DEF) : lang === "en" ? L10N.enRel(rel) : rel, SITE_ROOT).href;
+  return new URL(L10N.pubRel ? L10N.pubRel(rel, lang, MK_DEF) : lang !== "lt" && L10N.toRel ? L10N.toRel(rel, lang) : rel, SITE_ROOT).href;
 }
 const dateFmt = new Intl.DateTimeFormat(LOCALE, { year: "numeric", month: "2-digit", day: "2-digit" });
 const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });

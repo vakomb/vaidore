@@ -118,11 +118,11 @@ const growthCheckoutIds = () => (gOn("tags") ? window.vdTags?.ids?.() || null : 
 const USP_ICO = ["drop", "truck", "gift"];
 function growthUspHTML() {
   if (!gOn("usp")) return "";
-  const own = gTool("usp")[LANG === "en" ? "en" : "lt"] || [];
+  const own = gTool("usp")[LANG] || [];
   const vars = { n: typesInUse().length, d: dispatchText(), price: eurShort(freeFrom()) };
   const fill = s => String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
   const items = [0, 1, 2].map(i => fill(String(own[i] || "").trim() || t(`gr.usp${i + 1}`, vars))).filter(Boolean);
-  return `<ul class="grUsp" aria-label="${esc(t("gr.uspAria"))}">${items.map((x, i) => `<li>${glyph(USP_ICO[i])}<span>${esc(nb(x).replace(/(\d) €/g, "$1\u00a0€").replace(/ (nuo|from) /g, " $1\u00a0"))}</span></li>`).join("")}</ul>`;
+  return `<ul class="grUsp" aria-label="${esc(t("gr.uspAria"))}">${items.map((x, i) => `<li>${glyph(USP_ICO[i])}<span>${esc(nb(x).replace(/(\d) €/g, "$1\u00a0€").replace(/ (nuo|from|od) /g, " $1\u00a0"))}</span></li>`).join("")}</ul>`;
 }
 function renderGrowthHome() {
   const box = $("#homeUsp");
@@ -197,7 +197,7 @@ document.addEventListener("click", e => {
 function growthNewsNote() {
   const w = gTool("welcome");
   if (!w.on || !w.promo) return "";
-  const offer = Number(w.pct) > 0 ? `${Math.round(w.pct)}${LANG === "en" ? "" : " "}%` : Number(w.eur) > 0 ? eurShort(Number(w.eur)) : "";
+  const offer = Number(w.pct) > 0 ? `${Math.round(w.pct)}${LANG === "lt" ? " " : ""}%` : Number(w.eur) > 0 ? eurShort(Number(w.eur)) : "";
   return offer ? `<p class="grNews">${esc(nb(t("gr.newsOffer", { offer })))}</p>` : "";
 }
 

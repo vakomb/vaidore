@@ -84,7 +84,7 @@ async function xpStart(name, s, body, kind) {
   try {
     const [data, Stripe] = await Promise.all([xpSession(s.key, body), loadStripeJs()]);
     if (!live() || !data) return void (data || (s.host.hidden = true));
-    const stripe = Stripe(data.pk, { locale: LANG === "en" ? "en-GB" : "lt" });
+    const stripe = Stripe(data.pk, { locale: { en: "en-GB", pl: "pl" }[LANG] || "lt" });
     const ap = ckAppearance();
     ap.variables.borderRadius = ckVar("--r-btn", "20px");
     const co = stripe.initCheckoutElementsSdk({ clientSecret: data.client_secret, elementsOptions: { appearance: ap } });

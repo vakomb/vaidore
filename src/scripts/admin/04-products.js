@@ -35,8 +35,8 @@ const PROD_FACETS = [
   ["gender", "Kam", p => (AF_SCENTED.has(p.type || "kvepalai") ? [p.gender || ""] : []), id => VD.GENDER_NAME[id] || id],
   ["family", "Kvapo šeima", p => (p.family && AF_SCENTED.has(p.type || "kvepalai") ? [p.family] : []), id => famName(id)],
   ["cat", "Kolekcija", p => prodState.pcats.get(p.id) || [], id => prodState.cats.find(c => c.id === id)?.name || id],
-  // v33d: vertimas į anglų kalbą (16-i18n.js - enMissing)
-  ["en", "Vertimas", p => ("i18n" in p ? [enMissing(p) ? "truksta" : "yra"] : []), id => (id === "truksta" ? "Trūksta EN" : "Išversta")]
+  // v33d: vertimas į anglų kalbą (16-i18n.js - enMissing); v73 - ir lenkų (plMissing)
+  ["en", "Vertimas", p => ("i18n" in p ? [enMissing(p) ? "truksta" : "yra", ...(plMissing(p) ? ["truksta-pl"] : [])] : []), id => ({ truksta: "Trūksta EN", "truksta-pl": "Trūksta PL" })[id] || "Išversta"]
 ];
 const facetOk = (p, skip = "") => PROD_FACETS.every(([k, , vals]) => k === skip || !(k in prodState.f) || vals(p).includes(prodState.f[k]));
 const facetCount = () => Object.keys(prodState.f).length;
@@ -265,7 +265,7 @@ function paintProducts() {
   box.innerHTML = `<div class="ig axList admProducts${sel ? " selecting" : ""}"${sel ? ' aria-multiselectable="true"' : ""}>${rows
     .slice(0, prodState.shown)
     .map(p => {
-      const pills = [p.visible === false && pillHTML("paslėptas"), "i18n" in p && enMissing(p) && pillHTML("be EN", "amber"), p.stock === 0 ? pillHTML("išparduota", "red") : p.stock != null && p.stock <= 3 ? pillHTML(`liko ${p.stock}`, "amber") : ""].filter(Boolean).join("");
+      const pills = [p.visible === false && pillHTML("paslėptas"), "i18n" in p && enMissing(p) && pillHTML("be EN", "amber"), "i18n" in p && plMissing(p) && pillHTML("be PL", "amber"), p.stock === 0 ? pillHTML("išparduota", "red") : p.stock != null && p.stock <= 3 ? pillHTML(`liko ${p.stock}`, "amber") : ""].filter(Boolean).join("");
       const on = prodState.sel.has(p.id);
       return `<div class="axCell${p.visible === false ? " off" : ""}${on ? " sel" : ""}" data-pid="${esc(p.id)}" data-title="${esc(p.name)}"${sel ? ` aria-selected="${on}"` : ""}><a class="axRow axRow2" href="admin/kvapai/${esc(p.id)}"${sel ? "" : " data-nav"}${
         !sel && cur === p.id ? ' aria-current="page"' : ""
@@ -819,7 +819,7 @@ ${groupHTML(
 )}
 <div class="ig">${sumRow("aprasymas", "Aprašymas")}${sumRow("natos", esc(tf.notes), "scentOnly")}${"attrs" in p ? sumRow("savybes", "Savybės", "", 'id="attrsRow"') : ""}${sumRow("spalvos", "Spalvos")}${
     cats.length ? sumRow("kolekcijos", "Kolekcijos", "scentOnly") : ""
-  }${"subtitle" in p ? sumRow("puslapis", "Puslapio turinys") : ""}${"i18n" in p ? sumRow("anglu", "Anglų kalba (EN)") : ""}${sumRow("isamiau", "Išsamiau")}</div>
+  }${"subtitle" in p ? sumRow("puslapis", "Puslapio turinys") : ""}${"i18n" in p ? sumRow("anglu", "Anglų kalba (EN)") + sumRow("lenku", "Lenkų kalba (PL)") : ""}${sumRow("isamiau", "Išsamiau")}</div>
 ${
   isNew
     ? ""
@@ -880,7 +880,7 @@ ${"mood_image" in p ? moodGroupHTML(ed, { cls: "scentOnly" }) : ""}
 </div>`
     : ""
 }
-${"i18n" in p ? enPaneHTML(p) : ""}
+${"i18n" in p ? enPaneHTML(p) + plPaneHTML(p) : ""}
 <div data-pane="isamiau" data-title="Išsamiau" data-focus="no" hidden>
 ${groupHTML(
   `${fieldHTML("Eilė", `<input name="rank" type="number" inputmode="numeric" value="${esc(p.rank)}" />`)}${fieldHTML("Pridėta", `<input name="added" type="date" value="${esc(p.added || "")}" />`)}${fieldHTML(
@@ -1024,6 +1024,7 @@ function paintSums(form) {
   set("kolekcijos", cats.length ? esc(short(cats.join(", "))) : `<span class="axMuted2">Nėra</span>`);
   set("isamiau", `Eilė ${esc(f.rank.value || "100")}`);
   set("anglu", enSumHTML(form, {}));
+  set("lenku", plSumHTML(form, {}));
   // Paantraštė (v29): numatyta - pagal kategoriją (kvepalams - koncentracija ir lytis)
   if (f.subtitle) {
     const def = VD.subtitleOf({ type: formType(form), conc: f.conc.value, gender: f.gender.value });
@@ -1530,6 +1531,7 @@ const PANE_ICO = {
   kolekcijos: ["grid", "indigo"],
   puslapis: ["image", "orange"],
   anglu: ["globe", "teal"],
+  lenku: ["globe", "teal"],
   isamiau: ["gear", "gray"]
 };
 function typePickHTML(cur) {

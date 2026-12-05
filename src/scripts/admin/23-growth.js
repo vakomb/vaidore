@@ -9,14 +9,17 @@ const GR_DEF = () => VD.GROWTH_DEF || {};
 const GR_MARKETS_DEF = [
   { code: "eu", name: "Europa", domain: "vaidore.com" },
   { code: "lt", name: "Lietuva", domain: "vaidore.lt" },
-  { code: "uk", name: "Jungtinė Karalystė", domain: "vaidore.co.uk" }
+  { code: "uk", name: "Jungtinė Karalystė", domain: "vaidore.co.uk" },
+  { code: "pl", name: "Lenkija", domain: "vaidore.pl", locales: ["pl", "en"] }
 ];
 const grState = { markets: null, status: null, statusAt: 0 };
 async function grMarkets() {
   if (grState.markets) return grState.markets;
   try {
-    const rows = await sbRest("markets?select=code,name,domain,active&order=sort");
-    grState.markets = rows?.length ? rows.map(r => ({ code: r.code, name: r.name || r.code.toUpperCase(), domain: r.domain || "", off: r.active === false })) : GR_MARKETS_DEF;
+    const rows = await sbRest("markets?select=code,name,domain,active,locales&order=sort");
+    grState.markets = rows?.length
+      ? rows.map(r => ({ code: r.code, name: r.name || r.code.toUpperCase(), domain: r.domain || "", off: r.active === false, locales: Array.isArray(r.locales) ? r.locales : undefined }))
+      : GR_MARKETS_DEF;
   } catch {
     grState.markets = GR_MARKETS_DEF;
   }
@@ -169,10 +172,12 @@ const GR_TOOLS = [
     why: "Google Shopping ir nemokami Google „Produktų“ rezultatai rodo prekę su nuotrauka ir kaina - tokie paspaudimai perka dažniau nei teksto reklama. Meta katalogas leidžia rodyti dinaminę reklamą: žmogui, žiūrėjusiam žvakę, - būtent tą žvakę.",
     fields: () => [{ k: "brands", label: "Originalų pavadinimai aprašyme", kind: "switch" }],
     foot: "Rekomenduojama išjungta: kitų prekių ženklų pavadinimai reklamoje gali pažeisti prekių ženklų teises, o Google gali atmesti prekes.",
-    links: ({ mk }) => [
-      [`${grSite(mk)}/feed/google.xml`, "Lietuviškas srautas"],
-      [`${grSite(mk)}/feed/google-en.xml`, "Angliškas srautas (kai EN viešas)"]
-    ],
+    // v73: srautas kiekviena rinkos kalba (Lenkija - google-pl.xml ir google-en.xml)
+    links: ({ mk }) =>
+      (Array.isArray(mk?.locales) && mk.locales.length ? mk.locales : ["lt", "en"]).map(l => [
+        `${grSite(mk)}/feed/${l === "lt" ? "google.xml" : `google-${l}.xml`}`,
+        { lt: "Lietuviškas srautas", en: "Angliškas srautas (kai EN viešas)", pl: "Lenkiškas srautas" }[l] || `Srautas (${l.toUpperCase()})`
+      ]),
     check: () => [
       { ok: null, text: "Google Merchant Center → Produktai → Pridėti produktų šaltinį → „Pridėti produktus iš failo“ → nuoroda aukščiau (kasdien)" },
       { ok: null, text: "Meta Commerce Manager → Katalogas → Duomenų šaltiniai → Duomenų srautas → ta pati nuoroda" }
