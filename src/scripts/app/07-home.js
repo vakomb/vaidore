@@ -337,6 +337,7 @@ function renderHome() {
   $("#homeDiscover").hidden = !disc;
   renderReviews($("#homeReviews"), PRODUCTS, { band: true, title: t("reviews.homeTitle"), line: t("reviews.homeLine") });
   bindRails($("#view-home"));
+  fitInspLines();
   startHeroAuto();
 }
 // Pardavėjo rekvizitai (settings.company) - neužpildyti laukai „[…]“ nerodomi
@@ -389,12 +390,37 @@ function fitBandLines(root = document) {
       })
   );
 }
+// v75e: pradžios karuselėse telefone originalas („Įkvėpta Prekės ženklas Kvapas“) - visada vienoje eilutėje, pilnu
+// pavadinimu; netelpantis - šriftas sumažinamas tiek, kad tilptų (ne mažiau INSP_MIN_FS, toliau - daugtaškis)
+const INSP_MIN_FS = 13;
+function fitInspLines(root = document) {
+  const els = $$("#view-home .rail .cardHead .inspTxt", root);
+  if (!els.length) return;
+  els.forEach(el => {
+    if (el.style.fontSize) el.style.fontSize = "";
+  });
+  if (matchMedia("(min-width: 700px)").matches) return;
+  measure(
+    () => els.filter(el => el.isConnected && el.offsetParent).map(el => [el, el.clientWidth, el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)]),
+    m =>
+      m.forEach(([el, avail, need, fs]) => {
+        if (!(avail > 0) || need <= avail + 0.5) return;
+        el.style.fontSize = `${Math.max(INSP_MIN_FS, Math.floor(((fs * avail) / need) * 10) / 10 - 0.1)}px`;
+      })
+  );
+}
 let bandFitT = 0;
 addEventListener("resize", () => {
   clearTimeout(bandFitT);
-  bandFitT = setTimeout(() => fitBandLines($(".view.active") || document), 100);
+  bandFitT = setTimeout(() => {
+    fitBandLines($(".view.active") || document);
+    fitInspLines();
+  }, 100);
 });
-document.fonts?.ready?.then(() => fitBandLines($(".view.active") || document));
+document.fonts?.ready?.then(() => {
+  fitBandLines($(".view.active") || document);
+  fitInspLines();
+});
 // Grįžus atgal iš naršyklės talpyklos (bfcache) - brūkšnio animacija iš naujo
 addEventListener("pageshow", e => {
   const v = e.persisted && $(".view.active");

@@ -681,6 +681,14 @@
 .inspTxt .inspName {
   white-space: nowrap;
 }
+/* v75e: pradžios karuselėse telefone - viena eilutė, per ilgas - mažesnis šriftas (fitInspLines, 07-home.js) */
+@media (max-width: 699.98px) {
+  #view-home .rail .cardHead .inspTxt {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
 .cardTag {
   display: -webkit-box;
   -webkit-line-clamp: 2;

@@ -45,6 +45,7 @@ function showView(name) {
   v.dataset.sweep = v.dataset.sweep === "a" ? "b" : "a";
   // v63: paantraštės matuojamos po naršyklės išdėstymo (measure) - nebereikia requestAnimationFrame
   fitBandLines(v);
+  fitInspLines(v);
 }
 const TITLES = { home: null, cart: t("cart.title"), fav: t("fav.title"), account: t("acc.title"), admin: "Administravimas", 404: t("nf.title") };
 function route({ restoreY = null } = {}) {
