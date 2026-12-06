@@ -268,6 +268,58 @@
   }
 }
 
+/* ── 2 etapas: pradžia, katalogas, krepšelis, poraštė, tekstiniai puslapiai ── */
+@media (min-width: 1024px) {
+  /* Pradžios blokai (kvapų gidas, rinkiniai) - tame pačiame turinio plotyje kaip karuselės */
+  .gdHome {
+    max-width: none;
+  }
+  /* Katalogas ir krepšelis - lipnūs stulpeliai vienodu atstumu nuo viršaus */
+  .filters,
+  .cartSide {
+    top: var(--dk-side-top);
+  }
+  .shopLayout {
+    column-gap: var(--dk-gut);
+  }
+  .cartLayout.has {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dk-gut);
+  }
+  .cartLayout.has > :first-child {
+    grid-column: 1 / 8;
+  }
+  .cartLayout.has > .cartSide {
+    grid-column: 8 / 13;
+    padding-left: 24px;
+  }
+  /* Poraštė: „Parduotuvė“ (ilgas sąrašas) - dviem stulpeliais, kad poraštė būtų žema ir lygi */
+  .ftrMain {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.7fr) repeat(2, minmax(0, 0.8fr)) minmax(0, 1.5fr);
+    column-gap: var(--dk-gut);
+  }
+  .ftrMain > .ftrGrp:first-of-type .ftrGrpBody {
+    display: block;
+    column-count: 2;
+    column-gap: var(--dk-gut);
+  }
+  .ftrMain > .ftrGrp:first-of-type .ftrGrpBody a {
+    break-inside: avoid;
+  }
+  .ftrGrpBody a {
+    width: fit-content;
+    transition: color var(--ease);
+  }
+  /* Pagalba: turinys - patogaus skaitymo pločio */
+  .infoGrid {
+    grid-template-columns: 220px minmax(0, var(--dk-read));
+    column-gap: var(--dk-sec-sm);
+  }
+  .infoToc {
+    top: var(--dk-side-top);
+  }
+}
+
 /* „Kvapai ▾“ rekomenduojamas rinkinys siauresniame kompiuteryje - nuotrauka viršuje, tekstas po ja (netelpa šalia) */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .megaFeat {
@@ -297,5 +349,18 @@
   }
   .pdGal.hasPhoto .gal img:hover {
     transform: none;
+  }
+}
+
+/* Katalogo tinklelis su šonine juosta - kortelės siauresnės: ilgas originalas („Yves Saint Laurent“, „Carolina Herrera“)
+   lūžta tarp žodžių (iki 3 eilučių), o ne nukerpamas */
+@media (min-width: 1024px) {
+  .grid .cardInsp .inspTxt {
+    -webkit-line-clamp: 3;
+    text-wrap: balance;
+  }
+  .grid .cardInsp .inspBrand,
+  .grid .cardInsp .inspName {
+    white-space: normal;
   }
 }
