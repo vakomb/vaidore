@@ -309,8 +309,8 @@ function inspiredHTML(p, size = "card") {
   const { brand, name } = splitInspired(insp);
   const px = { card: 40, pd: 52, sm: 30 }[size] || 40;
   // v54: visur vienodai - originalo buteliukas be fono ir rėmelio; be nuotraukos (ar išjungus nuotraukas, v74) - tik pavadinimas
-  // v74 (Vaido prašymu): kortelėse ir prekės / rinkinio puslapiuose originalo nuotraukos nėra - tik tekstas
-  const src = size === "card" || size === "pd" ? "" : inspImg(p);
+  // v74b: originalo nuotrauka visur kaip anksčiau - prieš „Įkvėpta …“
+  const src = inspImg(p);
   const img = src ? inspPhHTML(src, `<img ${imgAttrs(src, `${px * 2}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />`) : "";
   // v74: priešdėlis „Įkvėpta“ / „Inspired by“ / „Inspiracja“ - prieš prekės ženklą (.inspPre)
   return `<span class="insp insp-${size}${src ? "" : " noPh"}" title="${esc(inspText(insp))}">${img}<span class="inspTxt"><span class="inspPre">${esc(t("insp.pre"))}</span> ${
