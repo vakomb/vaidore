@@ -396,7 +396,49 @@ function fitBandLines(root = document) {
 // v75e: pradžios karuselėse telefone originalas („Įkvėpta Prekės ženklas Kvapas“) - visada vienoje eilutėje, pilnu
 // pavadinimu; netelpantis - šriftas sumažinamas tiek, kad tilptų (ne mažiau INSP_MIN_FS, toliau - daugtaškis)
 const INSP_MIN_FS = 13;
+// v75g: katalogo tinklelyje telefone (2 prekės eilėje) - teksto blokas siaurinamas iki ilgiausios eilutės, kad buteliukas
+// ir tekstas būtų centruoti kartu (laužytas tekstas kitaip užima visą plotį ir blokas atrodo pasislinkęs į kairę)
+let gridInspMO = null;
+function fitGridInsp(root = document) {
+  if (!gridInspMO && window.MutationObserver) {
+    let gt = 0;
+    gridInspMO = new MutationObserver(() => {
+      clearTimeout(gt);
+      gt = setTimeout(() => fitGridInsp(), 30);
+    });
+    $$(".grid").forEach(g => gridInspMO.observe(g, { childList: true }));
+  }
+  const els = $$(".grid .cardInsp .inspTxt", root);
+  if (!els.length) return;
+  els.forEach(el => {
+    if (el.style.width) el.style.width = "";
+  });
+  if (matchMedia("(min-width: 700px)").matches) return;
+  measure(
+    () =>
+      els
+        .filter(el => el.isConnected && el.offsetParent)
+        .map(el => {
+          const rg = document.createRange();
+          rg.selectNodeContents(el);
+          let lo = Infinity;
+          let hi = -Infinity;
+          for (const q of rg.getClientRects()) {
+            if (q.width) {
+              lo = Math.min(lo, q.left);
+              hi = Math.max(hi, q.right);
+            }
+          }
+          return [el, hi > lo ? hi - lo : 0, el.clientWidth];
+        }),
+    m =>
+      m.forEach(([el, w, avail]) => {
+        if (w > 0 && w < avail - 1) el.style.width = `${Math.ceil(w) + 1}px`;
+      })
+  );
+}
 function fitInspLines(root = document) {
+  fitGridInsp(root);
   const els = $$("#view-home .rail .cardHead .inspTxt", root);
   if (!els.length) return;
   els.forEach(el => {
