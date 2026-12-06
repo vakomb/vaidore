@@ -52,15 +52,23 @@ function vitrinaGroupsHTML(S) {
     skyriai: v(`${on(rl)} iš ${rl.length}`),
     plyteles: v(`${on(tl)} iš ${tl.length}`),
     juosta: v(tb?.on === false ? "Išjungta" : "Įjungta"),
-    istorija: v(S?.story?.text ? "Rodoma" : "Nerodoma")
+    istorija: v(S?.story?.text ? "Rodoma" : "Nerodoma"),
+    originalai: v(S?.inspired?.show === false ? "Išjungta" : S?.inspired?.photo === false ? "Be nuotraukų" : "Su nuotraukomis")
   };
-  const sub = { korteles: "Ženkliukai, originalas", puslapiai: "Natos, naudojimas, pastabos" };
+  const sub = { korteles: "Širdelė, ženkliukai, 30 d. kaina", originalai: "Pavadinimai, nuotraukos, pastaba", puslapiai: "Natos, naudojimas, pastabos" };
   const row = ([id, name, ico]) => navRow({ href: `admin/vitrina/${id}`, ico, tone: VITRINA_TONE[id], title: esc(name), sub: sub[id] || "", value: val[id] || "" });
-  return `${groupHTML(VITRINA.slice(0, 4).map(row).join(""), { head: "Pradžios puslapis" })}${groupHTML(VITRINA.slice(4).map(row).join(""), { head: "Visi puslapiai" })}`;
+  // v74: greitas jungiklis - originalų nuotraukos visoje parduotuvėje (išsaugoma iškart, svetainė atnaujinama)
+  const quick = S
+    ? groupHTML(`<label class="axField axSwitchRow"><span>Originalų kvepalų nuotraukos</span><input type="checkbox" class="admSwitchInp" data-insp-photo${S.inspired?.photo !== false ? " checked" : ""} /></label>`, {
+        head: "Greitai",
+        foot: "Visoje parduotuvėje: kortelėse, prekių ir rinkinių puslapiuose, meniu, paieškoje. Išsaugoma iškart."
+      })
+    : "";
+  return `${quick}${groupHTML(VITRINA.slice(0, 4).map(row).join(""), { head: "Pradžios puslapis" })}${groupHTML(VITRINA.slice(4).map(row).join(""), { head: "Visi puslapiai" })}`;
 }
 async function renderVitrina(main, param, seq) {
   const back = isSplit() ? null : { href: "admin/rinkodara", label: "Rinkodara" };
-  if (param === "korteles" || param === "istorija") return renderSettingsPage(main, param, seq, back);
+  if (param === "korteles" || param === "istorija" || param === "originalai") return renderSettingsPage(main, param, seq, back);
   if (param === "puslapiai") return renderPdpEditor(main, seq, back);
   if (HE_PARTS[param]) return renderHomeEditor(main, param, seq, back);
   if (param) return navigate("admin/vitrina", { replace: true });
@@ -862,3 +870,27 @@ function railInput(t, r) {
   else return;
   changed({ scroll: `rail:${r.id}` });
 }
+
+// v74: greitas originalų nuotraukų jungiklis (Vitrina, Rinkodara) - settings.inspired.photo, visoms rinkoms
+let inspRebuildT = 0;
+document.addEventListener("change", async e => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement) || !el.matches("[data-insp-photo]")) return;
+  const on = el.checked;
+  el.disabled = true;
+  try {
+    const [cur] = (await sbRest("settings?select=data&id=eq.1")) || [];
+    const ins = cur?.data?.inspired || VD.SET.inspired || {};
+    const saved = await sbRest("settings?id=eq.1", { method: "PATCH", body: { data: { ...(cur?.data || VD.SET), inspired: { ...ins, photo: on } } }, prefer: "return=representation" });
+    if (!saved?.length) throw new Error("Nustatymų įrašo nėra");
+    await VD.refreshCatalog({ rerender: false }).catch(() => {});
+    toast(on ? "Originalų nuotraukos rodomos" : "Originalų nuotraukos paslėptos", { icon: "check", ms: 3200 });
+    clearTimeout(inspRebuildT);
+    inspRebuildT = setTimeout(rebuildSite, 4000);
+  } catch (err) {
+    el.checked = !on;
+    toast(errText(err), { icon: "info", ms: 4200 });
+  } finally {
+    el.disabled = false;
+  }
+});

@@ -110,10 +110,11 @@ const VITRINA = [
   ["plyteles", "Plytelės", "tiles"],
   ["juosta", "Juosta virš header'io", "megaphone"],
   ["korteles", "Prekių kortelės", "heart"],
+  ["originalai", "Originalai („Įkvėpta …“)", "eye"],
   ["puslapiai", "Prekių puslapiai", "drop"],
   ["istorija", "Mūsų istorija", "doc"]
 ];
-const VITRINA_TONE = { skaidres: "orange", skyriai: "indigo", plyteles: "teal", juosta: "red", korteles: "pink", puslapiai: "purple", istorija: "brown" };
+const VITRINA_TONE = { skaidres: "orange", skyriai: "indigo", plyteles: "teal", juosta: "red", korteles: "pink", originalai: "gold", puslapiai: "purple", istorija: "brown" };
 const SET_GROUPS = [
   ["parduotuve", "Parduotuvė", "store", "black"],
   ["pristatymas", "Pristatymas ir grąžinimas", "truck", "green"],
@@ -137,7 +138,7 @@ const SIDE_SUB = {
   nustatymai: SET_GROUPS.map(([id, n]) => [`admin/nustatymai/${id}`, n])
 };
 // Seni adresai
-const OLD_SETTINGS_HASH = { parduotuve: "parduotuve", pristatymas: "pristatymas", meginukai: "meginukai", imone: "imone", matavimas: "matavimas", korteles: "korteles", ikvepti: "korteles", istorija: "istorija" };
+const OLD_SETTINGS_HASH = { parduotuve: "parduotuve", pristatymas: "pristatymas", meginukai: "meginukai", imone: "imone", matavimas: "matavimas", korteles: "korteles", ikvepti: "originalai", originalai: "originalai", istorija: "istorija" };
 
 const A = {
   sec: "",
@@ -835,7 +836,7 @@ function render(sub = "") {
   if (parts[0] === "nustatymai" && !parts[1]) {
     const h = location.hash.slice(1);
     const to = OLD_SETTINGS_HASH[h];
-    if (to === "korteles" || to === "istorija") return navigate(`admin/vitrina/${to}`, { replace: true });
+    if (to === "korteles" || to === "istorija" || to === "originalai") return navigate(`admin/vitrina/${to}`, { replace: true });
     return navigate(to ? `admin/nustatymai/${to}` : "admin/daugiau", { replace: true });
   }
   if (parts[0] === "kvapai" && parts[1] === "kvapu-sarasas") return navigate("admin/kvapu-sarasas", { replace: true });

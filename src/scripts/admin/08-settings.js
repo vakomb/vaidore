@@ -228,24 +228,38 @@ ${groupHTML(sswitch("payTerms", "Privalomas sutikimas su sąlygomis", p.terms ==
     title: "Prekių kortelės",
     vitrina: true,
     html: S => {
-      const ins = S.inspired || {};
       return `${groupHTML(`${sswitch("cardHeart", "Širdelė „Į mėgstamus“", S.cards?.heart !== false)}${sswitch("cardBadges", "Ženkliukai („Naujiena“, „Akcija“…)", S.cards?.badges !== false)}`, {
         foot: "Kortelės paveikslo kampe. Išjungus ženkliukus, nuolaida matoma iš raudonos kainos."
       })}
-${groupHTML(`${sswitch("insShow", "Rodyti originalą", ins.show !== false)}${sswitch("insPhoto", "Rodyti originalo nuotrauką", ins.photo !== false)}${sarea("insNote", "Pastaba apie prekių ženklus", ins.note, { rows: 3 })}`, {
-  head: "Originalas („Įkvėpti …“)",
-  foot: "Kortelėse - vietoj natų, produkto puslapyje - po pavadinimu. Nuotraukos įkeliamos kvape. Pastaba - produkto puslapyje."
-})}
 ${groupHTML(sswitch("cardLow30", "Mažiausia kaina per 30 d.", S.cards?.low30 !== false), {
   head: "Kainos",
   foot: "Prekės puslapyje po akcijos kaina rodoma mažiausia kaina per 30 d. (Omnibus). Išjungus - nerodoma."
 })}`;
     },
     read: (f, S) => ({
-      next: { cards: { ...(S.cards || {}), heart: f.cardHeart.checked, badges: f.cardBadges.checked, low30: f.cardLow30.checked }, inspired: { ...(S.inspired || {}), show: f.insShow.checked, photo: f.insPhoto.checked, note: f.insNote.value.trim() } },
+      next: { cards: { ...(S.cards || {}), heart: f.cardHeart.checked, badges: f.cardBadges.checked, low30: f.cardLow30.checked } },
       errors: []
     }),
-    sum: S => [S.cards?.heart !== false && "širdelė", S.cards?.badges !== false && "ženkliukai", S.inspired?.show !== false && "originalas", S.cards?.low30 !== false && "30 d. kaina"].filter(Boolean).join(", ") || "-"
+    sum: S => [S.cards?.heart !== false && "širdelė", S.cards?.badges !== false && "ženkliukai", S.cards?.low30 !== false && "30 d. kaina"].filter(Boolean).join(", ") || "-"
+  },
+  // v74: originalai („Įkvėpta …“) - viena vieta visai parduotuvei (visos rinkos ir kalbos): pavadinimai, nuotraukos, pastaba
+  originalai: {
+    title: "Originalai („Įkvėpta …“)",
+    vitrina: true,
+    rebuild: true,
+    html: S => {
+      const ins = S.inspired || {};
+      return `${groupHTML(`${sswitch("insPhoto", "Originalų nuotraukos", ins.photo !== false)}`, {
+  head: "Nuotraukos",
+  foot: "Išjungus originalų kvepalų nuotraukos dingsta visoje parduotuvėje: kortelėse, karuselėse, prekių ir rinkinių puslapiuose, meniu, paieškoje, „Apie mus“. Pavadinimai lieka. Nuotraukos įkeliamos Katalogas → Kvapai."
+})}
+${groupHTML(`${sswitch("insShow", "Rodyti originalų pavadinimus", ins.show !== false)}${sarea("insNote", "Pastaba apie prekių ženklus", ins.note, { rows: 3 })}`, {
+  head: "Pavadinimai",
+  foot: "Rodoma su priešdėliu: „Įkvėpta …“ (LT), „Inspired by …“ (EN), „Inspiracja …“ (PL). Išjungus - nerodomi nei pavadinimai, nei nuotraukos. Pastaba - prekės puslapyje."
+})}`;
+    },
+    read: (f, S) => ({ next: { inspired: { ...(S.inspired || {}), show: f.insShow.checked, photo: f.insPhoto.checked, note: f.insNote.value.trim() } }, errors: [] }),
+    sum: S => (S.inspired?.show === false ? "Išjungta" : S.inspired?.photo === false ? "Be nuotraukų" : "Su nuotraukomis")
   },
   istorija: {
     title: "Mūsų istorija",
@@ -325,6 +339,7 @@ async function renderSettingsPage(main, key, seq, back) {
       if (errors.length) return;
       Object.assign(S, await saveSettingsPatch(next));
       await catalogChanged(`${P.title}: išsaugota`);
+      if (P.rebuild) rebuildSite(); // v74: statiniai puslapiai iškart su nauju nustatymu
     });
   });
 }
