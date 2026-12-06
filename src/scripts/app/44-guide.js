@@ -385,18 +385,27 @@ function guideOn() {
   return GUIDE().length >= 3;
 }
 // Pradžios puslapis: kompaktiškas „Raskite savo kvapą“ - paieškos laukas ir populiarūs originalai (veda į gidą)
+// v76b: kaip rinkinio blokas prekės puslapyje - antraštė centre, originalų buteliukai baltame fone (aukščiausias -
+// centre), paieška, populiarūs originalai → VAIDORE kvapas (eilutės kaip rinkinio sąrašas), juoda kapsulė į gidą
 function guideHomeHTML() {
   const list = GUIDE();
   if (!guideOn()) return "";
-  const pop = GD_POPULAR.filter(p => list.some(x => x.orig && gdFold(x.orig).includes(gdFold(p)))).slice(0, 4);
-  const bottles = list.filter(x => inspImg(x.lead)).slice(0, 5);
-  return `<div class="wrap"><div class="gdHome"><div class="gdHomeTxt"><p class="gdEye">${esc(t("gd.eyebrow"))}</p><h2 class="gdHomeT">${esc(t("gd.title"))}</h2><p class="gdHomeLead">${esc(nb(t("gd.homeLead")))}</p></div>${
-    bottles.length >= 3 ? `<div class="gdHomeArt" aria-hidden="true">${bottles.map((x, i) => `<img ${imgAttrs(inspImg(x.lead), "96px")} alt="" width="96" height="96" loading="lazy" decoding="async" style="--i:${i}" />`).join("")}</div>` : ""
-  }<form class="gdSearch gdHomeForm" role="search" data-gd-home><span class="gdSIco" aria-hidden="true">${glyph("search")}</span><input type="search" name="q" maxlength="80" placeholder="${esc(t("gd.ph"))}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(
-    t("gd.searchAria")
-  )}" /><button class="gdGo" type="submit" aria-label="${esc(t("gd.go"))}">${glyph("arrow-right")}</button></form>${
-    pop.length ? `<div class="gdTry">${pop.map(p => `<a class="gdChip" href="kvapu-gidas?q=${encodeURIComponent(p)}" data-nav>${esc(p)}</a>`).join("")}</div>` : ""
-  }<a class="gdHomeAll" href="kvapu-gidas" data-nav><span>${esc(t("gd.homeAll"))}</span>${glyph("arrow-right")}</a></div></div>`;
+  const pop = [...new Set(GD_POPULAR.map(p => list.find(x => x.orig && gdFold(x.orig).includes(gdFold(p)))).filter(Boolean))];
+  const rows = pop.slice(0, 4);
+  const shelf = [...new Set([...pop, ...list])].filter(x => inspImg(x.lead)).slice(0, 5);
+  // Populiariausias - centre (aukščiausias), kiti - šonuose
+  const stage = [3, 1, 0, 2, 4].map(k => shelf[k]).filter(Boolean);
+  return `<div class="wrap"><div class="gdHome"><div class="gdHomeIntro"><p class="gdEye">${esc(t("gd.eyebrow"))}</p><h2 class="gdHomeT">${esc(t("gd.title"))}</h2><p class="gdHomeLead">${esc(
+    nb(t("gd.homeLead"))
+  )}</p></div>${
+    stage.length >= 3
+      ? `<div class="gdHomeStage" aria-hidden="true">${stage.map((x, i) => `<img ${imgAttrs(inspImg(x.lead), "(min-width: 1024px) 130px, 22vw")} alt="" width="160" height="160" loading="lazy" decoding="async" style="--i:${i}" />`).join("")}</div>`
+      : ""
+  }<div class="gdHomeBody"><form class="gdSearch gdHomeForm" role="search" data-gd-home><span class="gdSIco" aria-hidden="true">${glyph("search")}</span><input type="search" name="q" maxlength="80" placeholder="${esc(
+    t("gd.ph")
+  )}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t("gd.searchAria"))}" /><button class="gdGo" type="submit" aria-label="${esc(t("gd.go"))}">${glyph("arrow-right")}</button></form>${
+    rows.length ? `<ul class="gdHomeList">${rows.map(x => `<li><a href="${esc(x.href)}" data-nav>${gdInspHTML(x, [])}<b>${esc(x.name)}</b>${glyph("chev-right")}</a></li>`).join("")}</ul>` : ""
+  }<a class="gdHomeCta" href="kvapu-gidas" data-nav><span>${esc(t("gd.homeAll"))}</span>${glyph("arrow-right")}</a></div></div></div>`;
 }
 document.addEventListener("submit", e => {
   const f = e.target instanceof Element && e.target.closest("[data-gd-home]");

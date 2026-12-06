@@ -1,6 +1,6 @@
 /* Kvapų gidas (v76, 44-guide.js): tas pats dizaino kalbos ritmas kaip prekės puslapio rinkinio blokas (.pdKit*,
    14-discover.css) - didžiosiomis antraštėlė su plačiais tarpais, didelis plonas pavadinimas, plonos linijos, juodos
-   kapsulės, šviesios premium kortelės su studijos fonu. Telefone - kaip iOS programėlė (prilipusi paieška, slenkamos
+   kapsulės; kortelės be rėmelio, atskirtos plonomis linijomis (v76b). Telefone - kaip iOS programėlė (prilipusi paieška, slenkamos
    kapsulės, kortelės per visą plotį), planšetėje - 2 stulpeliai, kompiuteryje - 3. Judesys - tik transform / opacity;
    reikšmės - 01-tokens.css (--gd-*). Be backdrop-filter (prilipęs elementas, v11). */
 .gd {
@@ -23,7 +23,7 @@
 }
 .gdH1 {
   margin: 0;
-  font-size: clamp(30px, 8.8vw, 40px);
+  font-size: clamp(34px, 9.9vw, 42px);
   font-weight: 500;
   line-height: 1.04;
   letter-spacing: 0.04em;
@@ -33,7 +33,7 @@
 .gdLead {
   max-width: 34em;
   margin: 2px 0 0;
-  font-size: 16.5px;
+  font-size: 18px;
   line-height: 1.45;
   letter-spacing: 0.01em;
   color: var(--ink2);
@@ -63,7 +63,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 54px;
+  height: 56px;
   border: 1.5px solid transparent;
   border-radius: var(--r-pill);
   background: var(--bg-soft);
@@ -155,8 +155,8 @@
   align-items: center;
   flex: 0 0 auto;
   gap: 7px;
-  height: 42px;
-  padding: 0 15px;
+  height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--line2);
   border-radius: var(--r-pill);
   background: #fff;
@@ -214,27 +214,34 @@
 .gdChip:focus-visible,
 .gdClear:focus-visible,
 .gdGo:focus-visible,
-.gdHomeAll:focus-visible,
+.gdHomeCta:focus-visible,
+.gdHomeList a:focus-visible,
 .gdPdLink a:focus-visible {
   outline: 2px solid #000;
   outline-offset: 3px;
 }
 .gdCount {
-  margin: 14px 0 12px;
-  font-size: 13px;
+  margin: 16px 0 0;
+  padding-bottom: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink3);
+  color: var(--kit-ink2);
 }
 
-/* ── Kortelės ── */
+/* ── Kortelės (v76b): kaip rinkinio blokas - be rėmelio ir šešėlio, atvira kompozicija, plonos linijos
+   (--kit-line), buteliukas baltame fone, didelis plonas pavadinimas, apačioje - „N gaminiai“ ir juoda kapsulė ── */
 .gdList {
   display: grid;
-  gap: 14px;
+  gap: 0;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--kit-line);
   list-style: none;
+}
+.gdItem {
+  border-bottom: 1px solid var(--kit-line);
 }
 .gdItem[hidden] {
   display: none;
@@ -247,16 +254,11 @@
   display: grid;
   grid-template-columns: var(--gd-art-w) minmax(0, 1fr);
   grid-template-areas: "art top" "notes notes" "foot foot";
-  column-gap: 16px;
+  column-gap: 18px;
   height: 100%;
-  padding: 16px;
-  border-radius: var(--gd-r);
-  background: #fff;
-  box-shadow: var(--kit-shadow);
+  padding: 24px 0;
   color: #000;
-  transition:
-    transform var(--gd-press),
-    box-shadow var(--gd-fast);
+  transition: transform var(--gd-press);
   -webkit-tap-highlight-color: transparent;
 }
 .gdCard:active {
@@ -269,23 +271,21 @@
   place-items: end center;
   height: var(--gd-art-h);
   overflow: hidden;
-  border-radius: var(--gd-r-in);
-  background: var(--gd-art-bg);
+  background: #fff;
 }
 .gdArt img,
 .gdOwn {
-  width: 90%;
-  height: 90%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   object-position: 50% 100%;
+  mix-blend-mode: multiply;
   transform-origin: 50% 100%;
   transition: transform var(--gd-zoom);
 }
 .gdOwn {
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
 }
 .gdOwn img,
 .gdOwn svg {
@@ -298,27 +298,27 @@
   grid-area: top;
   display: grid;
   align-content: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 .gdFam {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink3);
+  color: var(--kit-ink2);
 }
 .gdName {
-  font-size: 26px;
+  font-size: clamp(28px, 8vw, 32px);
   font-weight: 500;
-  line-height: 1.05;
+  line-height: 1.02;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .gdInsp {
-  font-size: 15.5px;
+  font-size: 17px;
   line-height: 1.35;
   letter-spacing: 0.01em;
   color: #000;
@@ -340,10 +340,10 @@
   grid-area: notes;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--kit-line);
 }
 .gdPics {
@@ -352,27 +352,27 @@
 }
 .gdPics img,
 .gdPics i {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #fff;
   object-fit: cover;
   background: var(--bg-soft);
 }
 .gdPics > * + * {
-  margin-left: -9px;
+  margin-left: -10px;
 }
 .gdPics i {
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: 14px;
   font-style: normal;
   font-weight: 600;
-  color: var(--ink2);
+  color: var(--kit-ink2);
 }
 .gdNoteTxt {
   min-width: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.01em;
@@ -380,59 +380,63 @@
 .gdDot {
   margin: 0 6px;
   font-style: normal;
-  color: var(--ink3);
+  color: var(--kit-ink2);
 }
 .gdFoot {
   grid-area: foot;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--kit-line);
 }
 .gdForms {
   min-width: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 17px;
+  font-weight: 500;
   line-height: 1.3;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--ink3);
+  color: var(--kit-ink2);
 }
+/* Kaip „Peržiūrėti rinkinį“ (.pdKitCta): juoda kapsulė, rodyklė pasislenka */
 .gdCta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   gap: 8px;
-  font-size: 15.5px;
+  min-height: 48px;
+  padding: 0 18px 0 22px;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
-}
-.gdCta span {
-  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
-  padding-bottom: 2px;
-  transition: background-size var(--gd-zoom);
+  transition: background-color var(--ease);
 }
 .gdCta svg {
   width: 18px;
   height: 18px;
-  transition: transform var(--gd-zoom);
+  stroke-width: 1.8;
+  transition: transform 0.3s var(--spring);
 }
 @media (hover: hover) and (pointer: fine) {
-  .gdCard:hover {
-    box-shadow: var(--kit-shadow-hover);
-    transform: translateY(-2px);
-  }
   .gdCard:hover .gdArt img,
   .gdCard:hover .gdOwn {
-    transform: scale(1.05);
+    transform: scale(1.04);
   }
-  .gdCard:hover .gdCta span {
-    background-size: 100% 1.5px;
+  .gdCard:hover .gdCta {
+    background: var(--kit-cta-hover);
   }
   .gdCard:hover .gdCta svg {
-    transform: translateX(4px);
+    transform: translateX(3px);
   }
   .gdPill:hover:not([aria-pressed="true"]) {
     border-color: #000;
@@ -531,66 +535,176 @@
   color: var(--ink3);
 }
 
-/* ── Pradžios puslapyje: „Raskite savo kvapą“ ── */
+/* ── Pradžios puslapyje (v76b): „Raskite savo kvapą“ - atskiras atviras blokas kaip rinkinio blokas prekės
+   puslapyje (.pdKit*): centre „Kvapų gidas“, didelis pavadinimas, sakinys; originalų buteliukai baltame fone
+   (aukščiausias - centre), paieška, populiarūs originalai → VAIDORE kvapas, juoda „Visas kvapų gidas“ kapsulė.
+   Kompiuteryje - antraštė per visą plotį, buteliukai kairėje, paieška ir sąrašas dešinėje (iki 1100 px). ── */
+#homeGuide {
+  margin-top: 40px;
+}
 .gdHome {
   display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding: 26px 18px 20px;
-  border-radius: var(--r-set);
-  background: var(--gd-art-bg);
-  text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 36px;
+  border-top: 1px solid var(--kit-line);
+  color: #000;
 }
-.gdHomeTxt {
+.gdHomeIntro {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  padding-bottom: 18px;
+  text-align: center;
 }
 .gdHomeT {
-  margin: 0;
-  font-size: clamp(26px, 7.4vw, 34px);
+  margin: 10px 0 0;
+  font-size: clamp(34px, 9.9vw, 42px);
   font-weight: 500;
-  line-height: 1.04;
+  line-height: 1.02;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 .gdHomeLead {
-  max-width: 30em;
-  margin: 0;
-  font-size: 16px;
+  max-width: 34em;
+  margin: 12px 0 0;
+  font-size: 18px;
   line-height: 1.45;
+  letter-spacing: 0.01em;
   color: var(--ink2);
+  text-wrap: pretty;
 }
-.gdHomeArt {
+/* Originalų nuotraukos kvadratinės (buteliukas 90 % aukščio, apačia vienoje linijoje) - dydis pagal scenos aukštį
+   --s, kaimynės užeina viena ant kitos (permatomas fonas), aukščiausias - centre */
+.gdHomeStage {
+  --s: clamp(150px, 42vw, 220px);
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  height: 76px;
+  height: var(--s);
+  overflow: hidden;
+  background: #fff;
 }
-.gdHomeArt img {
-  width: 64px;
-  height: 76px;
-  margin-inline: -9px;
+.gdHomeStage img {
+  --k: 0.8;
+  flex: 0 0 auto;
+  width: calc(var(--s) * var(--k));
+  height: calc(var(--s) * var(--k));
+  margin-inline: calc(var(--s) * -0.27);
   object-fit: contain;
   object-position: 50% 100%;
+  mix-blend-mode: multiply;
   animation: gdRise var(--gd-in) backwards;
   animation-delay: calc(var(--i) * 70ms);
 }
-.gdHomeArt img:nth-child(odd) {
-  transform: translateY(-4px);
+.gdHomeStage img:nth-child(2),
+.gdHomeStage img:nth-child(4) {
+  --k: 0.9;
+  z-index: 1;
+}
+.gdHomeStage img:nth-child(3) {
+  --k: 1;
+  z-index: 2;
+}
+.gdHomeBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+  padding-top: 22px;
 }
 .gdHomeForm {
   width: 100%;
-  max-width: 520px;
-  background: #fff;
-  box-shadow: var(--kit-edge);
+  height: 58px;
+}
+.gdHomeList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--kit-line);
+  list-style: none;
+}
+.gdHomeList li {
+  border-bottom: 1px solid var(--kit-line);
+}
+.gdHomeList a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 0;
+  color: #000;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--gd-press);
+}
+.gdHomeList a:active {
+  transform: scale(var(--kit-press));
+}
+.gdHomeList .gdInsp {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+}
+.gdHomeList a > b {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--kit-ink2);
+}
+.gdHomeList svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--kit-ink2);
+  transition: transform 0.3s var(--spring);
+}
+.gdHomeCta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition:
+    background-color var(--ease),
+    transform var(--gd-press);
+  -webkit-tap-highlight-color: transparent;
+}
+.gdHomeCta:active {
+  transform: scale(var(--kit-press));
+}
+.gdHomeCta svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+  transition: transform 0.3s var(--spring);
+}
+@media (hover: hover) {
+  .gdHomeCta:hover {
+    background: var(--kit-cta-hover);
+  }
+  .gdHomeCta:hover svg,
+  .gdHomeList a:hover svg,
+  .gdPdLink a:hover svg {
+    transform: translateX(3px);
+  }
+  .gdHomeList a:hover > b {
+    color: #000;
+  }
 }
 .gdGo {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   margin-right: 5px;
   border: 0;
   border-radius: 50%;
@@ -605,34 +719,6 @@
 .gdGo svg {
   width: 19px;
   height: 19px;
-}
-.gdHome .gdTry {
-  margin-top: 0;
-}
-@media (max-width: 699.98px) {
-  .gdHome .gdTry > :nth-child(n + 4) {
-    display: none;
-  }
-}
-.gdHomeAll {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #000;
-}
-.gdHomeAll svg {
-  width: 18px;
-  height: 18px;
-  transition: transform var(--gd-zoom);
-}
-@media (hover: hover) {
-  .gdHomeAll:hover svg,
-  .gdPdLink a:hover svg {
-    transform: translateX(4px);
-  }
 }
 
 /* ── Prekės puslapyje po rinkinio bloku ── */
@@ -736,15 +822,12 @@
   .gd {
     padding-top: 32px;
   }
-  .gdLead {
-    font-size: 18px;
-  }
   .gdH1 {
-    font-size: 44px;
+    font-size: 42px;
   }
   .gdList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    column-gap: 40px;
   }
   .gdPills {
     flex-wrap: wrap;
@@ -752,15 +835,17 @@
     padding-inline: 0;
     overflow: visible;
   }
-  .gdHome {
-    padding: 40px 32px 34px;
+  .gdHomeT {
+    font-size: 42px;
   }
-  .gdHomeArt {
-    height: 108px;
+  .gdHomeIntro {
+    padding-bottom: 22px;
   }
-  .gdHomeArt img {
-    width: 88px;
-    height: 108px;
+  .gdHomeStage {
+    --s: 250px;
+  }
+  .gdHomeBody {
+    padding-top: 24px;
   }
 }
 /* ── Kompiuteris ── */
@@ -769,7 +854,7 @@
     padding: 44px 0 56px;
   }
   .gdH1 {
-    font-size: 50px;
+    font-size: 48px;
   }
   .gdLead {
     font-size: 19px;
@@ -814,72 +899,64 @@
   .gdCount {
     margin-top: 18px;
   }
-  .gdHome {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "txt art" "form art" "try art" "all art";
-    justify-items: start;
-    align-items: center;
-    column-gap: 48px;
-    row-gap: 16px;
-    padding: 48px 56px;
-    text-align: left;
+  #homeGuide {
+    margin-top: 56px;
   }
-  .gdHomeTxt {
-    grid-area: txt;
-    justify-items: start;
+  .gdHome {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-top: 52px;
+  }
+  .gdHomeIntro {
+    grid-column: 1 / -1;
+    padding-bottom: 30px;
   }
   .gdHomeT {
-    font-size: 44px;
+    font-size: 48px;
   }
-  .gdHomeArt {
-    grid-area: art;
-    height: 200px;
+  .gdHomeLead {
+    max-width: 40em;
+    font-size: 19px;
   }
-  .gdHomeArt img {
-    width: 120px;
-    height: 180px;
-    margin-inline: -14px;
+  .gdHomeStage {
+    --s: 300px;
   }
-  .gdHomeArt img:nth-child(3) {
-    height: 200px;
-  }
-  .gdHomeForm {
-    grid-area: form;
-  }
-  .gdHome .gdTry {
-    grid-area: try;
-    justify-content: flex-start;
-  }
-  .gdHomeAll {
-    grid-area: all;
+  .gdHomeBody {
+    padding: 0 0 0 56px;
   }
 }
 @media (min-width: 1100px) {
   .gdList {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px;
+    column-gap: 48px;
   }
   .gdCard {
-    --gd-art-w: 120px;
-    --gd-art-h: 148px;
-    padding: 18px;
+    --gd-art-w: 112px;
+    --gd-art-h: 144px;
+    padding: 28px 0;
   }
   .gdName {
-    font-size: 27px;
+    font-size: 30px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .gdItem.gdIn,
   .gdEmpty,
-  .gdHomeArt img,
+  .gdHomeStage img,
   .gdClear {
     animation: none;
   }
   .gdCard,
   .gdArt img,
   .gdOwn,
+  .gdCta,
   .gdCta svg,
-  .gdCta span {
+  .gdHomeCta,
+  .gdHomeCta svg,
+  .gdHomeList a,
+  .gdHomeList svg {
     transition: none;
   }
 }
