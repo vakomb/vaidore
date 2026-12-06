@@ -539,34 +539,22 @@
    puslapyje (.pdKit*): centre „Kvapų gidas“, didelis pavadinimas, sakinys; originalų buteliukai baltame fone
    (aukščiausias - centre), paieška, populiarūs originalai → VAIDORE kvapas, juoda „Visas kvapų gidas“ kapsulė.
    Kompiuteryje - antraštė per visą plotį, buteliukai kairėje, paieška ir sąrašas dešinėje (iki 1100 px). ── */
-#homeGuide {
-  margin-top: 40px;
-}
+/* v76c: virš bloko - juoda satino juosta (bandHTML) kaip kitiems skyriams; tarpai - kaip .hsec */
 .gdHome {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding-top: 36px;
-  border-top: 1px solid var(--kit-line);
+  padding: 22px 0 8px;
   color: #000;
 }
 .gdHomeIntro {
   display: grid;
   justify-items: center;
-  padding-bottom: 18px;
+  padding-bottom: 6px;
   text-align: center;
-}
-.gdHomeT {
-  margin: 10px 0 0;
-  font-size: clamp(34px, 9.9vw, 42px);
-  font-weight: 500;
-  line-height: 1.02;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-wrap: balance;
 }
 .gdHomeLead {
   max-width: 34em;
-  margin: 12px 0 0;
+  margin: 0;
   font-size: 18px;
   line-height: 1.45;
   letter-spacing: 0.01em;
@@ -835,11 +823,8 @@
     padding-inline: 0;
     overflow: visible;
   }
-  .gdHomeT {
-    font-size: 42px;
-  }
-  .gdHomeIntro {
-    padding-bottom: 22px;
+    .gdHomeIntro {
+    padding-bottom: 10px;
   }
   .gdHomeStage {
     --s: 250px;
@@ -899,24 +884,18 @@
   .gdCount {
     margin-top: 18px;
   }
-  #homeGuide {
-    margin-top: 56px;
-  }
   .gdHome {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     align-items: center;
     max-width: 1100px;
     margin: 0 auto;
-    padding-top: 52px;
+    padding: 30px 0 12px;
   }
   .gdHomeIntro {
     grid-column: 1 / -1;
-    padding-bottom: 30px;
+    padding-bottom: 14px;
   }
-  .gdHomeT {
-    font-size: 48px;
-  }
-  .gdHomeLead {
+    .gdHomeLead {
     max-width: 40em;
     font-size: 19px;
   }

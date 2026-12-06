@@ -395,7 +395,8 @@ function guideHomeHTML() {
   const shelf = [...new Set([...pop, ...list])].filter(x => inspImg(x.lead)).slice(0, 5);
   // Populiariausias - centre (aukščiausias), kiti - šonuose
   const stage = [3, 1, 0, 2, 4].map(k => shelf[k]).filter(Boolean);
-  return `<div class="wrap"><div class="gdHome"><div class="gdHomeIntro"><p class="gdEye">${esc(t("gd.eyebrow"))}</p><h2 class="gdHomeT">${esc(t("gd.title"))}</h2><p class="gdHomeLead">${esc(
+  // v76c: juoda satino juosta kaip kitų pradžios skyrių (bandHTML - 07-home.js), po ja - sakinys, buteliukai, paieška
+  return `${bandHTML(t("gd.name"), t("gd.title"), "kvapu-gidas")}<div class="wrap"><div class="gdHome"><div class="gdHomeIntro"><p class="gdHomeLead">${esc(
     nb(t("gd.homeLead"))
   )}</p></div>${
     stage.length >= 3
