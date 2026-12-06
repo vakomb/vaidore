@@ -364,3 +364,20 @@
     white-space: normal;
   }
 }
+
+/* Rinkinio puslapis: tas pats 7 / 5 tinklelis kaip prekės puslapyje; nuotrauka prilipusi ir lango aukščio srities
+   viduryje - be tuščios vietos po ja, kai dešinėje ilgas sąrašas */
+@media (min-width: 1024px) {
+  .setPage {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--dk-gut);
+  }
+}
+@media (min-width: 1024px) and (min-height: 760px) {
+  .setHero {
+    display: grid;
+    align-content: center;
+    min-height: min(var(--dk-hero-max), calc(100vh - var(--dk-side-top) - var(--dk-sec-sm)));
+    top: var(--dk-side-top);
+  }
+}

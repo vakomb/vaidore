@@ -328,6 +328,7 @@
   --dk-sec: 96px; /* tarpas tarp didelių blokų */
   --dk-sec-sm: 64px;
   --dk-side-top: 28px; /* prilipusių stulpelių atstumas nuo ekrano viršaus */
+  --dk-hero-max: 640px; /* rinkinio nuotraukos sritis (prilipusi, centre) */
   --dk-zoom: 1.8; /* galerijos priartinimas užvedus */
   --dk-zoom-ease: 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   --dk-lift: 0 18px 36px -24px rgba(15, 23, 42, 0.35); /* kortelė užvedus */
