@@ -140,14 +140,14 @@ function renderHeaderNav() {
   if (!PERF) {
     $("#hdrNav").innerHTML = `<div class="hdrNavIn"><button type="button" id="megaBtn" aria-expanded="false" aria-controls="mega">${t("nav.scents")}${glyph("chev-down")}</button>${typesInUse()
       .map(tx => link(tx.id, tx.name))
-      .join("")}${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${link("rinkiniai", t("dc.sets.name"))}${link("bestselleriai", t("nav.best"))}${link("verslui", t("biz.title"))}${link("apie-mus", t("nav.story"), "apie-mus")}${link("atsiliepimai", t("pd.reviewsTitle"))}</div>`;
+      .join("")}${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${link("rinkiniai", t("dc.sets.name"))}${guideOn() ? link("kvapu-gidas", t("gd.name")) : ""}${link("bestselleriai", t("nav.best"))}${link("verslui", t("biz.title"))}${link("apie-mus", t("nav.story"), "apie-mus")}${link("atsiliepimai", t("pd.reviewsTitle"))}</div>`;
     return fitHeaderNav();
   }
   $("#hdrNav").innerHTML = `<div class="hdrNavIn"><button type="button" id="megaBtn" aria-expanded="false" aria-controls="mega">${t("type.kvepalai.name")}${glyph("chev-down")}</button>${typesInUse()
     .filter(tx => tx.id !== "kvepalai")
     .map(tx => link(tx.id, tx.name))
     .join("")}
-${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${DISC ? link("rinkinys", t("nav.sets")) : ""}${link("meginukai", t("nav.samples"))}${link("bestselleriai", t("nav.best"))}${link(
+${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${DISC ? link("rinkinys", t("nav.sets")) : ""}${link("meginukai", t("nav.samples"))}${guideOn() ? link("kvapu-gidas", t("gd.name")) : ""}${link("bestselleriai", t("nav.best"))}${link(
     "kvepalai?rikiuoti=new",
     t("nav.new"),
     "naujienos"
@@ -207,7 +207,7 @@ function megaHTML() {
 ${col(t("nav.scents"), [a("visos-prekes", t("shop.all.title")), a("moterims", GENDER_NAME.moterims), a("vyrams", GENDER_NAME.vyrams), a("unisex", GENDER_NAME.unisex), a("visos-prekes?rikiuoti=new", t("nav.new")), a("bestselleriai", t("nav.best"))])}
 ${col(t("nav.categories"), typesInUse().map(tx => a(tx.id, tx.name)))}
 ${col(t("nav.family"), visibleFamilies().map(f => a(`visos-prekes?seima=${encodeURIComponent(f.id)}`, esc(L(f, "name")))))}
-${col(t("nav.discover"), [a("rinkiniai", t("dc.sets.name")), ...cats.map(c => a(`kategorija/${c.id}`, esc(L(c, "name"))))])}
+${col(t("nav.discover"), [a("rinkiniai", t("dc.sets.name")), ...(guideOn() ? [a("kvapu-gidas", t("gd.name"))] : []), ...cats.map(c => a(`kategorija/${c.id}`, esc(L(c, "name"))))])}
 ${
   sp
     ? `<a class="megaFeat" href="rinkiniai/${set.id}" data-nav style="--tint:${sp.look.tint}"><span class="art" style="--tint:transparent">${artImg(sp, { sizes: "240px" })}</span><span><small>${t("dc.sets.single")}</small><b>${esc(set.name)}</b>${
@@ -273,6 +273,7 @@ ${cats.length ? `<p class="mHead">${t("shop.collections")}</p><ul class="mGroup"
       ? `${tile('href="meginukai" data-nav', "drop", nb(t("shop.samples.title")))}${DISC ? tile("data-disc", "box", L(DISC, "name")) : ""}${tile("data-quiz", "spark", t("quiz.cta"))}`
       : `${tile('href="rinkiniai" data-nav', "box", t("dc.sets.short"))}${tile('href="bestselleriai" data-nav', "star", t("nav.best"))}${tile(`href="${shopHome()}?rikiuoti=new" data-nav`, "spark", t("nav.new"))}`
   }</ul>
+${guideOn() ? `<ul class="mGroup mGuide">${row("kvapu-gidas", t("gd.name"), "search")}</ul>` : ""}
 <p class="mHead">${t("help.title")}</p>
 <ul class="mGroup">${row("pagalba", t("pd.shipReturns"), "truck")}${row("apie-mus", t("nav.story"), "doc")}${row("atsiliepimai", t("pd.reviewsTitle"), "star")}${row("verslui", t("biz.title"), "box")}${row(
     "pagalba#kontaktai",
@@ -292,11 +293,16 @@ function openDrawer() {
 }
 
 // Paieška: pasiūlymai (iki 6 kvapų) + „Visi rezultatai“
+// v76: įvedus originalo pavadinimą („Aventus“, „Dior“) - viršuje atitinkamas VAIDORE kvapas (guideSuggHTML - 44-guide.js);
+// nieko neradus - nuoroda į kvapų gidą
 function suggHTML(q) {
   const list = q ? PRODUCTS.filter(p => matches(p, q)).slice(0, 6) : [...PRODUCTS].sort((a, b) => a.rank - b.rank).slice(0, 4);
+  const scent = q ? guideSuggHTML(q) : "";
   if (!list.length)
-    return `<p class="suggEmpty">${t("search.none", { q: esc(q) })} ${PERF ? `<button class="linkBtn" type="button" data-quiz>${t("quiz.cta")}</button>` : `<a class="linkBtn" href="rinkiniai" data-nav>${t("dc.sets.name")}</a>`}</p>`;
-  return `${q ? "" : `<p class="navSub" style="padding:6px 8px">${t("cart.popular")}</p>`}${list
+    return `${scent}<p class="suggEmpty">${t("search.none", { q: esc(q) })} ${
+      guideOn() ? `<a class="linkBtn" href="kvapu-gidas?q=${encodeURIComponent(q)}" data-nav>${t("gd.searchIn")}</a>` : PERF ? `<button class="linkBtn" type="button" data-quiz>${t("quiz.cta")}</button>` : `<a class="linkBtn" href="rinkiniai" data-nav>${t("dc.sets.name")}</a>`
+    }</p>`;
+  return `${scent}${q ? "" : `<p class="navSub" style="padding:6px 8px">${t("cart.popular")}</p>`}${list
     .map(
       p =>
         `<a class="sugg" href="${productUrl(p)}" data-nav><span class="art" style="--tint:${p.look.tint}">${artImg(p)}</span><span><b>${esc(L(p, "name"))}</b>${inspiredOf(p) ? inspiredHTML(p, "sm") : `<small>${esc(familyName(p.family))} · ${esc(L(p, "tagline"))}</small>`}</span><span class="money">${eurShort(minPrice(p))}</span></a>`
@@ -428,7 +434,8 @@ ${grp(t("ftr.shop"), [
   ...typesInUse().map(tx => a(tx.id, tx.name)),
   a(`${shopHome()}?rikiuoti=new`, t("nav.new")),
   a("bestselleriai", t("nav.best")),
-  ...(PERF ? [a("meginukai", nb(t("shop.samples.title")))] : [a("rinkiniai", t("dc.sets.name"))])
+  ...(PERF ? [a("meginukai", nb(t("shop.samples.title")))] : [a("rinkiniai", t("dc.sets.name"))]),
+  ...(guideOn() ? [a("kvapu-gidas", t("gd.name"))] : [])
 ])}
 ${grp(t("help.title"), [
   a("pagalba#pristatymas", t("help.delivery")),

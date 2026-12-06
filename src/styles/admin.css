@@ -5503,3 +5503,7 @@ button.axRow:active {
 .grFoot {
   margin-top: 0;
 }
+/* v76: kvapo pobūdis kvapų gidui (14-scents.js) - kapsulės grupėje */
+.scAcc {
+  padding: 12px;
+}

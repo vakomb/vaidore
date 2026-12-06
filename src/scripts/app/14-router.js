@@ -31,6 +31,8 @@ function matchRoute(path) {
   if (path === "testas" || path === "rinkinys") return { view: "home", open: path };
   // v36/v40: kvapo rinkiniai (31-discover.js); „Pagal originalą“ ir „Kambarių gidas“ (v36) - nukreipiami į rinkinius
   if (path === "rinkiniai") return { view: "info", kind: path };
+  // v76: kvapų gidas (44-guide.js)
+  if (path === "kvapu-gidas") return { view: "info", kind: path };
   m = path.match(/^rinkiniai\/([a-z0-9-]+)$/);
   if (m) return SCENT_SETS().has(m[1]) ? { view: "info", kind: "rinkinys1", id: m[1] } : { view: "404" };
   return { view: "404" };

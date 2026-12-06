@@ -63,7 +63,7 @@ export async function dbCatalog(sb, fallback) {
       families: families.map(f => ({ id: f.id, name: f.name, hint: f.hint, sort: f.sort, visible: f.visible, ...dbI18n(f.i18n) })),
       categories: categories.map(c => ({ id: c.id, name: c.name, description: c.description, image: c.image, sort: c.sort, visible: c.visible, ...dbI18n(c.i18n) })),
       // v36: visi bendri kvapai (pavadinimas - kvapo rinkiniams, 31-discover.js) + nuotaikos juosta, jei įkelta
-      scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
+      scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(Array.isArray(s.accords) && s.accords.length ? { accords: s.accords } : {}), ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
       noteMedia: notes.filter(n => n.name && n.image).map(n => ({ name: n.name, image: n.image })),
       promos: promos.map(r => ({ id: r.id, kind: r.kind, on: r.on !== false, code: r.code || "", name: r.name || "", label: r.label || "", min_total: Number(r.min_total) || 0, starts_at: r.starts_at || null, ends_at: r.ends_at || null, usage_limit: r.usage_limit ?? null, used: r.used || 0, stack: !!r.stack, sort: r.sort || 0, rule: r.rule || {}, i18n: r.i18n || {}, ...(r.markets?.length ? { markets: r.markets } : {}) })),
       ...(markets.length ? { markets: { list: markets, products: marketProducts, low: low30 } } : {}),

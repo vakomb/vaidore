@@ -320,6 +320,22 @@
   --pd-sep: 1px solid rgba(0, 0, 0, 0.08);
   --pd-gap: 32px;
   --pd-gap-lg: 52px;
+  /* v76: kvapų gidas (44-guide.js, 20-guide.css) - kortelės, prilipusi paieška, kapsulės; judesys kaip rinkinio bloke */
+  --gd-r: 22px; /* kortelės kampai */
+  --gd-r-in: 16px; /* buteliuko pakylos kampai kortelėje */
+  --gd-art-w: 104px;
+  --gd-art-h: 128px;
+  --gd-art-bg: var(--tile-studio); /* šilta studijos šviesa po originalo buteliuku */
+  --gd-bar-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 12px 24px -18px rgba(0, 0, 0, 0.3);
+  --gd-focus-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06);
+  --gd-clear-bg: rgba(0, 0, 0, 0.07);
+  --gd-on-ink2: rgba(255, 255, 255, 0.72); /* skaičius juodoje kapsulėje - 10:1 */
+  --gd-fast: 0.2s ease;
+  --gd-press: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  --gd-zoom: 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  --gd-in: 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  --gd-pop: 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --gd-stagger: 35ms;
   /* v69: „Apie Vaidore“ (40-about.js, 17-about.css) - kvapų vitrina, kortelės, satino juostos */
   --ab-dwell: 5.5s; /* kiek laiko rodomas vienas kvapas vitrinoje, kol pereinama prie kito */
   --ab-r: 24px; /* vitrinos ir kortelių kampai */

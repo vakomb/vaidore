@@ -32,7 +32,8 @@
     "automobiliu-kvapai": "car-diffusers",
     "rinkiniai": "scent-sets",
     "originalai": "by-perfume",
-    "kambariu-gidas": "room-guide"
+    "kambariu-gidas": "room-guide",
+    "kvapu-gidas": "scent-guide"
   },
   "sub": {
     "paskyra": {
@@ -108,7 +109,8 @@
       "automobiliu-kvapai": "zapachy-do-samochodu",
       "rinkiniai": "zestawy-zapachowe",
       "originalai": "wedlug-perfum",
-      "kambariu-gidas": "przewodnik-po-pokojach"
+      "kambariu-gidas": "przewodnik-po-pokojach",
+      "kvapu-gidas": "przewodnik-zapachow"
     },
     "sub": {
       "paskyra": {

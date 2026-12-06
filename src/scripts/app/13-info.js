@@ -94,6 +94,7 @@ function infoBusinessHTML() {
 }
 function renderInfo(kind, hash, id) {
   if (DISCOVER[kind]) return renderDiscover(kind, id);
+  if (kind === "kvapu-gidas") return renderGuide(); // v76 (44-guide.js)
   const html = { "apie-mus": infoAboutHTML, atsiliepimai: infoReviewsHTML, verslui: infoBusinessHTML, naujienlaiskis: infoNewsletterHTML }[kind] || infoHelpHTML;
   $("#infoRoot").innerHTML = html();
   document.title = `${{ "apie-mus": t("about.title"), atsiliepimai: t("pd.reviewsTitle"), verslui: t("biz.title"), naujienlaiskis: t("news.title") }[kind] || t("help.title")} | ${SET.shop}`;

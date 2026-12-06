@@ -335,6 +335,9 @@ function renderHome() {
   const disc = PERF ? "" : discoverHomeHTML();
   $("#homeDiscover").innerHTML = disc;
   $("#homeDiscover").hidden = !disc;
+  const guide = guideHomeHTML(); // v76: „Raskite savo kvapą“ (44-guide.js)
+  $("#homeGuide").innerHTML = guide;
+  $("#homeGuide").hidden = !guide;
   renderReviews($("#homeReviews"), PRODUCTS, { band: true, title: t("reviews.homeTitle"), line: t("reviews.homeLine") });
   bindRails($("#view-home"));
   fitInspLines();

@@ -8,6 +8,13 @@
 const scentState = { rows: [], counts: new Map(), q: "" };
 const SCENT_KEYS = ["name", "inspired", "gender", "family", "notes", "look"];
 // Laukai, kurie pritaikomi susietiems produktams (pavadinimas, aprašymas, spalvos - produkto)
+// v76: kvapo pobūdis kvapų gide (scents.accords, migracija 20261206020000) - filtrų kapsulės „Gaivūs ir vaisiniai“,
+// „Sumedėję ir aštrūs“, „Saldūs ir ambriniai“ (44-guide.js); nepažymėta - parduotuvė parenka pagal kvapo šeimą
+const SCENT_ACCORDS = [
+  ["fresh", "Gaivūs ir vaisiniai"],
+  ["woody", "Sumedėję ir aštrūs"],
+  ["sweet", "Saldūs ir ambriniai"]
+];
 const SCENT_TO_PRODUCT = ["inspired", "inspired_image", "gender", "family", "notes", "longevity", "sillage"];
 
 async function loadScents(force = false) {
@@ -133,6 +140,9 @@ async function renderScentEdit(main, id, seq) {
   ed.moodCol = isNew ? !!one?.[0] && "mood_image" in one[0] : "mood_image" in x;
   ed.mood = { image: x.mood_image || "", title: x.mood_title || "", line: x.mood_line || "" };
   ed.mood0 = JSON.stringify(ed.mood);
+  // v76: kvapų gido pobūdis - tik jei stulpelis jau yra (migracija 20261206020000)
+  ed.accCol = isNew ? !!(scentState.rows[0] && "accords" in scentState.rows[0]) || (!!one?.[0] && "accords" in one[0]) : "accords" in x;
+  ed.acc0 = JSON.stringify(x.accords || []);
   const n = x.notes || {};
   const opt = (v, label, cur) => `<option value="${esc(v)}"${sel(String(cur) === String(v))}>${esc(label)}</option>`;
   const typeOne = t => VD.TYPES.find(y => y.id === (t || "kvepalai"))?.one || "";
@@ -156,6 +166,14 @@ ${groupHTML(
   )}${fieldHTML("Kvapo šeima", `<select name="family">${fams.map(f => opt(f.id, f.name, x.family)).join("")}</select>`)}`,
   { head: "Kvapas" }
 )}
+${
+  ed.accCol
+    ? groupHTML(`<div class="admChipList scAcc">${SCENT_ACCORDS.map(([v, l]) => chipCheck("accords", v, (x.accords || []).includes(v), l)).join("")}</div>`, {
+        head: "Kvapų gidas",
+        foot: "Pobūdis - filtrams kvapų gide (galima pažymėti kelis). Nepažymėjus - parenkamas pagal kvapo šeimą."
+      })
+    : ""
+}
 <h2 class="igHead">Originalo nuotrauka</h2><div id="scInsp">${inspImgHTML(ed.img, scentInspFoot(ed))}</div>
 ${ed.moodCol ? moodGroupHTML(ed, { scent: true }) : ""}
 ${groupHTML(
@@ -304,7 +322,8 @@ function readScent(ed, form) {
     sillage: ed.x.sillage || 3,
     look: { liquid: f.liquid.value, tint: f.tint.value },
     ...(ed.imgCol ? { inspired_image: ed.img } : {}),
-    ...(ed.moodCol ? readMood(form, ed) : {})
+    ...(ed.moodCol ? readMood(form, ed) : {}),
+    ...(ed.accCol ? { accords: [...form.querySelectorAll('input[name="accords"]:checked')].map(i => i.value) } : {})
   };
   const errors = [];
   if (!row.name) errors.push("Įrašykite pavadinimą");
@@ -347,8 +366,10 @@ async function saveScent(ed, form) {
   A.dirty = false;
   // Nuotaikos juosta - parduotuvėje matoma visuose šio kvapo produktuose (katalogas atnaujinamas)
   const moodChanged = ed.moodCol && JSON.stringify({ image: row.mood_image, title: row.mood_title, line: row.mood_line }) !== ed.mood0;
+  const accChanged = ed.accCol && JSON.stringify(row.accords) !== ed.acc0;
   if (apply || imgChanged) await catalogChanged(`Išsaugota - ${apply ? "pritaikyta" : "nuotrauka atnaujinta"} ${plural(ed.linked.length, "produktui", "produktams", "produktų")}`);
   else if (moodChanged) await catalogChanged("Išsaugota - nuotaikos juosta atnaujinta");
+  else if (accChanged) await catalogChanged("Išsaugota - kvapų gidas atnaujintas");
   else toast("Išsaugota", { icon: "check" });
   // Kol buvo saugoma, vartotojas galėjo pereiti kitur - tada ekranas neperpiešiamas
   if (!stale(seq0)) render(`kvapu-sarasas/${ed.x.id}`);

@@ -223,6 +223,7 @@ ${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome
 </div>
 </article>
 ${isPerfume(p) ? "" : setLinkHTML(p)}
+${guideLinkHTML()}
 ${storyHTML(p, details)}
 <div class="pdBelow">
 <section class="hsec pdRevSec" id="pdReviews" data-pd-reviews>${pdReviewsHTML(p)}</section>

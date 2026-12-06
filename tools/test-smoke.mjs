@@ -606,8 +606,8 @@ async function run(viewport) {
   check(
     (await page.locator("#shopGrid .card").count()) === Math.min(perfN, 24) &&
       !/Proga|Paros laikas|Sezonas/.test(await page.locator("#shopFilters").textContent()) &&
-      (await page.locator("#shopFilters").textContent()).includes("Originalo kvapas"),
-    "kvepalų filtrai: be „Proga“, „Paros laikas“, „Sezonas“; seni adresai nefiltruoja; yra „Originalo kvapas“"
+      (await page.locator("#shopFilters").textContent()).includes("Įkvėpta"),
+    "kvepalų filtrai: be „Proga“, „Paros laikas“, „Sezonas“; seni adresai nefiltruoja; yra „Įkvėpta“ (v74)"
   );
   await open(page, `${A}kvepalai`);
   await page.waitForSelector("#shopGrid .card");
@@ -1875,6 +1875,58 @@ await run({ width: 1440, height: 900 });
   const plCk = psb.calls.filter(c => c.name === "checkout").pop();
   check(plCk?.body.lang === "pl" && plCk?.body.market === "pl" && plCk?.body.shipping?.country === "PL" && plCk?.body.shipping?.method === "dpd", `v73 tel: apmokėjimas - lang pl, rinka pl, šalis PL, DPD (${JSON.stringify({ lang: plCk?.body.lang, market: plCk?.body.market, cc: plCk?.body.shipping?.country })})`);
   await pp.context().close();
+}
+// v76: Kvapų gidas (kvapu-gidas / scent-guide / przewodnik-zapachow) - paieška, filtrai, būsena adrese, SEO puslapis
+{
+  console.log("\n- Kvapų gidas (v76) -");
+  const gHtml = fs.readFileSync(P(siteA, "kvapu-gidas.html"), "utf8");
+  check(
+    /<div class="ssr" id="ssr">[\s\S]*VANOR/.test(gHtml) && /"@type":"ItemList"/.test(gHtml) && /hreflang="en"[^>]*scent-guide/.test(gHtml) && !/Tom Ford/.test(gHtml.match(/<title>[^<]*/)[0]),
+    "v76: statinis gido puslapis - turinys be JS, ItemList, hreflang, title be originalų ženklų"
+  );
+  check(sitemap.includes("kvapu-gidas"), "v76: gidas - sitemap.xml");
+  const { page: gp } = await newPage(siteA, { width: 390, height: 844 }, shopCat);
+  await open(gp, A + "kvapu-gidas");
+  await gp.waitForSelector("#gdList .gdItem");
+  const all = await gp.locator("#gdList .gdItem:not([hidden])").count();
+  check(all >= 10 && /Įkvėpta/.test(await gp.locator("#gdList .gdItem").first().textContent()), `v76 tel: gide visi kvapai su „Įkvėpta …“ (${all})`);
+  await gp.fill("#gdQ", "aventus");
+  await gp.waitForFunction(() => document.querySelectorAll("#gdList .gdItem:not([hidden])").length === 1);
+  check(/VENTOR/i.test(await gp.locator("#gdList .gdItem:not([hidden])").first().textContent()) && /q=aventus/.test(await gp.evaluate(() => new Promise(r => setTimeout(() => r(location.search), 400)))), "v76 tel: paieška pagal originalą (Aventus → VENTOR), būsena adrese ?q=");
+  await gp.fill("#gdQ", "vanile");
+  await gp.waitForFunction(() => document.querySelectorAll("#gdList .gdItem:not([hidden])").length >= 1 && !document.querySelector("#gdEmpty:not([hidden])"));
+  const vanN = await gp.locator("#gdList .gdItem:not([hidden])").count();
+  await gp.click('[data-gd-f="men"]');
+  const menN = await gp.locator("#gdList .gdItem:not([hidden])").count();
+  check(vanN >= 1 && menN <= vanN && (await gp.locator('[data-gd-f="men"]').getAttribute("aria-pressed")) === "true", `v76 tel: natos be diakritikų (vanile ${vanN}) + filtras „Jam“ kartu (${menN})`);
+  await gp.fill("#gdQ", "aventuss");
+  await gp.click('[data-gd-f="all"]');
+  await gp.waitForSelector("#gdEmpty:not([hidden])");
+  check(/Aventus/.test(await gp.locator("#gdEmpty .gdEmptyS").textContent()), "v76 tel: nieko nerasta - pasiūlymas „Gal turėjote omenyje Aventus?“");
+  await open(gp, A + "kvapu-gidas?q=dior&f=men");
+  await gp.waitForSelector("#gdList .gdItem");
+  check((await gp.inputValue("#gdQ")) === "dior" && (await gp.locator('[data-gd-f="men"]').getAttribute("aria-pressed")) === "true" && /ARVEN/i.test(await gp.locator("#gdList .gdItem:not([hidden])").first().textContent()), "v76 tel: būsena iš adreso (?q=dior&f=men)");
+  await gp.locator("#gdList .gdItem:not([hidden]) a.gdCard").first().click();
+  await gp.waitForSelector("#productRoot .pdH1, #setRoot, .view.active[data-view=product]");
+  check((await view(gp)) !== "info", "v76 tel: „Atrasti kolekciją“ - kvapo puslapis");
+  await open(gp, A);
+  await gp.waitForSelector("#homeGuide:not([hidden]) [data-gd-home]");
+  await gp.fill("#homeGuide input", "sauvage");
+  await gp.press("#homeGuide input", "Enter");
+  await gp.waitForSelector("#gdList .gdItem");
+  check((await gp.inputValue("#gdQ")) === "sauvage" && /ARVEN/i.test(await gp.locator("#gdList .gdItem:not([hidden])").first().textContent()), "v76 tel: pradžios blokas „Raskite savo kvapą“ → gidas su paieška");
+  await open(gp, A + `zvakes/${CANDLE.id}`);
+  await gp.waitForSelector("#productRoot .gdPdLink a");
+  check((await gp.locator("#productRoot .gdPdLink a").getAttribute("href")) === "kvapu-gidas", "v76 tel: prekės puslapyje - nuoroda į kvapų gidą");
+  await gp.context().close();
+  const { page: gd } = await newPage(siteA, { width: 1440, height: 900 }, shopCat);
+  await open(gd, A);
+  await gd.waitForSelector("#homeRails .card");
+  check((await gd.locator('.hdr a[href="kvapu-gidas"]').count()) >= 1 && (await gd.locator('footer a[href="kvapu-gidas"], .ftr a[href="kvapu-gidas"]').count()) >= 1, "v76 pc: gidas - meniu ir poraštėje");
+  await open(gd, A + "en/scent-guide?q=sauvage");
+  await gd.waitForSelector("#gdList .gdItem");
+  check((await gd.evaluate(() => document.documentElement.lang)) === "en" && /Inspired by/.test(await gd.locator("#gdList .gdItem:not([hidden])").first().textContent()), "v76 pc: EN /scent-guide - „Inspired by“");
+  await gd.context().close();
 }
 await browser.close();
 serverA.close();

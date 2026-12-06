@@ -1,0 +1,885 @@
+/* Kvapų gidas (v76, 44-guide.js): tas pats dizaino kalbos ritmas kaip prekės puslapio rinkinio blokas (.pdKit*,
+   14-discover.css) - didžiosiomis antraštėlė su plačiais tarpais, didelis plonas pavadinimas, plonos linijos, juodos
+   kapsulės, šviesios premium kortelės su studijos fonu. Telefone - kaip iOS programėlė (prilipusi paieška, slenkamos
+   kapsulės, kortelės per visą plotį), planšetėje - 2 stulpeliai, kompiuteryje - 3. Judesys - tik transform / opacity;
+   reikšmės - 01-tokens.css (--gd-*). Be backdrop-filter (prilipęs elementas, v11). */
+.gd {
+  padding: 22px 0 40px;
+}
+.gdEye {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #000;
+}
+.gdHead {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.gdH1 {
+  margin: 0;
+  font-size: clamp(30px, 8.8vw, 40px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.gdLead {
+  max-width: 34em;
+  margin: 2px 0 0;
+  font-size: 16.5px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+
+/* ── Paieška ir kapsulės - prilipusi juosta ── */
+.gdSentinel {
+  height: 1px;
+  margin-top: 18px;
+}
+.gdBar {
+  position: sticky;
+  top: var(--hdrAll);
+  z-index: 6;
+  display: grid;
+  gap: 12px;
+  margin-inline: calc(-1 * var(--pad));
+  padding: 10px var(--pad) 12px;
+  background: #fff;
+  transition: box-shadow var(--gd-fast);
+}
+.gdBar.stuck {
+  box-shadow: var(--gd-bar-shadow);
+}
+.gdSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--bg-soft);
+  transition:
+    border-color var(--gd-fast),
+    background-color var(--gd-fast),
+    box-shadow var(--gd-fast);
+}
+.gdSearch:focus-within {
+  border-color: #000;
+  background: #fff;
+  box-shadow: var(--gd-focus-shadow);
+}
+.gdSIco {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 50px;
+  height: 100%;
+  color: #000;
+}
+.gdSIco svg {
+  width: 21px;
+  height: 21px;
+}
+.gdSearch input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px; /* ≥ 16 px - iPhone nepriartina */
+  letter-spacing: 0.01em;
+  color: #000;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.gdSearch input::placeholder {
+  color: var(--ink3);
+  opacity: 1;
+}
+.gdSearch input::-webkit-search-cancel-button,
+.gdSearch input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.gdClear {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gd-clear-bg);
+  color: #000;
+  cursor: pointer;
+  animation: gdPop var(--gd-pop) both;
+}
+.gdClear[hidden] {
+  display: none;
+}
+.gdClear svg {
+  width: 16px;
+  height: 16px;
+}
+.gdKbd {
+  display: none;
+}
+.gdPills {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--pad));
+  padding: 2px var(--pad);
+  overflow-x: auto;
+  scroll-padding-inline: var(--pad);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.gdPills::-webkit-scrollbar {
+  display: none;
+}
+.gdPill {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--gd-fast),
+    border-color var(--gd-fast),
+    color var(--gd-fast),
+    opacity var(--gd-fast),
+    transform var(--gd-press);
+  -webkit-tap-highlight-color: transparent;
+}
+.gdPill svg {
+  width: 18px;
+  height: 18px;
+}
+.gdPill small {
+  min-width: 1.4em;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink3);
+  transition: color var(--gd-fast);
+}
+.gdPill[aria-pressed="true"] {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+.gdPill[aria-pressed="true"] small {
+  color: var(--gd-on-ink2);
+}
+.gdSep {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line2);
+}
+.gdPill.zero {
+  opacity: 0.45;
+}
+.gdPill:active {
+  transform: scale(0.96);
+}
+.gdPill:focus-visible,
+.gdCard:focus-visible,
+.gdChip:focus-visible,
+.gdClear:focus-visible,
+.gdGo:focus-visible,
+.gdHomeAll:focus-visible,
+.gdPdLink a:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 3px;
+}
+.gdCount {
+  margin: 14px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+
+/* ── Kortelės ── */
+.gdList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gdItem[hidden] {
+  display: none;
+}
+.gdItem.gdIn {
+  animation: gdIn var(--gd-in) backwards;
+  animation-delay: calc(var(--i, 0) * var(--gd-stagger));
+}
+.gdCard {
+  display: grid;
+  grid-template-columns: var(--gd-art-w) minmax(0, 1fr);
+  grid-template-areas: "art top" "notes notes" "foot foot";
+  column-gap: 16px;
+  height: 100%;
+  padding: 16px;
+  border-radius: var(--gd-r);
+  background: #fff;
+  box-shadow: var(--kit-shadow);
+  color: #000;
+  transition:
+    transform var(--gd-press),
+    box-shadow var(--gd-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+.gdCard:active {
+  transform: scale(var(--kit-press));
+}
+.gdArt {
+  grid-area: art;
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: var(--gd-art-h);
+  overflow: hidden;
+  border-radius: var(--gd-r-in);
+  background: var(--gd-art-bg);
+}
+.gdArt img,
+.gdOwn {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  transform-origin: 50% 100%;
+  transition: transform var(--gd-zoom);
+}
+.gdOwn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.gdOwn img,
+.gdOwn svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.gdTop {
+  grid-area: top;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.gdFam {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+.gdName {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gdInsp {
+  font-size: 15.5px;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: #000;
+}
+.gdInsp .inspBrand,
+.gdInsp .inspName {
+  font-weight: 600;
+  white-space: nowrap; /* lūžta tik tarp prekės ženklo ir pavadinimo (kaip v75d) */
+}
+.gd mark,
+.gdSugg mark {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.gdNotes {
+  grid-area: notes;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--kit-line);
+}
+.gdPics {
+  display: flex;
+  flex: 0 0 auto;
+}
+.gdPics img,
+.gdPics i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+  object-fit: cover;
+  background: var(--bg-soft);
+}
+.gdPics > * + * {
+  margin-left: -9px;
+}
+.gdPics i {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.gdNoteTxt {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+.gdDot {
+  margin: 0 6px;
+  font-style: normal;
+  color: var(--ink3);
+}
+.gdFoot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.gdForms {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink3);
+}
+.gdCta {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.gdCta span {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size var(--gd-zoom);
+}
+.gdCta svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--gd-zoom);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gdCard:hover {
+    box-shadow: var(--kit-shadow-hover);
+    transform: translateY(-2px);
+  }
+  .gdCard:hover .gdArt img,
+  .gdCard:hover .gdOwn {
+    transform: scale(1.05);
+  }
+  .gdCard:hover .gdCta span {
+    background-size: 100% 1.5px;
+  }
+  .gdCard:hover .gdCta svg {
+    transform: translateX(4px);
+  }
+  .gdPill:hover:not([aria-pressed="true"]) {
+    border-color: #000;
+  }
+  .gdChip:hover {
+    border-color: #000;
+  }
+}
+
+/* ── Nieko nerasta ── */
+.gdEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 36px 0 12px;
+  text-align: center;
+  animation: gdIn var(--gd-in) both;
+}
+.gdEmpty[hidden] {
+  display: none;
+}
+.gdEmptyT {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+.gdEmptyS {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+.gdEmptyBtns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.gdEmptyBtns .btn {
+  margin: 0;
+}
+.gdLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.gdTry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+.gdChip {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--gd-fast),
+    transform var(--gd-press);
+}
+.gdChip:active {
+  transform: scale(0.96);
+}
+.gdLegal {
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--kit-line);
+}
+.gdLegal p {
+  max-width: 60em;
+  margin: 0 auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink3);
+}
+
+/* ── Pradžios puslapyje: „Raskite savo kvapą“ ── */
+.gdHome {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 26px 18px 20px;
+  border-radius: var(--r-set);
+  background: var(--gd-art-bg);
+  text-align: center;
+}
+.gdHomeTxt {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.gdHomeT {
+  margin: 0;
+  font-size: clamp(26px, 7.4vw, 34px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gdHomeLead {
+  max-width: 30em;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.gdHomeArt {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 76px;
+}
+.gdHomeArt img {
+  width: 64px;
+  height: 76px;
+  margin-inline: -9px;
+  object-fit: contain;
+  object-position: 50% 100%;
+  animation: gdRise var(--gd-in) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.gdHomeArt img:nth-child(odd) {
+  transform: translateY(-4px);
+}
+.gdHomeForm {
+  width: 100%;
+  max-width: 520px;
+  background: #fff;
+  box-shadow: var(--kit-edge);
+}
+.gdGo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  margin-right: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  cursor: pointer;
+  transition: transform var(--gd-press);
+}
+.gdGo:active {
+  transform: scale(0.94);
+}
+.gdGo svg {
+  width: 19px;
+  height: 19px;
+}
+.gdHome .gdTry {
+  margin-top: 0;
+}
+@media (max-width: 699.98px) {
+  .gdHome .gdTry > :nth-child(n + 4) {
+    display: none;
+  }
+}
+.gdHomeAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+}
+.gdHomeAll svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--gd-zoom);
+}
+@media (hover: hover) {
+  .gdHomeAll:hover svg,
+  .gdPdLink a:hover svg {
+    transform: translateX(4px);
+  }
+}
+
+/* ── Prekės puslapyje po rinkinio bloku ── */
+.gdPdLink {
+  margin: var(--pd-gap) 0 0;
+  text-align: center;
+}
+.gdPdLink a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  min-height: 52px;
+  padding: 12px 22px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-pill);
+  font-size: 16px;
+  line-height: 1.35;
+  color: #000;
+  transition:
+    border-color var(--gd-fast),
+    transform var(--gd-press);
+}
+.gdPdLink a:hover {
+  border-color: #000;
+}
+.gdPdLink a:active {
+  transform: scale(0.98);
+}
+.gdPdLink span {
+  color: var(--ink2);
+}
+.gdPdLink b {
+  font-weight: 600;
+}
+.gdPdLink svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--gd-zoom);
+}
+
+/* ── Paieškos pasiūlymuose: originalas → VAIDORE kvapas ── */
+.gdSugg {
+  margin-bottom: 4px;
+  background: var(--bg-soft);
+}
+.gdSuggArt {
+  display: grid;
+  place-items: end center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--gd-art-bg);
+}
+.gdSuggArt img,
+.gdSuggArt .gdOwn {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.gdSugg b {
+  letter-spacing: 0.04em;
+}
+.gdSugg .gdInsp {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink2);
+}
+.gdSugg > svg {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+@keyframes gdIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+@keyframes gdRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes gdPop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* ── Planšetė ── */
+@media (min-width: 700px) {
+  .gd {
+    padding-top: 32px;
+  }
+  .gdLead {
+    font-size: 18px;
+  }
+  .gdH1 {
+    font-size: 44px;
+  }
+  .gdList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .gdPills {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .gdHome {
+    padding: 40px 32px 34px;
+  }
+  .gdHomeArt {
+    height: 108px;
+  }
+  .gdHomeArt img {
+    width: 88px;
+    height: 108px;
+  }
+}
+/* ── Kompiuteris ── */
+@media (min-width: 1024px) {
+  .gd {
+    padding: 44px 0 56px;
+  }
+  .gdH1 {
+    font-size: 50px;
+  }
+  .gdLead {
+    font-size: 19px;
+  }
+  .gdBar {
+    justify-items: center;
+    gap: 14px;
+    margin-inline: 0;
+    padding: 14px 0;
+  }
+  .gdSearch {
+    width: min(100%, 640px);
+  }
+  .gdPills {
+    justify-content: center;
+  }
+  .gdBar.stuck {
+    margin-inline: calc(-1 * var(--pad));
+    padding-inline: var(--pad);
+  }
+  .gdKbd {
+    position: absolute;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--line2);
+    border-radius: 7px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink3);
+    pointer-events: none;
+  }
+  .gdSearch:focus-within .gdKbd,
+  .gdClear:not([hidden]) + .gdKbd {
+    display: none;
+  }
+  .gdCount {
+    margin-top: 18px;
+  }
+  .gdHome {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "txt art" "form art" "try art" "all art";
+    justify-items: start;
+    align-items: center;
+    column-gap: 48px;
+    row-gap: 16px;
+    padding: 48px 56px;
+    text-align: left;
+  }
+  .gdHomeTxt {
+    grid-area: txt;
+    justify-items: start;
+  }
+  .gdHomeT {
+    font-size: 44px;
+  }
+  .gdHomeArt {
+    grid-area: art;
+    height: 200px;
+  }
+  .gdHomeArt img {
+    width: 120px;
+    height: 180px;
+    margin-inline: -14px;
+  }
+  .gdHomeArt img:nth-child(3) {
+    height: 200px;
+  }
+  .gdHomeForm {
+    grid-area: form;
+  }
+  .gdHome .gdTry {
+    grid-area: try;
+    justify-content: flex-start;
+  }
+  .gdHomeAll {
+    grid-area: all;
+  }
+}
+@media (min-width: 1100px) {
+  .gdList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .gdCard {
+    --gd-art-w: 120px;
+    --gd-art-h: 148px;
+    padding: 18px;
+  }
+  .gdName {
+    font-size: 27px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gdItem.gdIn,
+  .gdEmpty,
+  .gdHomeArt img,
+  .gdClear {
+    animation: none;
+  }
+  .gdCard,
+  .gdArt img,
+  .gdOwn,
+  .gdCta svg,
+  .gdCta span {
+    transition: none;
+  }
+}

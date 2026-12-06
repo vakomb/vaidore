@@ -196,7 +196,7 @@ function catalogFromDb(rows) {
     categories: categories.map(c => ({ id: c.id, name: c.name, description: c.description, image: c.image, sort: c.sort, visible: c.visible, ...dbI18n(c.i18n) })),
     // v29: nuotaikos juosta - bendro kvapo lygiu; natų biblioteka (natos vardas → nuotrauka)
     // v40: visi kvapai su pavadinimais (kvapo rinkiniams - kaip db-catalog.mjs), nuotaikos juosta - jei įkelta
-    scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
+    scents: scents.map(s => ({ id: s.id, name: s.name || "", ...(Array.isArray(s.accords) && s.accords.length ? { accords: s.accords } : {}), ...(s.mood_image ? { moodImage: s.mood_image, moodTitle: s.mood_title || "", moodLine: s.mood_line || "" } : {}), ...dbI18n(s.i18n) })),
     // v40: nuolaidos (įjungtos be kodo - RLS); be migracijos - tuščias sąrašas
     promos: promos.map(promoRow),
     // v71: rinka - turinys, prekių matomumas ir kainos, Omnibus (taikoma setCatalog → mkCatalog, market.js)

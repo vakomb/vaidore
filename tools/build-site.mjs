@@ -767,6 +767,7 @@ const SEO_TX = {
     more: x => `Daugiau: ${x}`,
     faq: "Dažni klausimai",
     sets: "Aromatų rinkiniai",
+    guide: { title: "Kvapų gidas - kvapai ir juos įkvėpę originalai", desc: n => `${n} ir juos įkvėpę originalai vienoje vietoje. Ieškokite pagal mėgstamus kvepalus, prekės ženklą ar natą - žvakės, difuzoriai, aliejai ir kiti namų kvapai.`, notes: "Natos", forms: "Formos" },
     collections: "Kolekcijos",
     freeShip: () => `Nemokamas pristatymas nuo ${fmtMoney("lt", S.freeShippingFrom)}.`,
     links: {
@@ -776,6 +777,7 @@ const SEO_TX = {
       rinkiniai: "Aromatų rinkiniai",
       originalai: "Pagal mėgstamą kvepalą",
       "kambariu-gidas": "Kambarių gidas",
+      "kvapu-gidas": "Kvapų gidas",
       pagalba: "Pagalba: pristatymas ir grąžinimas",
       "apie-mus": "Apie mus",
       atsiliepimai: "Atsiliepimai",
@@ -816,6 +818,7 @@ const SEO_TX = {
     more: x => `More ${x.toLowerCase()}`,
     faq: "Frequently asked questions",
     sets: "Scent sets",
+    guide: { title: "Scent guide - our scents and the originals behind them", desc: n => `${n} and the originals that inspired them, in one place. Search by your favourite perfume, brand or note - candles, diffusers, oils and more home fragrance.`, notes: "Notes", forms: "Available as" },
     collections: "Collections",
     freeShip: () => `Free delivery over ${fmtMoney("en", S.freeShippingFrom)}.`,
     links: {
@@ -825,6 +828,7 @@ const SEO_TX = {
       rinkiniai: "Scent sets",
       originalai: "By your favourite perfume",
       "kambariu-gidas": "Room guide",
+      "kvapu-gidas": "Scent guide",
       pagalba: "Help: delivery and returns",
       "apie-mus": "About us",
       atsiliepimai: "Reviews",
@@ -865,6 +869,7 @@ const SEO_TX = {
     more: x => `Więcej: ${x.toLowerCase()}`,
     faq: "Najczęściej zadawane pytania",
     sets: "Zestawy zapachowe",
+    guide: { title: "Przewodnik po zapachach - zapachy i inspirujące je oryginały", desc: n => `${n} i oryginały, które je zainspirowały, w jednym miejscu. Szukaj według ulubionych perfum, marki lub nuty - świece, dyfuzory, olejki i inne zapachy do domu.`, notes: "Nuty", forms: "Dostępne jako" },
     collections: "Kolekcje",
     freeShip: () => `Darmowa dostawa od ${fmtMoney("pl", S.freeShippingFrom)}.`,
     links: {
@@ -874,6 +879,7 @@ const SEO_TX = {
       rinkiniai: "Zestawy zapachowe",
       originalai: "Według ulubionych perfum",
       "kambariu-gidas": "Przewodnik po pokojach",
+      "kvapu-gidas": "Przewodnik po zapachach",
       pagalba: "Pomoc: dostawa i zwroty",
       "apie-mus": "O nas",
       atsiliepimai: "Opinie",
@@ -940,6 +946,22 @@ const paras = s =>
     .join("");
 const hrefOf = (lang, r) => routeFor(lang, r) || "./";
 const prodRoute = p => `${typeOf(p)}/${p.id}`;
+// v76: kvapų gidas (programėlėje - 44-guide.js): kiekvienas bendras kvapas (p.scent; be jo - pagal originalą) su matomomis
+// kvapniomis prekėmis; nuoroda - kvapo rinkinys (bent 2 ne kvepalų formos), kitaip - prekė
+const GD_DEVICE = new Set(["elektriniai-difuzoriai", "aromalempos"]);
+const GUIDE_LIST = (() => {
+  const by = new Map();
+  for (const p of ranked) {
+    if (GD_DEVICE.has(typeOf(p))) continue;
+    const key = p.scent || (p.inspired ? `o-${foldKey(p.inspired).replace(/[^a-z0-9]+/g, "-")}` : "");
+    if (key) (by.get(key) || by.set(key, []).get(key)).push(p);
+  }
+  return [...by].map(([id, items]) => {
+    const forms = items.filter(p => typeOf(p) !== "kvepalai");
+    const route = p => (p.scent && forms.length > 1 ? `rinkiniai/${p.scent}` : prodRoute(items.find(inStock) || items[0]));
+    return { id, items, lead: items.find(p => p.inspired) || items[0], route: route(items[0]) };
+  });
+})();
 const priceLine = (lang, p) => {
   const ps = priced(p).map(s => Number(s.price));
   return ps.length ? `${ps.length > 1 ? `${TX[lang].from} ` : ""}${TX[lang].money(Math.min(...ps))}` : "";
@@ -1042,7 +1064,7 @@ function siteNav(lang) {
   const links = [
     ...typesInUse.map(tp => [X.type[tp].name, tp]),
     ...["moterims", "vyrams", "unisex"].map(g => [X.gender[g], g]),
-    ...["visos-prekes", "bestselleriai", ...(onSaleList.length ? ["nuolaidos"] : []), ...(PERF ? [] : ["rinkiniai"])].map(r => [Z.links[r], r]),
+    ...["visos-prekes", "bestselleriai", ...(onSaleList.length ? ["nuolaidos"] : []), ...(PERF ? [] : ["rinkiniai"]), ...(GUIDE_LIST.length >= 3 ? ["kvapu-gidas"] : [])].map(r => [Z.links[r], r]),
     ...categories.map(c => [(C.categories.find(x => x.id === c.id) || c).name, `kategorija/${c.id}`]),
     ...["pagalba", "apie-mus", "atsiliepimai", "verslui", "salygos", "privatumas"].map(r => [Z.links[r], r])
   ];
@@ -1346,6 +1368,38 @@ if (!PERF) {
     body: `<ul>${typesInUse.map(tp => `<li><a href="${esc(hrefOf(lang, tp))}">${esc(SEO_TX[lang].typeTitle[tp])}</a> - ${esc(SEO_TX[lang].typeIntro[tp])}</li>`).join("")}</ul>`
   }));
 }
+// v76: kvapų gidas - statinis turinys paieškos sistemoms (be JS): kiekvienas kvapas - pavadinimas (nuoroda), originalas
+// („Įkvėpta …“, jei nustatymuose rodomi), šeima ir lytis, 3 pagrindinės natos, formos; teisinė pastaba. Schemose ir
+// title / H1 - be originalų prekių ženklų (v38): ItemList - tik VAIDORE pavadinimai.
+if (GUIDE_LIST.length >= 3)
+  page("kvapu-gidas.html", (lang, C, X) => {
+    const Z = SEO_TX[lang];
+    const route = "kvapu-gidas";
+    const inspOn = S.inspired?.show !== false;
+    const nameOf = g => (C.scents || []).find(x => x.id === g.id)?.i18n?.[lang]?.name || (catalog.scents || []).find(x => x.id === g.id)?.name || (g.lead.scent ? g.lead.scent.toUpperCase() : g.lead.name);
+    const rows = GUIDE_LIST.map(g => {
+      const p = C.products.find(x => x.id === g.lead.id) || g.lead;
+      const n = p.notes || {};
+      const notes = [n.top?.[0], n.heart?.[0], n.base?.[0]].filter(Boolean).map(x => noteName(lang, x));
+      const forms = [...new Set(g.items.map(x => X.type[typeOf(x)]?.one).filter(Boolean))];
+      const meta = [inspOn && p.inspired ? tr(lang, "insp.title", { name: p.inspired }) : "", famOf(lang, p.family), X.gender[p.gender]].filter(Boolean).join(" · ");
+      return { name: nameOf(g), route: g.route, html: `<li><h2><a href="${esc(hrefOf(lang, g.route))}">${esc(nameOf(g))}</a></h2>${meta ? `<p>${esc(meta)}</p>` : ""}${notes.length ? `<p>${esc(Z.guide.notes)}: ${esc(notes.join(", "))}</p>` : ""}${forms.length ? `<p>${esc(Z.guide.forms)}: ${esc(forms.join(", "))}</p>` : ""}</li>` };
+    });
+    const title = Z.guide.title;
+    const desc = clip(Z.guide.desc(nFragrances(lang, rows.length)));
+    return {
+      route,
+      title: `${title} | ${S.shop}`,
+      desc,
+      crumbs: [[X.home1, ""], [Z.links[route], route]],
+      lastmod: newest(GUIDE_LIST.flatMap(g => g.items)),
+      extra: [
+        ld(pageLd(lang, route, "CollectionPage", title, desc)),
+        ld({ "@context": "https://schema.org", "@type": "ItemList", numberOfItems: rows.length, itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: urlOf(routeFor(lang, r.route)), name: r.name })) })
+      ],
+      ssr: { h1: tr(lang, "gd.title"), intro: tr(lang, "gd.lead"), body: `<ol>${rows.map(r => r.html).join("")}</ol><p>${esc(tr(lang, "gd.legal"))}</p>` }
+    };
+  });
 for (const f of ["krepselis", "megstami", "paskyra", ...(PERF ? ["testas", "rinkinys"] : [])])
   page(`${f}.html`, (lang, C, X) => ({ route: f, title: `${f === "rinkinys" ? C.settings.discovery?.name || X.discovery : X.misc[f]} | ${S.shop}`, noindex: true }));
 page("404.html", { route: null, title: `${TX.lt.nf} | ${S.shop}`, noindex: true });
