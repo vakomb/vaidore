@@ -741,6 +741,7 @@
     line-height: 1.28;
     letter-spacing: 0;
     overflow-wrap: break-word;
+    text-wrap: balance;
   }
   .grid .cardInsp .inspBrand,
   .grid .cardInsp .inspName {
