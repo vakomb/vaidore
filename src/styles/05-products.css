@@ -742,6 +742,7 @@
     letter-spacing: 0;
     overflow-wrap: break-word;
     text-wrap: balance;
+    text-align: center;
   }
   .grid .cardInsp .inspBrand,
   .grid .cardInsp .inspName {
