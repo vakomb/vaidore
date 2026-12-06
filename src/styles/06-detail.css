@@ -141,6 +141,19 @@
 .pd > * {
   min-width: 0;
 }
+/* v77: pavadinimas ir pirkimas - viename .pdSide (kompiuteryje - prilipęs dešinysis stulpelis, 21-desktop.css); telefone ir
+   planšetėje jo nėra (display: contents) - tvarka kaip anksčiau: pavadinimas → nuotrauka → pirkimas */
+.pdSide {
+  display: contents;
+}
+@media (max-width: 1023px) {
+  .pdInfo {
+    order: 1;
+  }
+}
+.pdRel:empty {
+  display: none;
+}
 .pdGal {
   position: relative;
   aspect-ratio: 1 / 1;

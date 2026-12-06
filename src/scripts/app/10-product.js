@@ -203,10 +203,8 @@ function productPageHTML(p, ml) {
     ? `<button class="pdRate" type="button" data-scroll-to="pdReviews" aria-label="${esc(tn("pd.reviews", rate.n))}">${starsHTML(rate.avg)}<span class="pdRateN">(${rate.n})</span></button>`
     : "";
   return `${setBackHTML(p)}<article class="pd${sold ? " sold" : ""}" style="--tint:${p.look.tint};--liquid:${p.look.liquid}">
+<div class="pdSide">
 <header class="pdHead"><h1 class="pdH1">${esc(p.name)}</h1>${inspiredOf(p) ? `<p class="pdInsp">${inspiredHTML(p, "pd")}</p>` : ""}${sold ? rateHTML : ""}</header>
-<div class="pdGal${p.images?.length ? " hasPhoto" : ""}">
-${galleryHTML(p)}
-</div>
 <div class="pdInfo">
 ${sold ? "" : `<div class="pdPriceRow${wasOf(p, ml) ? " hasWas" : ""}"><div class="pdPrice">${priceBlockHTML(p, ml)}</div>${rateHTML}</div>`}
 ${descHTML(p)}
@@ -221,7 +219,12 @@ ${
 ${pairsHTML}
 ${pickListHTML(isPerfume(p) && forms.every(x => !isPerfume(x)) ? t("pd.formsHome") : formsTitle(p), forms, { form: !isPerfume(p) })}
 </div>
+</div>
+<div class="pdGal${p.images?.length ? " hasPhoto" : ""}">
+${galleryHTML(p)}
+</div>
 </article>
+<div class="pdRel" data-pd-rel></div>
 ${isPerfume(p) ? "" : setLinkHTML(p)}
 ${guideLinkHTML()}
 ${storyHTML(p, details)}
@@ -252,6 +255,29 @@ function bindGallery(root) {
     { passive: true }
   );
 }
+// v77: kompiuteryje (≥ 1024 px) dešinėje lieka tik pirkimas (prilipęs), o susietų prekių sąrašai („Kiti gaminiai su X
+// aromatu“, poros) - po straipsniu, tame pačiame 12 stulpelių tinklelyje kaip kiti blokai; telefone - kaip buvo (po mygtuku)
+const PD_WIDE = matchMedia("(min-width: 1024px)");
+function placePdForms(root = $("#productRoot")) {
+  const info = $(".pdInfo", root);
+  const more = $("[data-pd-rel]", root);
+  if (!info || !more) return;
+  if (PD_WIDE.matches) $$(".pdInfo > .pdForms", root).forEach(f => more.append(f));
+  else $$(".pdForms", more).forEach(f => info.append(f));
+}
+PD_WIDE.addEventListener?.("change", () => placePdForms());
+// v77: kompiuteryje užvedus pelę - nuotrauka priartėja ten, kur žymeklis (be judesio - ne)
+function bindGalZoom(root) {
+  const gal = $(".pdGal.hasPhoto", root);
+  if (!gal || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  gal.addEventListener("pointermove", e => {
+    const img = e.target instanceof Element ? e.target.closest(".gal img") : null;
+    if (!img) return;
+    const r = img.getBoundingClientRect();
+    img.style.setProperty("--zx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    img.style.setProperty("--zy", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  });
+}
 let buyObs = null;
 const pdState = { id: null, ml: null, qty: 1 };
 function renderProduct(id, params) {
@@ -268,6 +294,8 @@ function renderProduct(id, params) {
   root.innerHTML = productPageHTML(p, ml);
   document.title = `${p.name} - ${kindName(p)} | ${SET.shop}`;
   bindGallery(root);
+  placePdForms(root);
+  bindGalZoom(root);
   bindRails(root);
   bindStory(root);
   bindStages(root); // v48: viso kvapo rinkinio kortelė - bendra nuotrauka

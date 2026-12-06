@@ -1,0 +1,301 @@
+/* v77: kompiuteris (≥ 1024 px) - vienas turinio plotis (--dk-w 1280 px) ir vienodi šoniniai tarpai (--pad 40 px) visuose
+   puslapiuose, 12 stulpelių tinklelis (--dk-gut), viena tarpų skalė (--pd-gap-lg, --dk-sec), judesys kaip „Aromato
+   rinkinyje“ (--ease spalvoms, --spring formoms). Įtraukiamas po 09-desktop.css. Telefono ir planšetės NEKEIČIA - visos
+   taisyklės tik @media (min-width: 1024px). Reikšmės - 01-tokens.css (--dk-*). */
+@media (min-width: 1024px) {
+  :root {
+    --maxWide: calc(var(--dk-w) + 2 * var(--pad));
+  }
+
+  /* ── Klaviatūros fokusas - aiškus visur (komponentai su savu fokusu jį perrašo) ── */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+
+  /* ── Antraštė: meniu juosta centre, erdvi (be „mėsainio“), du išskleidžiami meniu ── */
+  .hdrNavIn {
+    --navPad: clamp(12px, 1.25vw, 20px);
+    max-width: var(--maxWide);
+    padding: 0 var(--pad);
+  }
+  .hdrNav a,
+  .hdrNav button {
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-size: var(--navFs, 15px);
+    text-transform: uppercase;
+  }
+  .hdrNav button {
+    cursor: pointer;
+  }
+  .mega {
+    z-index: 40;
+    box-shadow: var(--dk-mega-shadow);
+  }
+  .megaIn {
+    max-width: var(--maxWide);
+    padding: 32px var(--pad) 40px;
+  }
+  .megaCol a {
+    position: relative;
+    width: fit-content;
+    transition: color var(--ease);
+  }
+  .megaCol a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s var(--spring);
+  }
+  .megaCol a:hover::after,
+  .megaCol a:focus-visible::after {
+    transform: scaleX(1);
+  }
+  .megaFeat {
+    min-width: 0;
+    overflow: hidden;
+  }
+  /* „Parduotuvė ▾“ - nuorodos kairėje, kategorijos plytelėmis (4 eilėje) */
+  .megaCat {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 48px;
+  }
+  .megaTiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px var(--dk-gut);
+  }
+  .megaTile {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 10px;
+    border-radius: 16px;
+    color: var(--ink);
+    transition: background-color var(--ease);
+  }
+  .megaTile:hover {
+    background: var(--bg-soft);
+  }
+  .megaTileArt {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    overflow: hidden;
+  }
+  .megaTileArt img,
+  .megaTileArt svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    transition: transform 0.3s var(--spring);
+  }
+  .megaTile:hover .megaTileArt img,
+  .megaTile:hover .megaTileArt svg {
+    transform: scale(1.06);
+  }
+  .megaTileTx {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .megaTileTx b {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .megaTileTx small {
+    font-size: 14px;
+    color: var(--ink2);
+  }
+
+  /* ── Prekės puslapis: galerija kairėje (7 iš 12 stulpelių, ~57 %), dešinėje - prilipęs pirkimas (pavadinimas,
+     „Įkvėpta …“, kaina, aprašymas, talpa, kiekis, „Į krepšelį“); susietos prekės, rinkinys, natos, pamoka,
+     atsiliepimai - po juo, tame pačiame tinklelyje ir tarpų ritme ── */
+  .pd {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas: none;
+    grid-template-rows: auto;
+    column-gap: var(--dk-gut);
+    padding-top: 40px;
+    padding-bottom: 0;
+  }
+  .pdGal {
+    grid-area: 1 / 1 / 2 / 8;
+    position: relative;
+    top: auto;
+    border-radius: 18px;
+  }
+  .pdSide {
+    grid-area: 1 / 8 / 2 / 13;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    min-width: 0;
+    padding-left: 24px;
+  }
+  .pdHead,
+  .pdInfo {
+    grid-area: auto;
+    max-width: none;
+  }
+  .pdInfo {
+    padding-bottom: 0;
+  }
+  /* Kelios nuotraukos - viena po kitos (stulpelis), be taškų */
+  .pdGal:has(.galDots) {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  .pdGal:has(.galDots) .gal {
+    position: static;
+    display: grid;
+    gap: 16px;
+    overflow: visible;
+  }
+  .pdGal:has(.galDots) .gal img {
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+  .pdGal .galDots {
+    display: none;
+  }
+  /* Užvedus - nuotrauka priartėja žymeklio vietoje (10-product.js bindGalZoom: --zx / --zy) */
+  @media (hover: hover) and (pointer: fine) {
+    .pdGal.hasPhoto {
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+    .pdGal.hasPhoto .gal {
+      overflow: hidden;
+    }
+    .pdGal.hasPhoto .gal img {
+      transform-origin: var(--zx, 50%) var(--zy, 50%);
+      transition: transform var(--dk-zoom-ease);
+    }
+    .pdGal.hasPhoto .gal img:hover {
+      transform: scale(var(--dk-zoom));
+    }
+  }
+  /* Susietos prekės (perkeliamos iš .pdInfo - placePdForms), rinkinys, gido nuoroda, turinio blokai, atsiliepimai - vieno pločio */
+  .pdRel,
+  .pdKit,
+  .pdStory,
+  .revWrap {
+    max-width: none;
+    margin-inline: 0;
+  }
+  .pdRel:empty {
+    display: none;
+  }
+  .pdRel .pdForms {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dk-gut);
+    align-items: start;
+    margin-top: var(--pd-gap-lg);
+    padding-top: var(--pd-gap-lg);
+    border-top: var(--pd-sep);
+  }
+  .pdRel .pdForms:first-child {
+    margin-top: var(--dk-sec-sm);
+  }
+  .pdRel .pdForms > .pdLabel {
+    grid-column: 1 / 5;
+    margin: 0;
+  }
+  .pdRel .pdForms > :not(.pdLabel) {
+    grid-column: 5 / 13;
+  }
+  .pdRel .pdForms .setItems {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--dk-gut);
+    margin-top: 0;
+  }
+  .pdRel .pdForms .setItems > :nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .pdKit {
+    margin-top: var(--pd-gap-lg);
+    padding-top: var(--pd-gap-lg);
+  }
+  .pdKitIn {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dk-gut);
+  }
+  .pdKitIntro {
+    grid-column: 1 / -1;
+  }
+  .pdKitStage {
+    grid-column: 1 / 8;
+  }
+  .pdKitBody {
+    grid-column: 8 / 13;
+    padding: 0 0 0 24px;
+  }
+  .pdKitList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pdStory {
+    margin-top: 0;
+  }
+  .pdStory > .pdBlock:not(.pbNotes) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0 var(--dk-gut);
+  }
+  .pdStory > .pdBlock:not(.pbNotes) > .pbHead {
+    grid-column: 1 / 5;
+  }
+  .pdStory > .pdBlock:not(.pbNotes) > .pbBody {
+    grid-column: 5 / 13;
+  }
+  .pdStory > .pdNotice,
+  .pdStory > .pdAccs {
+    margin-left: calc((100% + var(--dk-gut)) / 3);
+  }
+}
+
+/* „Kvapai ▾“ rekomenduojamas rinkinys siauresniame kompiuteryje - nuotrauka viršuje, tekstas po ja (netelpa šalia) */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .megaFeat {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .megaFeat .art {
+    max-width: 140px;
+  }
+}
+
+/* Prilipęs pirkimas - tik pakankamai aukštame lange (kitaip jo apačia nesimatytų) */
+@media (min-width: 1024px) and (min-height: 760px) {
+  .pdSide {
+    position: sticky;
+    top: var(--dk-side-top);
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .pdGal.hasPhoto .gal img,
+  .megaTile,
+  .megaTileArt img,
+  .megaTileArt svg,
+  .megaCol a::after {
+    transition: none;
+  }
+  .pdGal.hasPhoto .gal img:hover {
+    transform: none;
+  }
+}

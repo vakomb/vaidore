@@ -320,6 +320,19 @@
   --pd-sep: 1px solid rgba(0, 0, 0, 0.08);
   --pd-gap: 32px;
   --pd-gap-lg: 52px;
+  /* v77: kompiuterio tinklelis (≥ 1024 px, 21-desktop.css) - vienas turinio plotis, 12 stulpelių, viena tarpų skalė,
+     judesys kaip „Aromato rinkinyje“ (--ease 0.22 s spalvoms, --spring 0.3 s formoms) */
+  --dk-w: 1280px; /* turinio plotis (be šoninių tarpų) - visi puslapiai ir blokai */
+  --dk-gut: 32px; /* tarpas tarp stulpelių */
+  --dk-read: 720px; /* patogus skaitymo plotis tekstams */
+  --dk-sec: 96px; /* tarpas tarp didelių blokų */
+  --dk-sec-sm: 64px;
+  --dk-side-top: 28px; /* prilipusių stulpelių atstumas nuo ekrano viršaus */
+  --dk-zoom: 1.8; /* galerijos priartinimas užvedus */
+  --dk-zoom-ease: 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  --dk-lift: 0 18px 36px -24px rgba(15, 23, 42, 0.35); /* kortelė užvedus */
+  --dk-focus: 0 0 0 2px #fff, 0 0 0 4px #000; /* klaviatūros fokusas */
+  --dk-mega-shadow: 0 1px 0 var(--hair), 0 28px 56px -28px rgba(15, 23, 42, 0.28);
   /* v76: kvapų gidas (44-guide.js, 20-guide.css) - kortelės, prilipusi paieška, kapsulės; judesys kaip rinkinio bloke */
   --gd-r: 22px; /* kortelės kampai */
   --gd-r-in: 16px; /* buteliuko pakylos kampai kortelėje */

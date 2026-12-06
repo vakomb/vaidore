@@ -1900,7 +1900,7 @@ await run({ width: 1440, height: 900 });
   const menN = await gp.locator("#gdList .gdItem:not([hidden])").count();
   check(vanN >= 1 && menN <= vanN && (await gp.locator('[data-gd-f="men"]').getAttribute("aria-pressed")) === "true", `v76 tel: natos be diakritikų (vanile ${vanN}) + filtras „Jam“ kartu (${menN})`);
   await gp.fill("#gdQ", "aventuss");
-  await gp.click('[data-gd-f="all"]');
+  await gp.click('[data-gd-f=""]');
   await gp.waitForSelector("#gdEmpty:not([hidden])");
   check(/Aventus/.test(await gp.locator("#gdEmpty .gdEmptyS").textContent()), "v76 tel: nieko nerasta - pasiūlymas „Gal turėjote omenyje Aventus?“");
   await open(gp, A + "kvapu-gidas?q=dior&f=men");

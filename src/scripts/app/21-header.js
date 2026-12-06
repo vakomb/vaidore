@@ -138,9 +138,12 @@ function renderHeaderNav() {
   // Kvepalai ▾ (lytis, kolekcijos, kvapo šeima - išskleidžiamame meniu) · kiti prekių tipai (tik jei yra prekių).
   // v36: be kvepalų - „Kvapai ▾“ (lytis pagal originalą, kategorijos, šeimos, „Atrasti“) ir „Atrasti“ nuorodos
   if (!PERF) {
-    $("#hdrNav").innerHTML = `<div class="hdrNavIn"><button type="button" id="megaBtn" aria-expanded="false" aria-controls="mega">${t("nav.scents")}${glyph("chev-down")}</button>${typesInUse()
-      .map(tx => link(tx.id, tx.name))
-      .join("")}${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${link("rinkiniai", t("dc.sets.name"))}${guideOn() ? link("kvapu-gidas", t("gd.name")) : ""}${link("bestselleriai", t("nav.best"))}${link("verslui", t("biz.title"))}${link("apie-mus", t("nav.story"), "apie-mus")}${link("atsiliepimai", t("pd.reviewsTitle"))}</div>`;
+    // v77: kompiuteryje - „Parduotuvė ▾“ (visos kategorijos išskleidžiamame meniu su nuotraukomis), „Kvapai ▾“, pirmosios
+    // kategorijos (siauresniame ekrane slepiamos - data-fit), rinkiniai, gidas, nuolaidos, „Mūsų istorija“
+    const top = typesInUse()
+      .slice(0, 4)
+      .map((tx, i) => `<a href="${tx.id}" data-nav data-path="${tx.id}" data-fit="${1 + i}">${tx.name}</a>`);
+    $("#hdrNav").innerHTML = `<div class="hdrNavIn"><button type="button" id="megaCatBtn" data-mega="cat" aria-expanded="false" aria-controls="mega">${t("ftr.shop")}${glyph("chev-down")}</button><button type="button" id="megaBtn" data-mega="scents" aria-expanded="false" aria-controls="mega">${t("nav.scents")}${glyph("chev-down")}</button>${top.join("")}${link("rinkiniai", t("dc.sets.name"))}${guideOn() ? link("kvapu-gidas", t("gd.name")) : ""}${saleList().length ? link("nuolaidos", t("nav.sale")) : ""}${link("apie-mus", t("nav.story"), "apie-mus")}</div>`;
     return fitHeaderNav();
   }
   $("#hdrNav").innerHTML = `<div class="hdrNavIn"><button type="button" id="megaBtn" aria-expanded="false" aria-controls="mega">${t("type.kvepalai.name")}${glyph("chev-down")}</button>${typesInUse()
@@ -194,7 +197,22 @@ window.addEventListener("resize", () => {
   clearTimeout(window.__vdNavT);
   window.__vdNavT = setTimeout(fitHeaderNav, 120);
 });
-function megaHTML() {
+// v77: „Parduotuvė ▾“ - nuorodos kairėje, visos kategorijos plytelėmis (pirmos prekės nuotrauka, pavadinimas, kiekis)
+function megaCatHTML() {
+  const a = (href, name) => `<a href="${href}" data-nav>${name}</a>`;
+  const tiles = typesInUse()
+    .map(tx => {
+      const list = PRODUCTS.filter(p => typeOf(p) === tx.id && p.visible !== false);
+      const p = list.find(x => x.images?.length) || list[0];
+      return p
+        ? `<a class="megaTile" href="${tx.id}" data-nav><span class="megaTileArt">${artImg(p, { sizes: "160px" })}</span><span class="megaTileTx"><b>${tx.name}</b><small>${esc(tn("shop.count.items", list.length))}</small></span></a>`
+        : "";
+    })
+    .join("");
+  return `<div class="megaIn megaCat"><div class="megaCol"><h3>${t("ftr.shop")}</h3>${a("visos-prekes", t("shop.all.title"))}${a("visos-prekes?rikiuoti=new", t("nav.new"))}${a("bestselleriai", t("nav.best"))}${saleList().length ? a("nuolaidos", t("nav.sale")) : ""}${a("rinkiniai", t("dc.sets.name"))}${guideOn() ? a("kvapu-gidas", t("gd.name")) : ""}</div><div class="megaTiles">${tiles}</div></div>`;
+}
+function megaHTML(kind = "scents") {
+  if (kind === "cat") return megaCatHTML();
   const h = SET.hero || {};
   const cats = visibleCategories();
   // v36: be kvepalų - Kvapai (lytis pagal originalą), Kategorijos, Kvapo šeima, Atrasti + rekomenduojamas kvapo rinkinys
@@ -229,13 +247,17 @@ ${
 <a class="megaFeat" href="${productUrl(hp)}" data-nav style="--tint:${hp.look.tint}"><span class="art" style="--tint:transparent">${artImg(hp, { sizes: "240px" })}</span><span><small>${esc(L(h, "eyebrow") || t("nav.collection"))}</small><b>${esc(L(h, "title") || L(hp, "name"))}</b><span>${esc(L(h, "text") || L(hp, "tagline"))}</span></span></a>
 </div>`;
 }
-function setMega(open) {
+// v77: du išskleidžiami meniu (Parduotuvė / Kvapai) - viena vieta #mega, rodomas atidaryto mygtuko turinys
+function setMega(open, btn = $("#megaBtn")) {
   const mega = $("#mega");
-  const btn = $("#megaBtn");
   if (!btn) return;
-  if (open && mega.hidden) mega.innerHTML = megaHTML();
+  const kind = btn.dataset.mega || "scents";
+  if (open && (mega.hidden || mega.dataset.kind !== kind)) {
+    mega.innerHTML = megaHTML(kind);
+    mega.dataset.kind = kind;
+  }
   mega.hidden = !open;
-  btn.setAttribute("aria-expanded", String(open));
+  $$("#hdrNav [data-mega], #megaBtn").forEach(b => b.setAttribute("aria-expanded", String(open && b === btn)));
 }
 // Šoninis meniu (telefone ir planšetėje, v17 - kaip iOS programėlė): paieška → paskyros kortelė → sugrupuoti sąrašai
 // (Parduotuvė - prekių tipai; Kvepalai - lytis, naujienos, bestselleriai, nuolaidos; Kolekcijos) → trys greiti pasirinkimai
@@ -339,13 +361,15 @@ function bindHeader() {
   let megaT = 0;
   hdr.addEventListener("click", e => {
     const tx = e.target instanceof Element ? e.target : null;
-    if (tx?.closest("#megaBtn")) return setMega($("#mega").hidden);
+    const mb = tx?.closest("#megaBtn, #hdrNav [data-mega]");
+    if (mb) return setMega(mb.getAttribute("aria-expanded") !== "true", mb);
     if (tx?.closest("#mega a")) setMega(false);
   });
   hdr.addEventListener("mouseover", e => {
     if (!(e.target instanceof Element)) return;
     clearTimeout(megaT);
-    if (e.target.closest("#megaBtn")) megaT = setTimeout(() => setMega(true), 120);
+    const mb = e.target.closest("#megaBtn, #hdrNav [data-mega]");
+    if (mb) megaT = setTimeout(() => setMega(true, mb), 120);
   });
   hdr.addEventListener("mouseleave", () => {
     clearTimeout(megaT);
@@ -359,7 +383,11 @@ function bindHeader() {
   });
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if (!$("#mega").hidden) setMega(false), $("#megaBtn")?.focus();
+    if (!$("#mega").hidden) {
+      const open = $('#hdrNav [aria-expanded="true"]') || $("#megaBtn");
+      setMega(false, open);
+      open?.focus();
+    }
   });
   // Kompiuterio paieška
   const form = $("#hdrSearch");
@@ -415,7 +443,10 @@ function setHdrSearch(open) {
 }
 function updateNavCurrent(path) {
   $$("#hdrNav [data-path]").forEach(a => (a.dataset.path === path ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  $("#megaBtn")?.toggleAttribute("data-current", ["kvepalai", "moterims", "vyrams", "unisex", "meginukai", ...(PERF ? [] : ["visos-prekes"])].includes(path) || path.startsWith("kategorija/"));
+  const cat = $("#megaCatBtn");
+  const shopPath = ["visos-prekes", "bestselleriai", ...typesInUse().map(tx => tx.id)].includes(path) && !$(`#hdrNav a[data-path="${path}"]`);
+  cat?.toggleAttribute("data-current", shopPath);
+  $("#megaBtn")?.toggleAttribute("data-current", ["kvepalai", "moterims", "vyrams", "unisex", "meginukai", ...(PERF || cat ? [] : ["visos-prekes"])].includes(path) || path.startsWith("kategorija/"));
   setMega(false);
 }
 // Poraštė - šviesi ir kompaktiška: telefone naujienlaiškis → trys išskleidžiamos grupės (Parduotuvė, Pagalba, Vaidore)
