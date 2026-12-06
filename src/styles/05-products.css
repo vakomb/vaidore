@@ -726,37 +726,25 @@
     font-size: 14px;
   }
 }
-/* v54c: kur eilėje 2 prekės (katalogo tinklelis telefone) - prekės ženklas viršuje, kvepalo pavadinimas naujoje eilutėje */
+/* v75f: kur eilėje 2 prekės (katalogo tinklelis telefone) - vientisas tekstas „Įkvėpta Prekės ženklas Kvapas“,
+   lūžta tik tarp žodžių, iki 3 eilučių; vienodas aukštis visose kortelėse, buteliukas - per teksto vidurį */
 @media (max-width: 699.98px) {
+  .grid .cardInsp {
+    min-height: 52px;
+  }
+  .grid .cardInsp .insp {
+    gap: 7px;
+  }
   .grid .cardInsp .inspTxt {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 0.3em;
-    row-gap: 2px;
-    line-height: 1.2;
-  }
-  /* v74: „Įkvėpta PREKĖS ŽENKLAS“ - pirmoje eilutėje, kvepalo pavadinimas - antroje per visą plotį */
-  .grid .cardInsp .inspPre {
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .grid .cardInsp .inspName {
-    grid-column: 1 / -1;
+    -webkit-line-clamp: 3;
+    font-size: 13.5px;
+    line-height: 1.28;
+    letter-spacing: 0;
+    overflow-wrap: break-word;
   }
   .grid .cardInsp .inspBrand,
   .grid .cardInsp .inspName {
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .grid .cardInsp .inspBrand {
-    font-size: 13px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-  }
-  .grid .cardInsp .inspName {
-    font-size: 14.5px;
+    white-space: normal;
   }
 }
 .cardPrice {
