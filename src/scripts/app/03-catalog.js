@@ -296,7 +296,7 @@ function inspPhHTML(src, img) {
   if (!box || box.b - box.t <= 0 || box.r - box.l <= 0) return `<span class="inspPh">${img}</span>`;
   const ch = box.b - box.t;
   const cw = (box.r - box.l) * box.a;
-  const ar = Math.min(1.3, Math.max(0.42, cw / ch));
+  const ar = Math.min(1.3, Math.max(0.2, cw / ch)); // v75d: siauras buteliukas - siauras langelis (tarpas iki teksto vienodas)
   const s = Math.min(1 / ch, ar / cw) * INSP_FILL;
   const pct = v => `${(v * 100).toFixed(2)}%`;
   const cy = (box.t + box.b) / 2;
@@ -313,8 +313,8 @@ function inspiredHTML(p, size = "card") {
   const src = inspImg(p);
   const img = src ? inspPhHTML(src, `<img ${imgAttrs(src, `${px * 2}px`)} alt="" width="${px}" height="${px}" loading="lazy" decoding="async" />`) : "";
   // v74: priešdėlis „Įkvėpta“ / „Inspired by“ / „Inspiracja“ - prieš prekės ženklą (.inspPre)
-  return `<span class="insp insp-${size}${src ? "" : " noPh"}" title="${esc(inspText(insp))}">${img}<span class="inspTxt"><span class="inspPre">${esc(t("insp.pre"))}</span> ${
-    brand ? `<span class="inspBrand">${esc(brand)}</span>` : ""
+  return `<span class="insp insp-${size}${src ? "" : " noPh"}" title="${esc(inspText(insp))}">${img}<span class="inspTxt"><span class="inspPre">${esc(t("insp.pre"))}&nbsp;</span>${
+    brand ? `<span class="inspBrand">${esc(brand)}</span> ` : ""
   }<span class="inspName">${esc(name)}</span></span></span>`;
 }
 const cardSub = p => (isPerfume(p) ? `${familyName(p.family)} · ${p.conc}` : TYPE.get(typeOf(p)).one);

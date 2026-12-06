@@ -669,12 +669,17 @@
   color: var(--ink2);
 }
 .inspBrand {
-  margin-right: 0.3em;
   font-weight: 600;
 }
 /* v74: originalo pavadinimas (prekės ženklas ir kvapas) - paryškintas, priešdėlis - ne */
 .inspName {
   font-weight: 600;
+}
+/* v75d: „Įkvėpta Prekės ženklas“ ir kvepalo pavadinimas nelūžta per vidurį („Hugo / Boss“, „Ma Vie / Pour Femme“) - eilutė
+   lūžta tik tarp jų (tarpas po .inspPre - nelaužomas, 03-catalog.js); be „balance“ - jis skaldydavo pavadinimą */
+.inspTxt .inspBrand,
+.inspTxt .inspName {
+  white-space: nowrap;
 }
 .cardTag {
   display: -webkit-box;
@@ -940,7 +945,6 @@
 .rail .cardHead .inspTxt {
   -webkit-line-clamp: 2;
   font-size: 19px;
-  text-wrap: balance;
 }
 .rail .inspTxt {
   font-size: 16px;
@@ -955,7 +959,6 @@
 .insp-pd .inspTxt {
   -webkit-line-clamp: 2;
   font-size: 17.5px;
-  text-wrap: balance;
 }
 .rail .cardTag {
   font-size: 15px;
